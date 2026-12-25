@@ -1,0 +1,124 @@
+// Sample the same IK and poses as the interactive player for Blender review.
+import { readFile, writeFile } from 'node:fs/promises'
+import { Scene, AnimationClip, VectorKeyframeTrack, QuaternionKeyframeTrack } from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
+import { character } from '../../src/karakter.ts'
+import { pose, cycle } from '../../src/gerak.ts'
+import { prayerFrames } from '../../src/isyarat.ts'
+import { steps } from '../../src/materi.ts'
+import { sequences } from '../urutan.mjs'
+import { hasFist, delayedSalam, cupsKnee, restsOnRightKnee } from '../../src/variasi.ts'
+globalThis.FileReader = class {
+  readAsArrayBuffer(blob) {
+    blob.arrayBuffer().then((data) => {
+      this.result = data
+      this.onloadend()
+    })
+  }
+}
+const raw = await readFile('public/model/ikhwan.glb')
+const path = new URL('./', import.meta.url)
+const seq = sequences.flat()
+function clipId(motion, prev, variant) {
+  if (motion === 'salam')
+    return (
+      (prev === 'tasyahud' ? 'salam_subuh' : 'salam') +
+      (delayedSalam(variant) ? '_kedua' : '') +
+      (hasFist(variant) ? '_genggam' : '') +
+      (cupsKnee(variant) ? '_lutut_kiri' : '') +
+      (restsOnRightKnee(variant) ? '_lutut_kanan' : '')
+    )
+  return prayerFrames(motion, prev, variant)?.key.replaceAll('-', '_') ?? motion
+}
+// The review scene plays the same continuously connected movements as the lesson.
+const isya = steps('Isya').map((step, i, list) => ({
+  clip: 'Shalat_' + clipId(step.motion, list[i - 1]?.motion),
+  label: step.id + ' ' + step.label,
+}))
+await writeFile(new URL('isya.json', path), JSON.stringify(isya, null, 2) + '\n')
+const cases = [
+  ['Salam-serambi', [{ motion: 'sapa', seconds: 4.5, id: 'Salam' }]],
+  ['Wudhu', steps('Wudhu')],
+  ['Shalat', seq],
+]
+for (const [name, ss] of cases) {
+  const scene = new Scene()
+  const gltf = await new GLTFLoader().parseAsync(
+    raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength),
+    '',
+  )
+  const rig = await character(scene, name === 'Wudhu', name === 'Salam-serambi', gltf.scene)
+  const nodes = []
+  scene.children[0].traverse((o) => {
+    o.name = (name + '_' + (o.name || o.material?.name || o.type) + '_' + nodes.length).replace(
+      /[^A-Za-z0-9_]/g,
+      '',
+    )
+    nodes.push(o)
+  })
+  const seen = new Set(),
+    clips = []
+  const fps = 24
+  for (let index = 0; index < ss.length; index++) {
+    const { motion, seconds, variant } = ss[index]
+    const prev = ss[index - 1]?.motion
+    const id = clipId(motion, prev, variant)
+    if (seen.has(id)) continue
+    seen.add(id)
+    const values = nodes.map(() => ({ position: [], quaternion: [], scale: [] }))
+    // End on a whole frame. A fractional end leaves a blank sample
+    // between successive Blender NLA strips with no extrapolation.
+    const f = Math.round(seconds * fps)
+    const times = []
+    for (let i = 0; i <= f; i++) {
+      const time = (seconds * i) / f,
+        p = i / f,
+        c = cycle(motion, p)
+      rig(pose(motion, p, prev, time, variant), motion, c.side, c.t)
+      times.push(i / fps)
+      nodes.forEach((n, k) => {
+        for (const field of Object.keys(values[k])) {
+          const cur = n[field].toArray(),
+            data = values[k][field]
+          if (
+            field === 'quaternion' &&
+            data.length &&
+            cur.reduce((d, x, j) => d + x * data[data.length - 4 + j], 0) < 0
+          ) {
+            for (let j = 0; j < 4; j++) cur[j] = -cur[j]
+          }
+          data.push(...cur)
+        }
+      })
+    }
+    const tracks = []
+    for (const [k, fields] of values.entries()) {
+      if (nodes[k].material?.transparent || nodes[k].parent.visible === false) continue
+      for (const [field, data] of Object.entries(fields)) {
+        const ctor = field === 'quaternion' ? QuaternionKeyframeTrack : VectorKeyframeTrack
+        const track = new ctor(nodes[k].name + '.' + field, times, data)
+        track.optimize()
+        tracks.push(track)
+      }
+    }
+    clips.push(new AnimationClip(name + '_' + id, f / fps, tracks))
+  }
+  rig(pose(ss[0].motion, 0), ss[0].motion, -1, 0)
+  // Remove a channel only if it is constant across the entire sequence.
+  // A static hold still needs its key when another clip changes that joint.
+  const initial = new Map(),
+    changing = new Set()
+  for (const clip of clips)
+    for (const track of clip.tracks) {
+      const n = track.getValueSize()
+      if (!initial.has(track.name)) initial.set(track.name, track.values.slice(0, n))
+      const ref = initial.get(track.name)
+      if (track.values.some((v, j) => Math.abs(v - ref[j % n]) > 1e-7)) changing.add(track.name)
+    }
+  for (const clip of clips) clip.tracks = clip.tracks.filter((t) => changing.has(t.name))
+  scene.updateMatrixWorld(true)
+  const glb = await new GLTFExporter().parseAsync(scene, { binary: true, animations: clips, trs: true })
+  await writeFile(new URL(name + '.glb', path), new Uint8Array(glb))
+  console.log(name, clips.length, 'klip', glb.byteLength, 'byte')
+}

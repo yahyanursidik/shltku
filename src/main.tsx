@@ -1,0 +1,336 @@
+import { useState, useEffect, useRef } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  UsersRound,
+  Play,
+  ChevronRight,
+  Eye,
+  Hand,
+  ArrowLeft,
+  Moon,
+  CloudMoon,
+  Sun,
+  Sunrise,
+  Sunset,
+  PersonStanding,
+} from 'lucide-react'
+import Pemain from './Pemain'
+import type { Frame } from './dunia'
+import { ambience } from './audio'
+import { Air, Masjid, Buku } from './Ikon'
+import { type Mode, type Lesson, prayers, steps, type Prayer } from './materi'
+import { type Edit, type Progress, prefs, progress, save } from './state'
+import { Modal, Tools, LevelChoice } from './Komponen'
+import Perpustakaan from './Perpustakaan'
+import Pendamping from './Pendamping'
+import PilihanGerak from './PilihanGerak'
+import Latihan from './Latihan'
+import './style.css'
+import { asset, portable } from './aset'
+
+document.documentElement.style.setProperty('--vista', 'url("' + asset('/serambi.webp') + '")')
+
+function Mascot({ reduced }: { reduced: boolean }) {
+  const frame = useRef<Frame>({ motion: 'sapa', progress: 0, time: 0 })
+  return (
+    <div className="anak">
+      <Pemain
+        frame={frame}
+        label="Anak berbaju koko kuning dan berpeci menyapa dari serambi."
+        reduced={reduced}
+      />
+    </div>
+  )
+}
+const times = [Sunrise, Sun, Sunset, CloudMoon, Moon]
+const modes: [Mode, typeof Hand, string][] = [
+  ['Ikuti', Hand, 'Tiru satu per satu'],
+  ['Lihat', Eye, 'Bergerak otomatis'],
+  ['Coba sendiri', PersonStanding, 'Tanpa petunjuk'],
+]
+type Page = '/' | '/wudhu' | '/shalat' | '/bacaan' | '/pendamping'
+const page = (): Page => {
+  const path = portable ? location.hash.slice(1) : location.pathname
+  return ['/wudhu', '/shalat', '/bacaan', '/pendamping'].includes(path) ? (path as Page) : '/'
+}
+function App() {
+  const [settings, update] = useState(prefs)
+  const [path, setPath] = useState<Page>(page)
+  const [last, setLast] = useState<Progress | null>(() => (prefs().shared ? null : progress()))
+  const [session, start] = useState<Progress | null>(null)
+  const [prayer, setPrayer] = useState<Prayer>(last && last.lesson !== 'Wudhu' ? last.lesson : 'Subuh')
+  const [selected, choose] = useState(!!history.state?.chosen)
+  const [full, setFull] = useState(false)
+  const [post, after] = useState(false)
+  const [before, setBefore] = useState<Progress | null>(null)
+  const lesson: Lesson = path === '/wudhu' ? 'Wudhu' : prayer
+  const edit: Edit = (part) =>
+    update((prev) => {
+      const next = { ...prev, ...part }
+      save('pref', next)
+      if (part.shared === true) setLast(null)
+      if (part.shared === false) setLast(progress())
+      return next
+    })
+  function remember(p: Progress | null) {
+    if (settings.shared) return
+    setLast(p)
+    save('pos', p)
+  }
+  const panel = (path === '/wudhu' || path === '/shalat') && !session
+  useEffect(() => {
+    if (!session) ambience(settings.sound, path === '/' || panel, false, path === '/bacaan')
+  }, [settings.sound, path, panel, session])
+  useEffect(() => {
+    const pop = () => {
+      setPath(page())
+      choose(!!history.state?.chosen)
+      start(null)
+      after(false)
+      setBefore(null)
+    }
+    const screen = () => setFull(!!document.fullscreenElement)
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setFull(false)
+    }
+    addEventListener('popstate', pop)
+    document.addEventListener('fullscreenchange', screen)
+    addEventListener('keydown', esc)
+    return () => {
+      removeEventListener('popstate', pop)
+      document.removeEventListener('fullscreenchange', screen)
+      removeEventListener('keydown', esc)
+    }
+  }, [])
+  function toggleFull() {
+    if (full) {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+      setFull(false)
+    } else {
+      setFull(true)
+      document.documentElement.requestFullscreen?.().catch(() => setFull(true))
+    }
+  }
+  function nav(dest: Page, action?: 'post' | 'resume' | 'class') {
+    const chosen = dest === '/wudhu' || (dest === '/shalat' && action === 'resume')
+    history.pushState({ chosen }, '', portable ? '#' + dest : dest)
+    setPath(dest)
+    choose(chosen)
+    if (action === 'post') setBefore(session)
+    else if (dest === '/') setBefore(null)
+    after(action === 'post')
+    start(action === 'resume' ? last : null)
+    window.scrollTo(0, 0)
+  }
+  function home() {
+    nav('/')
+  }
+  const tools = <Tools settings={settings} edit={edit} toggleFull={toggleFull} full={full} />
+  return (
+    <div className={(full ? 'kelas ' : '') + (settings.reduced ? 'tenang' : '')}>
+      {session ? (
+        <Latihan
+          key={session.lesson}
+          initial={session}
+          settings={settings}
+          edit={edit}
+          back={home}
+          tools={tools}
+          store={remember}
+          post={() => nav('/bacaan', 'post')}
+          full={full}
+        />
+      ) : path === '/bacaan' ? (
+        <Perpustakaan
+          settings={settings}
+          edit={edit}
+          post={post}
+          back={() => {
+            if (before) {
+              const p = before
+              nav(p.lesson === 'Wudhu' ? '/wudhu' : '/shalat')
+              start({ ...p, at: steps(p.lesson).length })
+            } else home()
+          }}
+        />
+      ) : path === '/pendamping' ? (
+        <Pendamping
+          settings={settings}
+          edit={edit}
+          back={home}
+          clear={() => {
+            setLast(null)
+            save('pos', null)
+          }}
+          openClass={() => {
+            if (!full) toggleFull()
+            edit({ shared: true, mode: 'Lihat' })
+            home()
+          }}
+        />
+      ) : (
+        <main className="home">
+          <picture>
+            <source media="(max-aspect-ratio:11/10)" srcSet={asset('/tegak.webp')} />
+            <img
+              className="landscape"
+              src={asset('/serambi.webp')}
+              alt=""
+              fetchPriority="high"
+              width="1672"
+              height="941"
+            />
+          </picture>
+          <header className="homebar">
+            <div className="brand" role="img" aria-label="Langkah Ibadahku">
+              <img src={asset('/logo-terang.svg')} alt="" width="760" height="128" />
+              <img src={asset('/logo-gelap.svg')} alt="" width="760" height="128" />
+            </div>
+            <div className="row">
+              {tools}
+              <button
+                className="raised guide"
+                onClick={() => nav('/pendamping')}
+                aria-label="Pendamping"
+              >
+                <UsersRound />
+                <span>Pendamping</span>
+              </button>
+            </div>
+          </header>
+          <div className="salam">
+            <h1>
+              <i />
+              <span>Assalamu’alaikum!</span>
+              <i />
+            </h1>
+            <p>Hari ini kita mau belajar apa?</p>
+          </div>
+          <Mascot reduced={settings.reduced} />
+          <div className="water-fx" aria-hidden="true">
+            <b />
+            <b />
+            <b />
+          </div>
+          <nav aria-label="Pilih latihan">
+            <button className="destination wash" onClick={() => nav('/wudhu')} data-cue="tetes">
+              <span className="hit" />
+              <span className="toy">
+                <Air />
+                <span>Belajar Wudhu</span>
+              </span>
+            </button>
+            <button className="destination pray" onClick={() => nav('/shalat')} data-cue="buka">
+              <span className="hit" />
+              <span className="toy">
+                <Masjid />
+                <span>Belajar Shalat</span>
+              </span>
+            </button>
+            <button className="reading" onClick={() => nav('/bacaan')} data-quiet>
+              <Buku />
+              Bacaan Ibadah
+            </button>
+          </nav>
+          {last && steps(last.lesson)[last.at] && (
+            <button
+              className="resume raised"
+              onClick={() => nav(last.lesson === 'Wudhu' ? '/wudhu' : '/shalat', 'resume')}
+            >
+              <Play size={19} fill="currentColor" />
+              <span>
+                Lanjut {last.lesson} · {steps(last.lesson)[last.at].label}
+              </span>
+            </button>
+          )}
+          {panel && (
+            <Modal
+              title={
+                lesson !== 'Wudhu' && !selected
+                  ? 'Pilih shalat'
+                  : lesson === 'Wudhu'
+                    ? 'Belajar Wudhu'
+                    : 'Shalat ' + lesson
+              }
+              close={home}
+            >
+              {lesson !== 'Wudhu' && !selected ? (
+                <div className="prayers">
+                  {(Object.keys(prayers) as Prayer[]).map((p, i) => {
+                    const Icon = times[i]
+                    return (
+                      <button
+                        key={p}
+                        onClick={() => {
+                          setPrayer(p)
+                          choose(true)
+                        }}
+                      >
+                        <Icon />
+                        <b>{p}</b>
+                        <span>{prayers[p]} rakaat</span>
+                        <ChevronRight />
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : (
+                <div className="setup">
+                  <div className="example">
+                    <img src={asset('/pose/sapa-0.webp')} alt="" width="58" height="64" />
+                    <div>
+                      <b>Contoh ikhwan</b>
+                      <p>
+                        {lesson === 'Wudhu'
+                          ? '8 langkah wudhu'
+                          : prayers[lesson] + ' rakaat · Shalat sendiri'}
+                      </p>
+                    </div>
+                    {lesson !== 'Wudhu' && (
+                      <button className="plain" onClick={() => choose(false)}>
+                        <ArrowLeft size={18} />
+                        Ganti
+                      </button>
+                    )}
+                  </div>
+                  <LevelChoice level={settings.level} edit={edit} />
+                  <fieldset>
+                    <legend>Cara belajar</legend>
+                    <div className="choices mode">
+                      {modes.map(([m, Icon, desc]) => (
+                        <button
+                          key={m}
+                          aria-pressed={m === settings.mode}
+                          onClick={() => edit({ mode: m })}
+                        >
+                          <Icon />
+                          {m}
+                          <small>{desc}</small>
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  {lesson !== 'Wudhu' && <PilihanGerak settings={settings} edit={edit} compact />}
+                  <p className="hint">
+                    {lesson === 'Wudhu'
+                      ? 'Lihat dulu, lalu simpan perangkat di tempat kering sebelum berlatih dengan air.'
+                      : 'Kita beribadah hanya kepada Allah dan mengikuti contoh Rasulullah ﷺ. Simpan perangkat sebelum shalat.'}
+                  </p>
+                  <button
+                    className="primary start"
+                    data-cue="buka"
+                    onClick={() => start({ lesson, at: 0 })}
+                  >
+                    <Play fill="currentColor" />
+                    Mulai latihan
+                  </button>
+                </div>
+              )}
+            </Modal>
+          )}
+        </main>
+      )}
+    </div>
+  )
+}
+createRoot(document.getElementById('root')!).render(<App />)

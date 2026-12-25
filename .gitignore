@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.blend1
+.DS_Store
+produksi/suara/
+tes/hasil/*
+!tes/hasil/Gerak-Telunjuk-Antara-Dua-Sujud.png
+!tes/hasil/Gerak-Telunjuk-Antara-Dua-Sujud.mp4
+/Langkah Ibadahku.html
+/Langkah-Ibadahku-PWA*.zip
+/produksi/blender/*.glb
+/produksi/blender/*.blend

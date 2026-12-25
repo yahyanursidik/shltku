@@ -1,0 +1,130 @@
+[
+  {
+    "clip": "Shalat_tegak",
+    "label": "S00 Bersiap"
+  },
+  {
+    "clip": "Shalat_takbir",
+    "label": "S01-1 Takbiratul ihram"
+  },
+  {
+    "clip": "Shalat_sedekap",
+    "label": "S02-1 Berdiri membaca"
+  },
+  {
+    "clip": "Shalat_ruku",
+    "label": "S03-1 Ruku’"
+  },
+  {
+    "clip": "Shalat_itidal",
+    "label": "S04-1 I’tidal"
+  },
+  {
+    "clip": "Shalat_sujud",
+    "label": "S05-1 Sujud pertama"
+  },
+  {
+    "clip": "Shalat_duduk",
+    "label": "S06-1 Duduk di antara dua sujud"
+  },
+  {
+    "clip": "Shalat_sujud_kedua",
+    "label": "S07-1 Sujud kedua"
+  },
+  {
+    "clip": "Shalat_bangkit",
+    "label": "S08-1 Bangkit berdiri"
+  },
+  {
+    "clip": "Shalat_sedekap",
+    "label": "S02-2 Berdiri membaca"
+  },
+  {
+    "clip": "Shalat_ruku",
+    "label": "S03-2 Ruku’"
+  },
+  {
+    "clip": "Shalat_itidal",
+    "label": "S04-2 I’tidal"
+  },
+  {
+    "clip": "Shalat_sujud",
+    "label": "S05-2 Sujud pertama"
+  },
+  {
+    "clip": "Shalat_duduk",
+    "label": "S06-2 Duduk di antara dua sujud"
+  },
+  {
+    "clip": "Shalat_sujud_kedua",
+    "label": "S07-2 Sujud kedua"
+  },
+  {
+    "clip": "Shalat_tasyahud",
+    "label": "S09-2 Tasyahud awal"
+  },
+  {
+    "clip": "Shalat_bangkit_ketiga",
+    "label": "S08-2 Bangkit berdiri"
+  },
+  {
+    "clip": "Shalat_sedekap",
+    "label": "S02-3 Berdiri membaca"
+  },
+  {
+    "clip": "Shalat_ruku",
+    "label": "S03-3 Ruku’"
+  },
+  {
+    "clip": "Shalat_itidal",
+    "label": "S04-3 I’tidal"
+  },
+  {
+    "clip": "Shalat_sujud",
+    "label": "S05-3 Sujud pertama"
+  },
+  {
+    "clip": "Shalat_duduk",
+    "label": "S06-3 Duduk di antara dua sujud"
+  },
+  {
+    "clip": "Shalat_sujud_kedua",
+    "label": "S07-3 Sujud kedua"
+  },
+  {
+    "clip": "Shalat_bangkit",
+    "label": "S08-3 Bangkit berdiri"
+  },
+  {
+    "clip": "Shalat_sedekap",
+    "label": "S02-4 Berdiri membaca"
+  },
+  {
+    "clip": "Shalat_ruku",
+    "label": "S03-4 Ruku’"
+  },
+  {
+    "clip": "Shalat_itidal",
+    "label": "S04-4 I’tidal"
+  },
+  {
+    "clip": "Shalat_sujud",
+    "label": "S05-4 Sujud pertama"
+  },
+  {
+    "clip": "Shalat_duduk",
+    "label": "S06-4 Duduk di antara dua sujud"
+  },
+  {
+    "clip": "Shalat_sujud_kedua",
+    "label": "S07-4 Sujud kedua"
+  },
+  {
+    "clip": "Shalat_akhir",
+    "label": "S09-4 Tasyahud akhir"
+  },
+  {
+    "clip": "Shalat_salam",
+    "label": "S10-4 Salam"
+  }
+]

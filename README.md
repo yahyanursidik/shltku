@@ -1,0 +1,266 @@
+# Langkah Ibadahku
+
+Aplikasi latihan wudhu dan shalat sendiri untuk PAUD dan SD. Versi uji ini memakai contoh ikhwan. Model akhwat dan rekaman bacaan guru belum tersedia.
+
+Jika mengunduh kode dari GitHub, ikuti [petunjuk menjalankan proyek](#proyek-pengembang). Model siap pakai dan gambar latihan sudah tersedia di folder `public`. Untuk melihat perubahan terbaru, buka [perbandingan gerak telunjuk](tes/hasil/Gerak-Telunjuk-Antara-Dua-Sujud.png) atau unduh [video latihan 26 detik](tes/hasil/Gerak-Telunjuk-Antara-Dua-Sujud.mp4).
+
+Versi HTML, paket PWA, berkas kerja Blender dan hasil pengujian lain dibuat di komputer saat menjalankan skrip. Tautan lain ke `tes/hasil/` merujuk ke keluaran lokal yang dijelaskan dalam [panduan pengujian](PENGUJIAN.md#menjalankan-ulang).
+
+## Buka langsung
+
+Buka **Langkah Ibadahku.html** dengan peramban seperti Chrome atau Firefox. File ini memuat model 3D, gambar cadangan, font, suara, dan naskah. Anda bisa menyalin file ini saja ke komputer lain. Jika aplikasi penampil berkas ponsel hanya menampilkan pratinjau, buka versi web di peramban.
+
+Beri kesempatan anak memperhatikan satu gerakan. Bacakan petunjuk yang tertera. Sebelum mencoba dengan air, letakkan perangkat di tempat kering. Simpan perangkat sebelum shalat sungguhan.
+
+| Pilihan | Cara menggunakan |
+| --- | --- |
+| Belajar Wudhu | Ketuk keran atau tombol biru. Pilih jenjang dan cara belajar. |
+| Belajar Shalat | Ketuk sajadah atau tombol hijau. Pilih salah satu dari lima shalat fardhu. |
+| Ikuti | Contoh berhenti setelah satu gerakan. Tekan Ulangi atau Lanjut setelah anak siap. |
+| Lihat | Gerakan berpindah otomatis. Gunakan jeda jika perlu. |
+| Coba sendiri | Ajak anak memperagakan langkah berikutnya. Ketuk Lihat petunjuk jika perlu bantuan. |
+| Bacaan Ibadah | Pilih kelompok dan kartu. Latin dan arti dapat ditampilkan atau disembunyikan. |
+| Pendamping | Ganti jenjang, pilih surah, kurangi gerakan, atur suara, buka rujukan atau catat perkembangan. |
+
+PAUD mendapat kalimat pendek dan kontrol sederhana. SD kelas 1–3 mendapat pengingat untuk meniru setelah demonstrasi. SD kelas 4–6 juga dapat melihat rujukan di panel gerakan. Tahapan ibadah tetap sama. Tombol daftar di bagian atas dapat langsung membuka langkah tertentu. Misalnya, pilih langkah kelima wudhu dan tekan **Lihat dekat** untuk mengamati siku kanan lalu kiri. Penanda kanan dan kiri selalu mengikuti tubuh anak.
+
+### Membersihkan sela jari saat wudhu
+
+Pada **langkah 2, Kedua tangan**, ketuk **Lihat sela jari**. Amati bagaimana jari kedua tangan saling menyela dan bergerak perlahan di bawah air. Basuh telapak, punggung tangan dan pergelangan. Petunjuk menyela jari mengikuti [At-Tirmidzi 38](https://sunnah.com/tirmidhi:38).
+
+Pada **langkah 7, Kedua kaki**, ketuk **Lihat sela jari**. Pilih **Sela jari kanan** atau **Sela jari kiri** untuk melihat kelingking membasuh empat sela di tiap kaki. Anak membasuh kaki kanan lalu kiri, termasuk tumit dan mata kaki. Penggunaan kelingking dicontohkan dalam [Abu Dawud 148](https://sunnah.com/abudawud:148), dinilai sahih oleh Al-Albani. Tangan yang dipakai dan urutan sela pada animasi merupakan contoh peragaan.
+
+Cuplikan berhenti agar anak dapat melihat posisi jari. **Putar** melanjutkan dari titik itu. **Lihat utuh** kembali ke tampilan biasa. Anak SD juga dapat memilih **Pelan** atau **Ganti sudut pandang**.
+
+### Kepala, telinga dan bacaan wudhu
+
+Pada **langkah 6**, amati kedua telapak bergerak dari depan ke belakang kepala, lalu kembali ke depan. Tekan **Lihat telinga** untuk memperbesar gerak telunjuk di lekuk daun telinga dan ibu jari di belakangnya. Gambar berhenti pada akhir usapan telinga agar anak dapat menirukan posisi jari. **Putar** melanjutkan gerak, sedangkan **Ulangi** memutar seluruh langkah. Jenjang SD juga bisa menggunakan **Ganti sudut pandang**. Contoh ini mengacu pada [Al-Bukhari 185](https://sunnah.com/bukhari:185) dan [Ibnu Majah 439](https://sunnah.com/ibnmajah:439).
+
+Pada **langkah 1**, buka **Bacaan** untuk melihat Bismillāh ([An-Nasa’i 78](https://sunnah.com/nasai:78)). Pada **langkah 8**, buka **Bacaan** dan pilih satu lafaz syahadat, **Singkat** ([Muslim 234a](https://sunnah.com/muslim:234a)) atau **Lebih panjang** ([Muslim 234b](https://sunnah.com/muslim:234b)). Kedua pilihan juga tersedia lewat **Dzikir setelah wudhu** di akhir latihan dan **Bacaan Ibadah → Wudhu → Setelah wudhu**. Tombol **Latin** dan **Arti** mengatur teks pendamping.
+
+Suara burung, air, dan ketukan baru mulai setelah interaksi pertama sesuai pengaturan peramban. Suara dihentikan saat membuka kartu bacaan. Aplikasi memakai petunjuk tertulis tanpa narasi atau rekaman bacaan. Durasi setiap demonstrasi hanya membantu melihat gerak. Mode Lihat tidak menentukan durasi membaca surah atau lamanya seseorang harus shalat.
+
+### Tangan dan bacaan shalat
+
+Di **Belajar Shalat**, pilih shalat dan mode **Ikuti**. Lewat **Daftar langkah**, pilih **Takbiratul ihram** lalu **Lihat takbir**. Gunakan **Lihat tangan** saat berdiri membaca, rukuk, sujud dan duduk di antara dua sujud. Pada tasyahud, pilih **Lihat tangan kiri**, **Lihat tangan kanan** atau **Lihat telunjuk**. Gambar berhenti agar anak bisa menirukan posisi jari. Tekan **Putar** untuk melanjutkan, **Ulangi** untuk memulai gerakan dari awal, atau **Lihat utuh** untuk melihat seluruh tubuh. Jenjang SD juga bisa memilih **Ganti sudut pandang**.
+
+Sebelum latihan, buka **Pilihan gerakan** atau **Pendamping → Pilihan gerakan shalat**. Saat berdiri, dua pengaturan tangan berikut dapat dipilih secara terpisah.
+
+| Pengaturan | Pilihan dan dasar peragaan |
+| --- | --- |
+| Tinggi tangan saat takbir | **Sejajar bahu** ([Al-Bukhari 735](https://sunnah.com/bukhari:735)) atau **Sejajar telinga** ([Muslim 391b](https://sunnah.com/muslim:391b)). Tangan terangkat saat mulai shalat, sebelum rukuk dan ketika bangkit dari rukuk. Aplikasi juga menggunakan tinggi terpilih ketika berdiri menuju rakaat ketiga. Lihat [Al-Bukhari 739](https://sunnah.com/bukhari:739) untuk waktu mengangkat tangan. |
+| Tangan saat i’tidal | **Lurus di samping badan** dengan siku rileks atau **Bersedekap**. Keduanya mengikuti [pendapat yang dibolehkan Imam Ahmad dalam pembahasan fikih i’tidal](https://tarjih.muhammadiyah.or.id/bersedekap-sesudah-itidal-bangun-dari-ruku). Ulama berbeda pendapat tentang penerapan dalil umum sedekap setelah rukuk. |
+
+Setelan awalnya sejajar bahu dan tangan di samping badan. Saat bangkit dari rukuk, bacaan tetap tasmi’ lalu tahmid ([Al-Bukhari 789](https://sunnah.com/bukhari:789)). Saat i’tidal, tekan **Lihat tangan** untuk mengamati posisi akhir. Pilihan ini tidak mengubah sedekap saat membaca Al-Fatihah.
+
+Saat bersedekap, tangan kanan menutupi punggung tangan dan pergelangan kiri ([Abu Dawud 727](https://sunnah.com/abudawud:727)). Amati kedua tangan di lutut saat rukuk, lalu telapak di sajadah dan siku terangkat saat sujud ([Al-Bukhari 828](https://sunnah.com/bukhari:828)). Saat tasyahud, perhatikan isyarat telunjuk kanan dan bentuk tangan yang dipilih.
+
+Tekan **Bacaan** saat mengamati tangan untuk melihat bacaan yang sesuai. Pada langkah dengan beberapa bagian, gunakan tombol di atas kartu untuk berpindah, misalnya dari **Takbir** ke **Dzikir sujud**. Pilih satu lafaz untuk dipelajari. Pilihan tiap bagian berlaku hingga keluar dari latihan. Semua pilihan dapat dibuka pula melalui **Bacaan Ibadah**.
+
+### Kedua tangan saat duduk di antara dua sujud
+
+Buka **Belajar Shalat → pilih shalat → Pilihan gerakan**. Pada **Kedua tangan saat duduk di antara dua sujud**, pilih **Di atas paha** (bawaan) atau **Di atas lutut**. Satu pilihan berlaku untuk kedua tangan di setiap rakaat. Pilihan tersimpan di perangkat. Pengaturan tasyahud dan duduk istirahat tetap terpisah.
+
+Pilih **Ikuti → Mulai latihan → Daftar langkah → Duduk di antara dua sujud → Lihat tangan**. Bandingkan [letak kedua telapak dari depan dan samping](tes/hasil/Tangan-Antara-Dua-Sujud.png). Pada pilihan bawaan, jari mengarah ke depan dan siku sedikit menekuk. Pada contoh lutut, jari mengikuti lengkung lutut tanpa mencengkeramnya. **Bacaan** membuka doa **Mohon ampun** ketika anak sudah duduk. Tekan **Lanjut** untuk melihat kedua tangan lepas dari tumpuan dan kembali ke sajadah.
+
+[Al-Bukhari 757](https://sunnah.com/bukhari:757) menerangkan tumakninah saat duduk. Pilihan letak telapak yang terbuka mengikuti [penjelasan Syekh Ibnu Baz, fatwa 23669](https://binbaz.org.sa/fatwas/23669/ما-السنة-في-هيىة-الاصابع-بين-السجدتين). Sudut sendi dan durasi animasi disesuaikan dengan model untuk membantu pengamatan.
+
+### Telunjuk kanan di antara dua sujud
+
+Di **Pilihan gerakan**, pilih contoh untuk telunjuk setelah memilih letak kedua tangan. Bandingkan [empat contoh di paha dan lutut](tes/hasil/Telunjuk-Antara-Dua-Sujud.png) atau putar [video perbandingan](tes/hasil/Telunjuk-Antara-Dua-Sujud.mp4).
+
+- **Tidak diangkat** menjadi pilihan awal. Kedua telapak tetap terbuka dengan jari rileks. Mayoritas ulama membatasi isyarat pada tasyahud. [Syekh Ibnu Baz](https://binbaz.org.sa/fatwas/20925/هل-تشرع-اشارة-الاصبع-بين-السجدتين) menilai riwayat yang menyebut isyarat di antara dua sujud menyelisihi riwayat yang lebih kuat.
+- **Diangkat saat berdoa** mengikuti [penjelasan Syekh Ibnu Utsaimin](https://www.al-fatawa.com/fatwa/35385/الرفع-من-السجود-والجلسة-بين-السجدتين-ابن-عثيمين). Setelah duduk tenang, tangan kiri tetap terbuka. Lipat jari kanan yang lain dan angkat telunjuk kanan saat membaca [Rabbighfir lī](https://sunnah.com/abudawud:874). Saat hendak sujud kedua, turunkan telunjuk dan buka telapak sebelum bertumpu.
+
+[Ulama berbeda pendapat](https://islamqa.info/ar/answers/279700) tentang cakupan lafaz umum duduk dalam shalat pada riwayat Ibnu Umar dalam [Sahih Muslim 580](https://sunnah.com/muslim:580a). Penerapannya di antara dua sujud merupakan penafsiran fikih. Pilih bersama guru. Animasi memperlambat saat mengangkat dan menurunkan telunjuk agar mudah ditiru. Anak dapat berhenti di tiap tahap. Durasi dan sudut jari hanya contoh.
+
+Jika memilih **Diangkat saat berdoa**, buka **Gerak telunjuk di antara dua sujud**. Pilih satu contoh bersama guru.
+
+| Pilihan | Saat membaca doa |
+| --- | --- |
+| **Tahan tanpa gerakan** | Angkat telunjuk kanan saat mulai memohon ampun. Pertahankan satu isyarat dengan tenang. |
+| **Gerakkan saat berdoa** | Angkat telunjuk kanan saat mulai memohon ampun. Tekuk sedikit pangkalnya, lalu angkat lagi saat mengulang doa. Pergelangan tetap bertumpu. |
+
+Sesudah berdoa, turunkan telunjuk dan buka telapak kanan sebelum bertumpu untuk sujud kedua. [Abu Dawud 874](https://sunnah.com/abudawud:874) memuat bacaan “Rabbighfir lī, rabbighfir lī”. Riwayat itu tidak menetapkan jumlah gerakan atau saat persis mengangkat dan menurunkan jari. [Pembahasan fikih tentang isyarat saat berdoa](https://islamqa.info/ar/answers/121658) menjelaskan pandangan Syekh Ibnu Utsaimin. Contoh menahan satu isyarat berfungsi sebagai pembanding dalam latihan.
+
+Pilih **Duduk di antara dua sujud → Lihat tangan**. Tekan **Bentuk**, **Angkat**, **Tahan** atau **Gerakkan**, lalu **Turunkan**. Setiap bagian bisa diputar ulang tanpa berpindah langkah. Tombol **Turunkan** memperlihatkan tangan kembali terbuka sebelum sujud kedua. Pada jenjang SD, **Ganti sudut pandang** memperlihatkan posisi kedua tangan. Pilihan ini berlaku di setiap rakaat, terpisah dari pengaturan telunjuk saat tasyahud. Duduk istirahat tetap tanpa isyarat.
+
+### Kedua tangan saat tasyahud
+
+Di **Belajar Shalat → Pilihan gerakan** atau **Pendamping → Pilihan gerakan shalat**, pilih contoh bersama guru. Aplikasi menyimpan enam pengaturan tasyahud di perangkat.
+
+| Pengaturan | Pilihan awal | Pilihan lain |
+| --- | --- | --- |
+| Tangan kiri | Di atas paha kiri | Memegang lutut kiri |
+| Letak tangan kanan | Di atas paha kanan | Di atas lutut kanan |
+| Bentuk jari tangan kanan | Lingkarkan ibu jari dan jari tengah | Genggam semua jari kecuali telunjuk |
+| Telunjuk kanan | Tidak digerakkan setelah diangkat | Digerakkan perlahan saat berdoa |
+| Mulai mengangkat | Sejak awal bacaan “At-taḥiyyātu” | Ketika membaca “illallāh” dalam syahadat |
+| Menurunkan pada tasyahud akhir | Sebelum salam pertama | Setelah salam kedua |
+
+Pada **tasyahud awal**, turunkan telunjuk saat hendak bangkit untuk rakaat ketiga. Pada **tasyahud akhir**, ikuti pengaturan salam, termasuk ketika shalat Subuh dengan duduk iftirasy. Ketika duduk di antara dua sujud, tangan tetap terbuka.
+
+1. Buka **Daftar langkah**, pilih tasyahud awal atau akhir, lalu tekan **Lihat tangan kiri** atau **Lihat tangan kanan**. Di layar kecil, kedua tombol bertuliskan **Tangan kiri** dan **Tangan kanan**. Perhatikan tempat telapak mendarat dan arah jari. Tekan **Ulangi** untuk memutarnya lagi. Pada jenjang SD, gunakan **Ganti sudut pandang** untuk melihat tangan kiri dari samping dan depan.
+2. **Lihat tangan kanan** memperlihatkan tempat tangan bertumpu, cara membentuk jari dan saat telunjuk mulai terangkat. Untuk melihat dari atas, gunakan **Ganti sudut pandang** pada jenjang SD.
+3. Tekan **Lihat telunjuk**. Ketuk **Bentuk** untuk mengulang cara menata jari kanan.
+4. Lanjutkan dengan **Angkat**, **Tahan** atau **Gerakkan**, lalu **Turunkan** untuk memutar satu bagian perlahan. Saat menurunkan telunjuk, aplikasi memperlihatkan awal gerakan bangkit atau bagian salam yang dipilih. Posisi latihan tetap di tasyahud.
+5. Tekan **Bacaan**. Pada kartu tasyahud, warna kuning menandai lafaz saat mengangkat telunjuk dalam bacaan Ibnu Mas‘ud maupun Ibnu Abbas. Sesuaikan waktu membaca dengan anak. **Ulangi** memutar lagi cuplikan jari dan **Lihat utuh** kembali ke tampilan seluruh badan.
+
+**Tangan kiri.** Dalam [Muslim 580c](https://sunnah.com/muslim:580c), Ibnu Umar menyebut telapak kiri di atas paha kiri. Pada contoh ini, jari rileks mengarah ke lutut. Dalam [Muslim 579b](https://sunnah.com/muslim:579b), tangan kiri berada di paha dan telapak menutupi lutut. Pada contoh kedua, jari mengikuti lengkung lutut dengan lembut. Kedua keterangan bisa saling melengkapi. Animasi mempertahankan posisi yang dipilih selama salam dan memperlihatkan tangan lepas saat hendak bangkit dari tasyahud awal.
+
+**Letak tangan kanan.** Dalam [Muslim 580c](https://sunnah.com/muslim:580c), Ibnu Umar menyebut telapak kanan di atas paha kanan. Dalam [Muslim 580b](https://sunnah.com/muslim:580b), ia menyebut tangan kanan di atas lutut kanan. Kedua riwayat menyebut isyarat telunjuk. Dalam latihan, pilih tumpuan tangan kemudian pilih bentuk jari. Pengaturan ini berlaku saat duduk iftirasy dan tawarruk. Pergelangan tetap tenang saat telunjuk bergerak. Jarak dan sudut pada model hanya contoh.
+
+**Bentuk jari tangan kanan.** [An-Nasa’i 1265](https://sunnah.com/nasai:1265) memuat riwayat Wail bin Hujr. Bisyr, salah satu perawinya, memperagakan lingkaran dengan ibu jari dan jari tengah sambil menunjuk dengan telunjuk kanan. Edisi Darussalam menilai riwayat ini sahih. [Muslim 579b](https://sunnah.com/muslim:579b) menyebut ibu jari diletakkan pada jari tengah. Untuk genggaman, [Muslim 580c](https://sunnah.com/muslim:580c) memuat riwayat Ibnu Umar tentang menggenggam jari dan memberi isyarat dengan telunjuk. Tinjau [kedua contoh dari dua sudut](tes/hasil/Tangan-Tasyahud.png). Sudut tekuk dan titik sentuh pada model adalah ilustrasi untuk latihan.
+
+**Catatan pendamping.** [Muslim 580a](https://sunnah.com/muslim:580a) meriwayatkan isyarat telunjuk kanan saat berdoa. Dalam [An-Nasa’i 1268](https://sunnah.com/nasai:1268), yang dinilai sahih dalam edisi Darussalam, Wail bin Hujr menyebut gerakan telunjuk. [Majelis Tarjih](https://tarjih.muhammadiyah.or.id/posisi-jari-telunjuk-saat-duduk-tahiyat) membahas perbedaan penilaian atas lafaz gerakan tersebut dan memilih mengacungkan telunjuk dengan tenang sejak awal tasyahud.
+
+Waktu mulai dan selesai mengikuti penjelasan fikih. Bandingkan [isyarat saat “illallāh” dan saat akan bangkit](https://rumaysho.com/10026-sifat-shalat-nabi-28-kapan-menurunkan-jari-telunjuk-saat-tasyahud.html), [menurunkan sebelum salam pertama](https://islamqa.org/shafii/qibla-shafii/33938/) dan [mempertahankannya sampai salam kedua selesai](https://islamqa.info/en/answers/165999). Pengaturan dipisah untuk memudahkan perbandingan bersama guru. Jumlah gerak, sudut dan kecepatan dalam [video peragaan](tes/hasil/Telunjuk-Tasyahud.mp4) hanya contoh.
+
+### Pilihan bacaan shalat
+
+| Bagian | Pilihan dan rujukan |
+| --- | --- |
+| Istiftah pada rakaat pertama | [Mohon dijauhkan dari dosa](https://sunnah.com/bukhari:744) atau [pujian kepada Allah](https://sunnah.com/muslim:601) |
+| Rukuk | [Tasbih rukuk](https://sunnah.com/muslim:772), [Subḥānaka](https://sunnah.com/bukhari:794) atau [Subbūḥun](https://sunnah.com/muslim:487a) |
+| Tahmid saat i’tidal | [Rabbanā laka](https://sunnah.com/bukhari:789), [Rabbanā wa laka](https://sunnah.com/bukhari:735) atau [pujian panjang](https://sunnah.com/bukhari:799) |
+| Sujud | [Tasbih sujud](https://sunnah.com/muslim:772), [Subḥānaka](https://sunnah.com/bukhari:794), [Subbūḥun](https://sunnah.com/muslim:487a) atau [doa ampunan](https://sunnah.com/muslim:483) |
+| Tasyahud | Riwayat [Ibnu Mas‘ud](https://sunnah.com/muslim:402a) atau [Ibnu Abbas](https://sunnah.com/muslim:403a) |
+| Shalawat setelah tasyahud akhir | Lafaz yang menyebut [keluarga Ibrahim](https://sunnah.com/bukhari:6357) atau [Ibrahim dan keluarganya](https://sunnah.com/bukhari:3370) |
+| Doa sebelum salam | [Mohon perlindungan](https://sunnah.com/muslim:588a) atau [mohon ampunan](https://sunnah.com/bukhari:834) |
+
+### Turun sujud dan bangkit
+
+Di **Belajar Shalat**, pilih shalat lalu buka **Pilihan gerakan**. Pilih **Tangan dahulu** atau **Lutut dahulu** untuk turun dari i’tidal. Untuk bangkit, pilih **Duduk istirahat** atau **Langsung berdiri**. Kedua pilihan ini berpadu dengan tinggi takbir dan posisi i’tidal menjadi 16 kombinasi. Tiga pengaturan telunjuk saat tasyahud dapat dipilih secara terpisah. Aplikasi menyimpan pilihan di perangkat. Setelan awalnya tangan dahulu dan duduk istirahat. Keduanya juga dapat diubah di **Pendamping → Pilihan gerakan shalat**.
+
+Untuk mencoba semua perpindahan, pilih **Isya → Ikuti → Mulai latihan**. Buka **Daftar langkah** dan pilih **Sujud pertama**, **Duduk di antara dua sujud**, **Sujud kedua** atau **Bangkit berdiri**. Ketuk nomor **Tahap** untuk berhenti pada contoh. Gunakan panah untuk berpindah tahap. **Putar** melanjutkan gerakan. **Ulangi** kembali ke awal langkah. Anak SD juga bisa memilih **Pelan** dan **Ganti sudut pandang**. Pilih **Lihat utuh** untuk kembali dari tampilan dekat.
+
+| Perpindahan | Yang diamati bersama anak |
+| --- | --- |
+| Dari i’tidal ke sujud pertama setiap rakaat | Tekuk lutut sambil bertakbir. Pada pilihan **Tangan dahulu**, telapak menumpu sebelum lutut. Pada pilihan **Lutut dahulu**, lutut menyentuh sajadah saat telapak masih terangkat, kemudian tangan menumpu. Turunkan kepala sampai dahi dan hidung menempel. Perhatikan ujung jari kedua kaki dan siku yang terangkat. Lihat [Al-Bukhari 812](https://sunnah.com/bukhari:812). |
+| Di antara dua sujud | Angkat kepala dan dada. Tarik badan ke belakang, lalu duduk tenang di atas kaki kiri. Saat sujud kedua, kedua lutut tetap menumpu. Lihat [Al-Bukhari 757](https://sunnah.com/bukhari:757) dan [Abu Dawud 730](https://sunnah.com/abudawud:730). |
+| Menuju rakaat kedua dan keempat | Setelah sujud kedua, **Duduk istirahat** memperlihatkan anak duduk sebentar lalu bertumpu dengan kedua tangan untuk bangkit. Pada **Langsung berdiri**, anak mengangkat kepala dan tangan, lalu meluruskan tungkai tanpa menghamparkan kaki kiri. Anak bersedekap setelah tegak. |
+| Menuju rakaat ketiga | Dari tasyahud awal, anak menurunkan telunjuk, bertumpu untuk berdiri, lalu mengangkat kedua tangan saat berdiri. Lihat [Al-Bukhari 739](https://sunnah.com/bukhari:739). |
+
+Ulama berbeda pendapat tentang urutan tangan dan lutut. Contoh tangan dahulu mengikuti [Abu Dawud 840](https://sunnah.com/abudawud:840) yang dinilai sahih oleh Al-Albani. Dasar contoh lutut dahulu adalah [praktik Umar bin Khattab dan pendapat sejumlah ulama](https://muslim.or.id/44588-tata-cara-sujud-dalam-shalat.html). Penilaian atas riwayat yang menyandarkannya langsung kepada Nabi ﷺ berbeda-beda.
+
+Duduk istirahat diriwayatkan dalam [Al-Bukhari 823](https://sunnah.com/bukhari:823) dan [824](https://sunnah.com/bukhari:824). Pilihan langsung berdiri mengikuti [pendapat ulama yang membolehkannya](https://rumaysho.com/21772-manhajus-salikin-cara-bangkit-dari-sujud-untuk-berdiri.html). Pilih contoh bersama guru sesuai kemampuan anak. Duduk di antara dua sujud dan tasyahud tetap sama. Cukup satu takbir untuk setiap perpindahan ([Al-Bukhari 789](https://sunnah.com/bukhari:789)). Pembagian tahap dan lamanya jeda membantu anak mengamati gerakan.
+
+### Kepala dan arah pandangan saat shalat
+
+Pilih **Lihat kepala** saat berdiri membaca, rukuk, sujud, tasyahud atau salam. Gerakan akan berhenti sejenak agar anak bisa mengamati contohnya. Tekan **Putar** untuk melanjutkan, **Ulangi** untuk memutar gerakan dari awal dengan kamera yang sama, atau **Lihat utuh** untuk kembali ke tampilan seluruh tubuh. Pada jenjang SD, tekan **Ganti sudut pandang** untuk melihat sisi kedua.
+
+| Gerakan | Yang diamati bersama anak |
+| --- | --- |
+| Berdiri dan rukuk | Kepala selaras dengan punggung saat rukuk. Hindari mendongak atau menundukkan kepala terlalu jauh. Lihat [Muslim 498](https://sunnah.com/muslim:498). |
+| Sujud pertama dan kedua | Turunkan kepala dengan tenang sampai dahi dan hidung menyentuh sajadah. Sudut kedua memperlihatkan keduanya dari dekat. Lihat [Al-Bukhari 812](https://sunnah.com/bukhari:812). |
+| Tasyahud awal dan akhir | Pandang telunjuk kanan atau area di dekatnya saat memberi isyarat. Amati kemiringan kepala dan letak telunjuk dari samping dan depan. Lihat [An-Nasa’i 1160](https://sunnah.com/nasai:1160). |
+| Salam | Dari belakang, perhatikan pipi saat anak menoleh ke kanan lalu ke kiri. Dari depan, kanan anak berada di kiri layar. Saat contoh berhenti di sisi kanan, tekan **Putar** untuk melihat gerak ke kiri. Lihat [Muslim 582](https://sunnah.com/muslim:582). |
+
+Karakter dibuat tanpa mata di seluruh tampilan. Arah pandangan dijelaskan melalui posisi kepala dan teks. Petunjuk saat berdiri dan rukuk mengikuti [salah satu penjelasan fikih tentang memandang tempat sujud](https://islamqa.info/en/answers/25848). [Al-Bukhari 750](https://sunnah.com/bukhari:750) membahas larangan memandang ke langit saat shalat.
+
+### Kaki saat sujud dan duduk
+
+Di **Daftar langkah**, pilih salah satu sujud, duduk di antara dua sujud atau tasyahud. Tekan **Lihat kaki** untuk berhenti di posisi yang dicontohkan. **Ulangi** memperlihatkan gerak kaki sejak awal langkah. **Putar** melanjutkan dari posisi itu dan **Lihat utuh** mengembalikan tampilan seluruh tubuh. Di layar kecil, tombol ini bertuliskan **Kaki** dan **Utuh**. Jenjang SD dapat berganti sudut untuk melihat tumpuan dari samping dan belakang.
+
+| Gerakan | Yang dapat diamati bersama anak |
+| --- | --- |
+| Sujud pertama dan kedua | Kedua lutut dan ujung jari kedua kaki menumpu. Tumit terangkat dan jari kaki menghadap kiblat. Lihat [Al-Bukhari 812](https://sunnah.com/bukhari:812) dan [Al-Bukhari 828](https://sunnah.com/bukhari:828). |
+| Duduk di antara dua sujud | Kaki kiri dihamparkan untuk diduduki. Kaki kanan tegak, dengan jari mengarah ke kiblat. Lihat [Abu Dawud 730](https://sunnah.com/abudawud:730) dan [Abu Dawud 967](https://sunnah.com/abudawud:967). |
+| Tasyahud awal | Anak duduk iftirasy, bertumpu di atas kaki kiri sambil menegakkan kaki kanan. Lihat [Al-Bukhari 827](https://sunnah.com/bukhari:827) dan [Al-Bukhari 828](https://sunnah.com/bukhari:828). |
+| Tasyahud akhir shalat tiga dan empat rakaat | Pada contoh tawarruk, kaki kiri bergeser ke bawah betis kanan dan panggul kiri turun ke sajadah. Kaki kanan tetap tegak. Lihat [Al-Bukhari 828](https://sunnah.com/bukhari:828) dan [Abu Dawud 963](https://sunnah.com/abudawud:963). |
+
+Untuk Subuh, buka **Pendamping → Contoh tasyahud akhir Subuh**. Pilih **Iftirasy** (bawaan aplikasi) atau **Tawarruk** bersama guru. Terdapat [perbedaan pendapat dalam menerapkan riwayat pada shalat dua rakaat](https://rumaysho.com/1259-cara-duduk-tasyahud-iftirosy-atau-tawarruk.html). Pilihan tersimpan di perangkat dan digunakan sampai salam. Urutan bacaan dan contoh shalat lain tetap sama.
+
+## Kelas dan catatan
+
+Buka **Pendamping** lalu **Buka mode kelas**. Gunakan panah kiri dan kanan untuk berganti langkah, spasi untuk menjeda demonstrasi atau menjalankannya lagi, serta Esc untuk keluar dari layar penuh. Saat fokus keyboard ada di tombol, spasi mengaktifkan tombol itu. Layar penuh bergantung pada dukungan peramban.
+
+Mode kelas mengaktifkan Lihat dan Perangkat bersama. Pengaturan itu tetap aktif setelah keluar dari layar penuh. Nonaktifkan Perangkat bersama di Pendamping untuk melanjutkan penyimpanan progres pribadi. Catatan gerak dan hafalan tersimpan terpisah di peramban, masing-masing untuk wudhu dan shalat. Isilah tanpa nama atau identitas anak. Data tidak ikut ketika file disalin. Penyimpanan dapat terbatas dalam mode privat atau saat membuka file langsung.
+
+## Status materi
+
+Versi ini untuk dicoba bersama pendamping. Guru Al-Qur’an dan penelaah fikih masih perlu memeriksa teks, arti, bacaan, gerakan, dan urutan sebelum digunakan secara luas. Lihat [lembar pemeriksaan](TELAAH.md). Belum dilakukan uji bersama anak atau pengukuran kinerja pada Android fisik. Gerak membasuh, jari, pakaian dan tumpuan merupakan ilustrasi dengan model tiga dimensi. Posisi matahari, warna langit dan arah sajadah tidak menghitung waktu shalat atau arah kiblat lokasi pengguna.
+
+Rujukan kerja tersedia di bagian Pendamping dan di tiap kartu. Kartu takbir merujuk [Abu Dawud 857](https://sunnah.com/abudawud:857) dan dzikir seusai salam merujuk [Muslim 591](https://sunnah.com/muslim:591). Terjemahan Indonesia ditulis sebagai bantuan memahami makna.
+
+## Berkas produksi
+
+- **Langkah Ibadahku.html** adalah versi portabel satu file.
+- **dist/** memuat PWA. Salin isinya ke akar situs HTTPS yang mengarahkan rute aplikasi ke index.html. Untuk menyimpan paket di peramban, buka Pendamping lalu Unduh paket. File HTML portabel sudah memuat seluruh paket.
+- **produksi/blender/Langkah Ibadahku.blend** memuat 51 adegan. **Shalat** berisi 138 klip, termasuk penanda **Mulai doa di paha**, **Tekuk sedikit telunjuk di paha**, **Ulangi doa di paha**, **Telunjuk di antara dua sujud di paha**, **Telunjuk di antara dua sujud di lutut**, **Kedua telapak di paha**, **Kedua telapak di lutut**, **Tangan kanan di paha saat iftirasy**, **Tangan kanan di lutut saat tawarruk**, **Tangan kiri di atas paha saat iftirasy**, **Pegang lutut kiri saat tawarruk**, **Lingkaran ibu jari dan jari tengah**, **Genggam selain telunjuk** dan **Genggaman saat tawarruk**. **Wudhu** memiliki penanda **Sela jari tangan** dan empat penanda untuk tiap kaki. **Salam-serambi** berisi sapaan.
+- Ada 48 adegan Isya dengan 32 langkah per adegan. **Latihan-Isya** memakai pilihan bawaan. Adegan **Isya-Telunjuk-Antara-Paha** dan **Isya-Telunjuk-Antara-Lutut** menampilkan satu isyarat saat duduk di antara dua sujud. **Isya-Isyarat-Doa-Paha** dan **Isya-Isyarat-Doa-Lutut** menambahkan gerakan kecil saat mengulang doa. Dalam **Isya-Tangan-di-Lutut**, kedua telapak terletak di lutut saat duduk di antara dua sujud pada keempat rakaat. Enam belas adegan memadukan cara turun, bangkit, tinggi tangan dan posisi i’tidal. Tujuh adegan melengkapi contoh telunjuk dengan lingkaran dan delapan memakai genggaman. Dua belas adegan lain membandingkan letak tangan dengan akhiran **Lutut-Kiri**, **Lutut-Kanan** atau **Dua-Lutut**. Bandingkan **Latihan-Isya** dengan **Isya-Awal-Diam-Sebelum-Lutut-Kanan**. Tekan spasi untuk memutar.
+- [Video telunjuk di antara dua sujud](tes/hasil/Telunjuk-Antara-Dua-Sujud.mp4) memperlihatkan perbedaan saat berdoa dan saat bersiap sujud kedua.
+- [Video kedua tangan di antara dua sujud](tes/hasil/Tangan-Antara-Dua-Sujud.mp4) memperlihatkan cara meletakkan tangan dan mengangkatnya kembali untuk sujud kedua.
+- [Video letak tangan kanan](tes/hasil/Letak-Tangan-Kanan-Tasyahud.mp4) dan [lembar pembanding](tes/hasil/Letak-Tangan-Kanan-Tasyahud.png) menunjukkan tumpuan di paha kanan dan di lutut kanan dari samping dan atas.
+- [Video tangan kiri](tes/hasil/Tangan-Kiri-Tasyahud.mp4) dan [lembar pembanding](tes/hasil/Tangan-Kiri-Tasyahud.png) menampilkan kedua posisi saat duduk iftirasy dan tawarruk.
+- [Video dua bentuk tangan kanan](tes/hasil/Tangan-Tasyahud.mp4) dan [lembar pembanding](tes/hasil/Tangan-Tasyahud.png) menampilkan lingkaran serta genggaman pada tasyahud awal dan akhir.
+- [Video telunjuk](tes/hasil/Telunjuk-Tasyahud.mp4) dan [lembar pembanding](tes/hasil/Telunjuk-Tasyahud.png) menunjukkan tiga pilihan dan waktu menurunkan telunjuk saat menuju rakaat ketiga.
+- **produksi/blender/Ikhwan.blend** menyimpan salinan kerja model sumber dan bagian tubuh untuk dipakai aplikasi. File bapakanak.blend asli tidak diubah.
+- **produksi/blender/*.glb** menyimpan versi animasi yang sudah disampel. Berkas web yang lebih kecil di public/model memakai perhitungan posisi sendi saat berjalan. Lingkungan, sudut kamera, tanda basuhan dan partikel air dibuat oleh aplikasi.
+- [Video gerak ikhwan](tes/hasil/Gerak-Ikhwan.mp4) memperlihatkan cuplikan shalat dan wudhu selama 23 detik. Video tanpa suara ini dipercepat untuk pemeriksaan visual. Gunakan aplikasi untuk urutan, durasi dan pengulangan latihan.
+- [Perbandingan takbir dan i’tidal](tes/hasil/Posisi-Tangan.mp4) dan [empat contoh posisi tangan](tes/hasil/Posisi-Tangan.png) memperlihatkan dua pilihan pada skala yang sama.
+- [Video sela jari](tes/hasil/Sela-Jari.mp4) dan [empat gambar detail](tes/hasil/Sela-Jari.png) memperlihatkan dua sudut tangan dan kedua kaki. Putar latihan wudhu untuk melihat urutan kanan lalu kiri.
+- [Video kepala dan telinga](tes/hasil/Kepala-dan-Telinga.mp4) menampilkan satu contoh lengkap selama 12 detik. Di Blender, buka adegan Wudhu dan pilih penanda Dahi, Belakang kepala, Kembali ke depan, atau Daun telinga.
+- [Video perbandingan gerakan](tes/hasil/Pilihan-Gerakan.mp4) memperlihatkan kedua cara turun dan kedua cara bangkit berdampingan. Lihat [empat posisi](tes/hasil/Pilihan-Gerakan.png) dan [menu di ponsel](tes/hasil/pilihan-menu-390.png).
+- [Video turun sujud dan bangkit](tes/hasil/Perpindahan-Shalat.mp4) memperlihatkan dua sujud serta cara bangkit dengan duduk istirahat dan setelah tasyahud awal. Gunakan [enam gambar tumpuan](tes/hasil/Perpindahan-Shalat.png) untuk membandingkan tahap.
+- [Video tangan saat shalat](tes/hasil/Tangan-Shalat.mp4) memperlihatkan kelima gerakan selama 28 detik. [Lembar posisi](tes/hasil/Tangan-Shalat.png) memperlihatkan dua sudut tasyahud. Di Blender, adegan Shalat memiliki penanda untuk takbir, sedekap, rukuk, sujud serta telunjuk pada dua posisi duduk.
+- [Video kepala dan pandangan](tes/hasil/Pandangan-Shalat.mp4) serta [enam gambar gerakan](tes/hasil/Pandangan-Shalat.png) menampilkan rukuk, sujud, kedua tasyahud dan salam. Video 36 detik diakhiri dengan salam yang dilihat dari belakang. Adegan Shalat di Blender memiliki sembilan penanda untuk meninjau arah kepala dan gerak leher.
+- [Video posisi kaki](tes/hasil/Kaki-Shalat.mp4) dan [enam gambar detail](tes/hasil/Kaki-Shalat.png) memperlihatkan sujud, iftirasy dan tawarruk. Video merangkum beberapa langkah untuk membandingkan posisi. Cari penanda **Ujung jari kedua kaki**, **Duduk di atas kaki kiri**, **Kedua tumit terangkat**, **Kaki saat iftirasy**, **Kaki kiri melintas di bawah betis**, dan **Panggul kiri di sajadah** dalam adegan Shalat.
+- [Posisi kopiah](tes/hasil/Perbandingan-Kopiah.png) memperlihatkan perubahan dari depan, samping, dan saat sujud. [Enam sudut pemeriksaan](tes/hasil/Kopiah.png) menampilkan bentuk terkini.
+- [Logo di beranda](tes/hasil/logo-light.png), [varian gelap](tes/hasil/logo-dark.png) dan [logo tegak](tes/hasil/logo-selesai.png) memperlihatkan penerapan logo puzzle.
+- **tes/hasil/pose.png** memuat lembar gambar pose. Lihat [catatan uji](PENGUJIAN.md) untuk perincian teknis.
+
+## Proyek pengembang
+
+Gunakan Node.js 26 dan npm. Proyek ini memakai Vite, React, TypeScript, Three.js dan penyimpanan lokal peramban. Tidak diperlukan akun atau kunci API. Jalankan perintah berikut dari folder proyek.
+
+```sh
+npm ci
+npm run dev -- --port 5184
+```
+
+Jalankan uji, kemas kedua versi lalu buka pratinjau produksi.
+
+```sh
+npm test
+npm run build
+npm run portable
+npm run preview -- --port 4184
+```
+
+Ketika server pratinjau aktif, jalankan skrip Playwright di folder tes. Skrip pose memerlukan server pengembangan pada port 5184. Skrip lain yang menguji PWA memakai pratinjau di port 4184. File portabel bisa dites tanpa server.
+
+Data setiap langkah dan pembentuk urutan ada di src/materi.ts. Teks kartu tersimpan di src/bacaan.ts. Pisahkan materi dan aset ketika menambah contoh akhwat. Siapkan pakaian dan ruang privat sesuai kebutuhan, uji seluruh sudut pandang, lalu tambahkan pemilih contoh ketika aset siap.
+
+### Gerak dan bentuk tubuh
+
+`src/gerak.ts` menjaga panjang lengan atas, lengan bawah, paha dan betis selama peragaan. Saat turun, tumit naik mengikuti putaran kaki pada pangkal jari. Pada pilihan lutut dahulu, lutut sudah menumpu ketika telapak mulai menuju sajadah. Saat bangkit dengan duduk istirahat, tangan menumpu di dekat lutut sampai tungkai mulai mengambil alih. Saat bangkit langsung, kedua kaki tetap bertumpu pada pangkal jari dan tangan terangkat sebelum lutut. Bangkit setelah tasyahud awal memiliki urutan sendiri. Waktu peragaan di `src/isyarat.ts` dipakai oleh tombol tahap, gambar luring dan mode kurangi gerakan.
+
+`src/bentuk.ts` mengatur bentuk dan kelenturan lengan serta celana. `src/telapak.ts` mengatur jari tangan, tumit, pergelangan, dan pangkal jari kaki. `src/karakter.ts` menyatukan bagian itu dengan baju dan kepala dari model Blender. Bentuk wajah sengaja sederhana. Kain dan kulit mengikuti tulang dengan pembobotan pada permukaan model. Lipatan kain, gerak jari, kontak dengan air dan alas merupakan pendekatan visual.
+
+`src/PilihanGerak.tsx` menyediakan pengaturan yang sama sebelum latihan dan di Pendamping. `src/materi.ts` memilih animasi, petunjuk dan rujukan untuk tiap langkah sesuai pengaturan. Pertahankan wajah tanpa mata saat mengubah model, membuat gambar luring atau mengekspor animasi Blender.
+
+`src/sela.ts` menyelaraskan tampilan dekat, petunjuk dan gambar cadangan saat membersihkan sela jari. `src/usap.ts` menyelaraskan petunjuk, sudut kamera, dan urutan gambar langkah keenam. Posisi kedua telapak dan jari mengikuti kepala selama anak menunduk. Jika model diganti, periksa ulang lekuk telinga kanan dan kiri secara terpisah. Gambar cadangan untuk langkah ini memuat tujuh posisi dari masing-masing empat sudut dan jarak kamera.
+
+### Kopiah dan identitas visual
+
+`src/kopiah.ts` menyesuaikan lingkar kopiah dengan ukuran kepala dan merapikan rambut di balik tepinya. Seluruh kopiah terpasang langsung pada objek kepala. Posisi dahi dan sudut kepala ketika sujud menjaga ruang di antara sulaman dan sajadah. Adegan wudhu menggunakan model tanpa kopiah.
+
+`public/logo-terang.svg` dan `public/favicon.ico` adalah berkas dari pengguna. Jalankan `node produksi/logo.mjs` untuk menghasilkan versi gelap, logo tegak dan ikon pemasangan aplikasi dari jalur vektor SVG. Logo beranda menyesuaikan preferensi warna perangkat. Halaman selesai memakai logo tegak.
+
+### Membangun ulang model
+
+Dengan Blender 5.3 terpasang, gunakan perintah ini dari folder proyek. Perintah pertama hanya diperlukan bila hendak mengekspor ulang model dari berkas sumber milik pembuat. Untuk membuat animasi dan adegan Blender dari model yang sudah tersedia, mulai dari `node produksi/blender/klip.mjs`. Jalankan server pengembangan di port 5184 sebelum membuat ulang gambar.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --disable-autoexec "$HOME/Documents/bapakanak.blend" --python-exit-code 1 --python produksi/blender/ekspor.py
+node produksi/blender/klip.mjs
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python produksi/blender/pratinjau.py
+node tes/pose.mjs
+```
+
+Setelah mengubah aset, jalankan kembali perintah pengemasan. Ekspor setiap GLB dan file pemeriksaan akan menimpa hasil produksi sebelumnya di folder proyek.
+
+## Asal aset
+
+Baju, bentuk dasar kepala, telinga, rambut bagian belakang, dan senyum berasal dari model yang diberikan pengguna. Lengan, telapak, jari tangan, tungkai, kaki, bagian atas rambut, kopiah, sulaman, gerakan, dan ruangan disusun untuk aplikasi ini. Latar serambi lanskap dan potret dibuat dengan ImageGen. Latar merupakan gambar tetap, sedangkan anak dan adegan latihan dirender dalam 3D. Ambiens dan efek dibuat melalui Sound, kemudian dipotong dan diatur volumenya untuk penggunaan di aplikasi. Lisensi font dan pustaka disertakan di [LISENSI.txt](LISENSI.txt). Hak distribusi model sumber tetap mengikuti izin pemiliknya.
