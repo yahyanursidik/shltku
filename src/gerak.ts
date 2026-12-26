@@ -9,7 +9,9 @@ import {
   atEars,
   afterFold,
   betweenSurface,
+  betweenLeftPose,
   pointsBetween,
+  ringBetween,
   movesBetween,
   onKnees,
   movingIndex,
@@ -438,7 +440,7 @@ function rightSeatHand(b: Plan, final: boolean, knee: boolean, pointing: boolean
   else a.thigh = 1
   return a
 }
-// During the pause between the two prostrations both hands stay open.
+// An open palm rests on the top of the knee before any optional gesture.
 // Each wrist follows its own kneecap, because the seated pelvis shifts left.
 function openKneeHand(b: Plan, side: number) {
   const right = side < 0
@@ -688,21 +690,24 @@ function floorToSeat(
   t: number,
   final = false,
   point = 0,
-  hands?: Placement | 'both-knees' | 'both-thighs',
+  hands?: Placement | { between: Variant | undefined },
 ) {
   const b = seated(
     curve(t, [0, 0], [0.35, 0.395], [0.67, 0.665], [1, 1]),
     final,
     point,
     undefined,
-    typeof hands === 'object' ? hands : undefined,
+    hands && 'leftKnee' in hands ? hands : undefined,
   )
-  if (hands === 'both-knees') b.arm = sides.map((s) => openKneeHand(b, s))
-  if (hands === 'both-thighs') {
-    b.arm = [rightSeatHand(b, false, false, false), leftSeatHand(b, false, false)]
-    b.arm[0].curl = 0.186
-    // Clear the slope of the fabric until the pelvis has settled.
-    for (const a of b.arm) a.wrist.y += 0.002 * (1 - between(t, 0.927, 1))
+  if (hands && 'between' in hands) {
+    const knee = betweenSurface(hands.between) === 'lutut'
+    const left = betweenLeftPose(hands.between)
+    b.arm[0] = knee ? openKneeHand(b, -1) : rightSeatHand(b, false, false, false)
+    b.arm[1] = left === 'open' ? openKneeHand(b, 1) : leftSeatHand(b, false, left === 'cup')
+    if (!knee) b.arm[0].curl = 0.186
+    // Clear the sloping thigh until the pelvis has settled. The cupped
+    // palm follows the left kneecap, independent of the right wrist.
+    for (const a of b.arm) if (a.thigh) a.wrist.y += 0.002 * (1 - between(t, 0.927, 1))
   }
   b.bend = curve(
     t,
@@ -834,7 +839,7 @@ function pray(m: Motion, p: number, prev: Motion, time: number, variant?: Varian
     const progress = bodyProgress(m, p, variant)
     const t = sitting ? clamp(progress / 0.805) : 1 - clamp(progress / 0.812)
     const knee = betweenSurface(variant) === 'lutut'
-    const b = floorToSeat(t, false, 0, knee ? 'both-knees' : 'both-thighs')
+    const b = floorToSeat(t, false, 0, { between: variant })
     if (!pointsBetween(variant)) return b
     // Sit first. Turn the right palm onto its edge, then extend just the
     // index. Unroll the hand completely before leaning forward again.
@@ -1371,6 +1376,7 @@ export function pose(m: Motion, p: number, prev: Motion = 'tegak', time = 0, var
   const b = wudu.includes(m) ? wash(m, p) : pray(m, p, prev, time, variant)
   b.breath = m === 'sapa' ? 0.008 * sin(time * 2.16) : breathing(p, b.bend)
   const arm = b.arm.map((a, i) => reach(b, sides[i], a))
-  if (arm[0].point && (hasFist(variant) || pointsBetween(variant))) arm[0].clench = true
+  if (arm[0].point && (hasFist(variant) || (pointsBetween(variant) && !ringBetween(variant))))
+    arm[0].clench = true
   return { ...b, arm }
 }

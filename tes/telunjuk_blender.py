@@ -77,6 +77,59 @@ for suffix in ('', '_tangan_lutut'):
             assert (current-raised).length < .001
     assert (current-sample(down,0)).length < .001
     print('Gerak telunjuk saat mengulang doa',moving,'OK')
+    for shape in ('', '_lingkaran'):
+        for clip, t in [(seat+shape, .67), (seat+shape, .916), (seat+shape+'_gerak_doa', .74),
+                        (seat+shape+'_gerak_doa', 1), (down+shape, 0), (down+shape, .067)]:
+            sample(clip, t)
+            thumb, middle = other_tips(rig)
+            assert anchored(placed) and (rig.parent.matrix_world.translation-wrist).length < .001
+            gap = (thumb-middle).length
+            assert (gap < .014 if shape else gap > .075), (clip, t, gap)
+        assert (sample(down+shape,.18)-flat).length < .002 and anchored(placed)
+        print('Bentuk tangan di antara dua sujud', seat+shape, 'OK')
+
+for support in ('_pegang','_tangan_lutut_pegang','_tangan_lutut_paha'):
+    sample('duduk'+support,.916)
+    contact = left_points()
+    assert (-contact[-1].y > 1.049 if support.endswith('_pegang') else -contact[-1].y < .93), (support,contact)
+    for gesture in ('','_telunjuk','_telunjuk_lingkaran'):
+        exit_clip='sujud_kedua'+support+gesture
+        for move in (('', '_gerak_doa') if gesture else ('',)):
+            seat='duduk'+support+gesture+move
+            sample(seat,.916)
+            assert anchored(contact),seat
+            sample(seat,1)
+            assert anchored(contact),seat
+            sample(exit_clip,0)
+            assert anchored(contact),exit_clip
+        sample(exit_clip,.647 if gesture else .569)
+        assert tip(left).z < .08,exit_clip
+    print('Tangan kiri di antara dua sujud',support,'OK')
+
+# Each right-hand position has exactly the same articulation with the
+# left hand on the thigh, open on the knee, or cupping the knee.
+for same_left in (('', '_tangan_lutut_paha'), ('_terbuka', '_tangan_lutut'), ('_pegang','_tangan_lutut_pegang')):
+    for gesture in ('','_telunjuk','_telunjuk_lingkaran'):
+        for pulse in (('','_gerak_doa') if gesture else ('',)):
+            for phase,p in [('duduk',.916), ('sujud_kedua',0), ('sujud_kedua',.647)]:
+                suffix=gesture+(pulse if phase=='duduk' else '')
+                for on_knee,support in enumerate(same_left):
+                    clip=phase+support+suffix
+                    index=sample(clip,p)
+                    wrist=rig.parent.matrix_world.translation.copy()
+                    if not on_knee:
+                        keep=left_points()
+                    else:
+                        assert anchored(keep), (clip,p)
+                    if p==.647:
+                        assert index.z < .08 and wrist.z < .15, (clip,wrist,index)
+                    else:
+                        assert (-wrist.y > .77 if on_knee else -wrist.y < .66), (clip,wrist)
+                        if gesture:
+                            assert index.z>wrist.z+.075, (clip,index)
+                        else:
+                            assert index.z<wrist.z, (clip,index)
+    print('Letak tangan kanan di antara dua sujud',same_left,'OK')
 
 for seat in ('tasyahud', 'akhir'):
   for grip in (base+end for end in ('','_lutut_kanan')

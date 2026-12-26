@@ -1,4 +1,7 @@
 import {
+  betweenLeftPose,
+  betweenLeftKey,
+  betweenSurface,
   cupsKnee,
   restsOnRightKnee,
   hasFist,
@@ -6,6 +9,7 @@ import {
   movingIndex,
   movesBetween,
   pointsBetween,
+  ringBetween,
   type Variant,
 } from './variasi.ts'
 
@@ -63,6 +67,29 @@ export const leftCue = (knee: boolean, short = false) =>
   knee
     ? 'Pegang lutut kiri dengan lembut.' + (short ? '' : ' Biarkan jari mengikuti lengkung lutut.')
     : 'Letakkan tangan kiri di atas paha kiri.' + (short ? '' : ' Buka telapak dan rilekskan jari.')
+export function betweenLeftCue(v?: Variant, short = false) {
+  const pose = betweenLeftPose(v)
+  return pose === 'open'
+    ? 'Letakkan telapak kiri di atas lutut kiri.' + (short ? '' : ' Rilekskan jari.')
+    : leftCue(pose === 'cup', short)
+}
+export function betweenRightCue(v?: Variant, short = false) {
+  const placement = rightCue(betweenSurface(v) === 'lutut')
+  if (short) return placement
+  return (
+    placement +
+    ' ' +
+    (pointsBetween(v)
+      ? duaGripCue(ringBetween(v), true) + ' Angkat telunjuk saat berdoa.'
+      : 'Buka telapak dan rilekskan jari.')
+  )
+}
+export function betweenCue(v?: Variant) {
+  const surface = betweenSurface(v)
+  return betweenLeftKey(v)
+    ? 'Tangan kanan di atas ' + surface + ' kanan. ' + betweenLeftCue(v, true)
+    : 'Kedua tangan di atas ' + surface + '.'
+}
 export const rightCue = (knee: boolean) =>
   knee ? 'Letakkan tangan kanan di atas lutut kanan.' : 'Letakkan tangan kanan di atas paha kanan.'
 export const gripCue = (clench: boolean) =>
@@ -118,11 +145,17 @@ export function duaClips(variant?: Variant) {
     { label: 'Turunkan', nextStep: true, start: 0, end: dua.open },
   ]
 }
+export function duaGripCue(ring: boolean, short = false) {
+  if (ring)
+    return short
+      ? 'Lingkarkan ibu jari dan jari tengah kanan.'
+      : 'Lipat jari manis dan kelingking. Pertemukan ujung ibu jari dan jari tengah kanan membentuk lingkaran.'
+  return short
+    ? 'Genggam jari kanan selain telunjuk.'
+    : 'Genggam semua jari kanan kecuali telunjuk. Letakkan ibu jari pada jari tengah.'
+}
 export function duaClipCue(part: number, v: Variant | undefined, paud: boolean) {
-  if (part === 0)
-    return paud
-      ? 'Lipat jari kanan selain telunjuk.'
-      : 'Setelah duduk tenang, lipat jari kanan selain telunjuk. Tangan kiri tetap terbuka.'
+  if (part === 0) return duaGripCue(ringBetween(v), paud)
   if (part === 1) return 'Angkat telunjuk kanan saat mulai membaca “Rabbighfir lī”.'
   if (part === 2)
     return movesBetween(v)

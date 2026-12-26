@@ -2,7 +2,7 @@
 
 Aplikasi latihan wudhu dan shalat sendiri untuk PAUD dan SD. Versi uji ini memakai contoh ikhwan. Model akhwat dan rekaman bacaan guru belum tersedia.
 
-Jika mengunduh kode dari GitHub, ikuti [petunjuk menjalankan proyek](#proyek-pengembang). Model siap pakai dan gambar latihan sudah tersedia di folder `public`. Untuk melihat perubahan terbaru, buka [perbandingan gerak telunjuk](tes/hasil/Gerak-Telunjuk-Antara-Dua-Sujud.png) atau unduh [video latihan 26 detik](tes/hasil/Gerak-Telunjuk-Antara-Dua-Sujud.mp4).
+Jika mengunduh kode dari GitHub, ikuti [petunjuk menjalankan proyek](#proyek-pengembang). Model siap pakai dan gambar latihan sudah tersedia di folder `public`. Bandingkan [bentuk tangan kanan](tes/hasil/Bentuk-Tangan-Antara-Dua-Sujud.png) dan [gerak telunjuk](tes/hasil/Gerak-Telunjuk-Antara-Dua-Sujud.png) atau unduh [video latihan 26 detik](tes/hasil/Gerak-Telunjuk-Antara-Dua-Sujud.mp4).
 
 Versi HTML, paket PWA, berkas kerja Blender dan hasil pengujian lain dibuat di komputer saat menjalankan skrip. Tautan lain ke `tes/hasil/` merujuk ke keluaran lokal yang dijelaskan dalam [panduan pengujian](PENGUJIAN.md#menjalankan-ulang).
 
@@ -59,22 +59,57 @@ Tekan **Bacaan** saat mengamati tangan untuk melihat bacaan yang sesuai. Pada la
 
 ### Kedua tangan saat duduk di antara dua sujud
 
-Buka **Belajar Shalat → pilih shalat → Pilihan gerakan**. Pada **Kedua tangan saat duduk di antara dua sujud**, pilih **Di atas paha** (bawaan) atau **Di atas lutut**. Satu pilihan berlaku untuk kedua tangan di setiap rakaat. Pilihan tersimpan di perangkat. Pengaturan tasyahud dan duduk istirahat tetap terpisah.
+Buka **Belajar Shalat → pilih shalat → Pilihan gerakan**. Pada **Kedua tangan saat duduk di antara dua sujud**, pilih **Di atas paha** (bawaan) atau **Di atas lutut**. Pilihan ini mengatur kedua tangan sekaligus dan menggantikan pilihan terpisah sebelumnya. Untuk mengubah satu tangan saja, gunakan bagian tangan kanan atau tangan kiri di bawahnya. Pilihan tersimpan di perangkat. Pengaturan tasyahud dan duduk istirahat tetap terpisah.
 
 Pilih **Ikuti → Mulai latihan → Daftar langkah → Duduk di antara dua sujud → Lihat tangan**. Bandingkan [letak kedua telapak dari depan dan samping](tes/hasil/Tangan-Antara-Dua-Sujud.png). Pada pilihan bawaan, jari mengarah ke depan dan siku sedikit menekuk. Pada contoh lutut, jari mengikuti lengkung lutut tanpa mencengkeramnya. **Bacaan** membuka doa **Mohon ampun** ketika anak sudah duduk. Tekan **Lanjut** untuk melihat kedua tangan lepas dari tumpuan dan kembali ke sajadah.
 
 [Al-Bukhari 757](https://sunnah.com/bukhari:757) menerangkan tumakninah saat duduk. Pilihan letak telapak yang terbuka mengikuti [penjelasan Syekh Ibnu Baz, fatwa 23669](https://binbaz.org.sa/fatwas/23669/ما-السنة-في-هيىة-الاصابع-بين-السجدتين). Sudut sendi dan durasi animasi disesuaikan dengan model untuk membantu pengamatan.
 
+### Tangan kanan di antara dua sujud
+
+Buka **Pilihan gerakan → Tangan kanan di antara dua sujud**. Pilih satu gambar bersama guru.
+
+- **Telapak di paha kanan**. Letakkan telapak di paha kanan. Arahkan ujung jari ke lutut.
+- **Telapak di lutut kanan**. Letakkan telapak di bagian atas lutut kanan. Biarkan pergelangan dan jari rileks.
+
+Pilihan ini berlaku pada setiap rakaat. Letak tangan kiri, isyarat telunjuk dan pengaturan tasyahud tetap seperti semula. Saat latihan, buka **Duduk di antara dua sujud → Lihat tangan kanan**. Amati [letak jari dari dua sudut](tes/hasil/Letak-Tangan-Kanan-Antara-Dua-Sujud.png) atau putar [video sampai sujud kedua](tes/hasil/Letak-Tangan-Kanan-Antara-Dua-Sujud.mp4). Jika isyarat diaktifkan, cuplikan di aplikasi juga memperlihatkan pembentukan jari sampai telunjuk terangkat. Tekan **Ulangi** untuk mengulang cuplikan di rakaat yang sama.
+
+[Syekh Ibnu Utsaimin, *Ṣifat Ṣalāt an-Nabī*, hlm. 8](https://qurangallery.com/maktabah/book/21816) menyebut paha kanan atau bagian atas lutut kanan saat duduk di antara dua sujud. [Syekh Ibnu Baz, fatwa 23669](https://binbaz.org.sa/fatwas/23669/ما-السنة-في-هيىة-الاصابع-بين-السجدتين) menjelaskan letak kedua tangan terbuka di paha atau lutut. [Muslim 580c](https://sunnah.com/muslim:580c) tentang paha dan [Muslim 580b](https://sunnah.com/muslim:580b) tentang lutut secara khusus menyebut tasyahud. Peragaan ini memakai penjelasan ulama untuk duduk di antara dua sujud.
+
+### Tangan kiri di antara dua sujud
+
+Di **Pilihan gerakan → Tangan kiri di antara dua sujud**, pilih salah satu gambar.
+
+- **Telapak di paha kiri**. Letakkan telapak di paha kiri dan rilekskan jari.
+- **Pegang lutut kiri**. Tutupi bagian atas lutut dengan telapak kiri. Biarkan jari mengikuti lengkung lutut tanpa meremasnya.
+
+Jika posisi kedua tangan berbeda, tekan **Samakan kedua tangan** untuk meletakkan kedua telapak di paha atau lutut mengikuti posisi kanan. Pengaturan tasyahud dan gerak telunjuk kanan tetap seperti semula.
+
+Saat latihan, buka **Duduk di antara dua sujud → Lihat tangan kiri**. Tekan **Ulangi** untuk melihat lagi bagaimana telapak diletakkan. Untuk jenjang SD, gunakan **Ganti sudut pandang**. Bandingkan [dua posisi dari dekat](tes/hasil/Tangan-Kiri-Antara-Dua-Sujud.png) atau putar [video hingga sujud kedua](tes/hasil/Tangan-Kiri-Antara-Dua-Sujud.mp4).
+
+Riwayat [Muslim 580c](https://sunnah.com/muslim:580c) dan [Muslim 579b](https://sunnah.com/muslim:579b) menerangkan posisi tangan dalam tasyahud. Untuk duduk di antara dua sujud, kedua contoh mengikuti penjelasan [Syekh Ibnu Utsaimin dalam *Ṣifat Ṣalāt an-Nabī*, hlm. 8](https://qurangallery.com/maktabah/book/21816). Pilih bersama guru.
+
 ### Telunjuk kanan di antara dua sujud
 
 Di **Pilihan gerakan**, pilih contoh untuk telunjuk setelah memilih letak kedua tangan. Bandingkan [empat contoh di paha dan lutut](tes/hasil/Telunjuk-Antara-Dua-Sujud.png) atau putar [video perbandingan](tes/hasil/Telunjuk-Antara-Dua-Sujud.mp4).
 
-- **Tidak diangkat** menjadi pilihan awal. Kedua telapak tetap terbuka dengan jari rileks. Mayoritas ulama membatasi isyarat pada tasyahud. [Syekh Ibnu Baz](https://binbaz.org.sa/fatwas/20925/هل-تشرع-اشارة-الاصبع-بين-السجدتين) menilai riwayat yang menyebut isyarat di antara dua sujud menyelisihi riwayat yang lebih kuat.
-- **Diangkat saat berdoa** mengikuti [penjelasan Syekh Ibnu Utsaimin](https://www.al-fatawa.com/fatwa/35385/الرفع-من-السجود-والجلسة-بين-السجدتين-ابن-عثيمين). Setelah duduk tenang, tangan kiri tetap terbuka. Lipat jari kanan yang lain dan angkat telunjuk kanan saat membaca [Rabbighfir lī](https://sunnah.com/abudawud:874). Saat hendak sujud kedua, turunkan telunjuk dan buka telapak sebelum bertumpu.
+- **Tidak diangkat** menjadi pilihan awal. Telapak kanan tetap terbuka dengan jari rileks. Mayoritas ulama membatasi isyarat pada tasyahud. [Syekh Ibnu Baz](https://binbaz.org.sa/fatwas/20925/هل-تشرع-اشارة-الاصبع-بين-السجدتين) menilai riwayat yang menyebut isyarat di antara dua sujud menyelisihi riwayat yang lebih kuat.
+- **Diangkat saat berdoa** mengikuti [penjelasan Syekh Ibnu Utsaimin](https://www.al-fatawa.com/fatwa/35385/الرفع-من-السجود-والجلسة-بين-السجدتين-ابن-عثيمين). Setelah duduk tenang, biarkan tangan kiri bertumpu sesuai pilihan. Bentuk tangan kanan sesuai pilihan di bawah, lalu angkat telunjuk kanan saat membaca [Rabbighfir lī](https://sunnah.com/abudawud:874). Saat hendak sujud kedua, turunkan telunjuk dan buka telapak sebelum bertumpu.
 
 [Ulama berbeda pendapat](https://islamqa.info/ar/answers/279700) tentang cakupan lafaz umum duduk dalam shalat pada riwayat Ibnu Umar dalam [Sahih Muslim 580](https://sunnah.com/muslim:580a). Penerapannya di antara dua sujud merupakan penafsiran fikih. Pilih bersama guru. Animasi memperlambat saat mengangkat dan menurunkan telunjuk agar mudah ditiru. Anak dapat berhenti di tiap tahap. Durasi dan sudut jari hanya contoh.
 
-Jika memilih **Diangkat saat berdoa**, buka **Gerak telunjuk di antara dua sujud**. Pilih satu contoh bersama guru.
+Jika memilih **Diangkat saat berdoa**, buka **Bentuk tangan kanan di antara dua sujud**. Kedua contoh mengikuti [penjelasan Syekh Ibnu Utsaimin tentang duduk di antara dua sujud](https://al-fatawa.com/fatwa/41746/الكلام-على-الجلسة-بين-السجدتين-وصفته-وما-يقال-فيه-ابن-عثيمين). Tangan kiri tetap di tempatnya.
+
+| Pilihan | Cara membentuk tangan kanan |
+| --- | --- |
+| **Genggam selain telunjuk** | Lipat jari tengah, manis dan kelingking ke telapak. Letakkan ibu jari pada jari tengah. Telunjuk bebas untuk memberi isyarat. |
+| **Bentuk lingkaran** | Lipat jari manis dan kelingking. Sentuhkan ujung ibu jari ke ujung jari tengah dengan lembut hingga membentuk lingkaran. |
+
+[Muslim 580c](https://sunnah.com/muslim:580c) dan [Muslim 579b](https://sunnah.com/muslim:579b) menjelaskan genggaman dan posisi ibu jari dalam tasyahud. Dalam [An-Nasa’i 1265](https://sunnah.com/nasai:1265), perawi memperagakan lingkaran. [Ulama berbeda pendapat](https://islamqa.info/id/answers/107626) tentang isyarat di antara dua sujud. Kedua pilihan bentuk hanya berlaku jika isyarat diaktifkan. Pengaturan tasyahud tetap terpisah.
+
+Bandingkan [kedua bentuk dari dekat](tes/hasil/Bentuk-Tangan-Antara-Dua-Sujud.png) atau putar [video latihan](tes/hasil/Bentuk-Tangan-Antara-Dua-Sujud.mp4). Tekan **Lihat tangan → Bentuk** untuk mengulang saat jari dilipat. Setelah doa, turunkan telunjuk dan buka tangan sebelum bertumpu di sajadah.
+
+Di bagian **Gerak telunjuk di antara dua sujud**, pilih satu contoh bersama guru.
 
 | Pilihan | Saat membaca doa |
 | --- | --- |
@@ -187,8 +222,8 @@ Rujukan kerja tersedia di bagian Pendamping dan di tiap kartu. Kartu takbir meru
 
 - **Langkah Ibadahku.html** adalah versi portabel satu file.
 - **dist/** memuat PWA. Salin isinya ke akar situs HTTPS yang mengarahkan rute aplikasi ke index.html. Untuk menyimpan paket di peramban, buka Pendamping lalu Unduh paket. File HTML portabel sudah memuat seluruh paket.
-- **produksi/blender/Langkah Ibadahku.blend** memuat 51 adegan. **Shalat** berisi 138 klip, termasuk penanda **Mulai doa di paha**, **Tekuk sedikit telunjuk di paha**, **Ulangi doa di paha**, **Telunjuk di antara dua sujud di paha**, **Telunjuk di antara dua sujud di lutut**, **Kedua telapak di paha**, **Kedua telapak di lutut**, **Tangan kanan di paha saat iftirasy**, **Tangan kanan di lutut saat tawarruk**, **Tangan kiri di atas paha saat iftirasy**, **Pegang lutut kiri saat tawarruk**, **Lingkaran ibu jari dan jari tengah**, **Genggam selain telunjuk** dan **Genggaman saat tawarruk**. **Wudhu** memiliki penanda **Sela jari tangan** dan empat penanda untuk tiap kaki. **Salam-serambi** berisi sapaan.
-- Ada 48 adegan Isya dengan 32 langkah per adegan. **Latihan-Isya** memakai pilihan bawaan. Adegan **Isya-Telunjuk-Antara-Paha** dan **Isya-Telunjuk-Antara-Lutut** menampilkan satu isyarat saat duduk di antara dua sujud. **Isya-Isyarat-Doa-Paha** dan **Isya-Isyarat-Doa-Lutut** menambahkan gerakan kecil saat mengulang doa. Dalam **Isya-Tangan-di-Lutut**, kedua telapak terletak di lutut saat duduk di antara dua sujud pada keempat rakaat. Enam belas adegan memadukan cara turun, bangkit, tinggi tangan dan posisi i’tidal. Tujuh adegan melengkapi contoh telunjuk dengan lingkaran dan delapan memakai genggaman. Dua belas adegan lain membandingkan letak tangan dengan akhiran **Lutut-Kiri**, **Lutut-Kanan** atau **Dua-Lutut**. Bandingkan **Latihan-Isya** dengan **Isya-Awal-Diam-Sebelum-Lutut-Kanan**. Tekan spasi untuk memutar.
+- **produksi/blender/Langkah Ibadahku.blend** memuat 63 adegan. **Shalat** berisi 176 klip, termasuk penanda **Telapak kanan di paha kanan**, **Telapak kanan di atas lutut kanan**, **Telapak kanan kembali menumpu**, **Tangan kiri memegang lutut**, **Tangan kiri melepas lutut**, **Telapak kiri kembali menumpu**, **Mulai doa di paha**, **Tekuk sedikit telunjuk di paha**, **Ulangi doa di paha**, **Telunjuk di antara dua sujud di paha**, **Telunjuk di antara dua sujud di lutut**, **Kedua telapak di paha**, **Kedua telapak di lutut**, **Tangan kanan di paha saat iftirasy**, **Tangan kanan di lutut saat tawarruk**, **Tangan kiri di atas paha saat iftirasy**, **Pegang lutut kiri saat tawarruk**, **Lingkaran ibu jari dan jari tengah**, **Genggam selain telunjuk** dan **Genggaman saat tawarruk**. **Wudhu** memiliki penanda **Sela jari tangan** dan empat penanda untuk tiap kaki. **Salam-serambi** berisi sapaan.
+- Ada 60 adegan Isya dengan 32 langkah per adegan. Bandingkan **Isya-Antara-Kanan-Paha-Kiri-Terbuka** dan **Isya-Tangan-di-Lutut** untuk melihat letak tangan kanan saat tangan kiri tetap terbuka di lutut. **Isya-Isyarat-Doa-Lingkaran-Kanan-Paha-Kiri-Terbuka** menambahkan lingkaran dan isyarat saat berdoa pada contoh pertama. Untuk membandingkan posisi tangan kiri, gunakan tiga adegan **Isya-Antara-Kiri** dan tiga adegan **Isya-Isyarat-Doa-Lingkaran-Kiri**. Akhiran **Paha-Lutut**, **Pegang-Paha** atau **Pegang-Lutut** menyebut posisi kiri lebih dulu, lalu letak kanan. **Latihan-Isya** memakai pilihan bawaan. Adegan **Isya-Telunjuk-Antara-Paha** dan **Isya-Telunjuk-Antara-Lutut** menampilkan satu isyarat saat duduk di antara dua sujud. **Isya-Isyarat-Doa-Paha** dan **Isya-Isyarat-Doa-Lutut** menambahkan gerakan kecil saat mengulang doa. Empat adegan lain dengan kata **Lingkaran** memakai ibu jari dan jari tengah yang bertemu saat telunjuk diam atau bergerak. Dalam **Isya-Tangan-di-Lutut**, kedua telapak terletak di lutut saat duduk di antara dua sujud pada keempat rakaat. Enam belas adegan memadukan cara turun, bangkit, tinggi tangan dan posisi i’tidal. Tujuh adegan melengkapi contoh telunjuk dengan lingkaran dan delapan memakai genggaman. Dua belas adegan lain membandingkan letak tangan dengan akhiran **Lutut-Kiri**, **Lutut-Kanan** atau **Dua-Lutut**. Bandingkan **Latihan-Isya** dengan **Isya-Awal-Diam-Sebelum-Lutut-Kanan**. Tekan spasi untuk memutar.
 - [Video telunjuk di antara dua sujud](tes/hasil/Telunjuk-Antara-Dua-Sujud.mp4) memperlihatkan perbedaan saat berdoa dan saat bersiap sujud kedua.
 - [Video kedua tangan di antara dua sujud](tes/hasil/Tangan-Antara-Dua-Sujud.mp4) memperlihatkan cara meletakkan tangan dan mengangkatnya kembali untuk sujud kedua.
 - [Video letak tangan kanan](tes/hasil/Letak-Tangan-Kanan-Tasyahud.mp4) dan [lembar pembanding](tes/hasil/Letak-Tangan-Kanan-Tasyahud.png) menunjukkan tumpuan di paha kanan dan di lutut kanan dari samping dan atas.

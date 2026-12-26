@@ -3,7 +3,14 @@ import sharp from 'sharp'
 import { mkdir, copyFile } from 'node:fs/promises'
 import { prayerFrames, leftFrames, rightFrames } from '../src/isyarat.ts'
 import { pose } from '../src/gerak.ts'
-import { atEars, cupsKnee, restsOnRightKnee, pointsBetween, movesBetween } from '../src/variasi.ts'
+import {
+  atEars,
+  cupsKnee,
+  restsOnRightKnee,
+  pointsBetween,
+  movesBetween,
+  betweenLeftKey,
+} from '../src/variasi.ts'
 import { rinseFrames, fingerContact, toeContacts } from '../src/sela.ts'
 import { steps } from '../src/materi.ts'
 import { sequences } from '../produksi/urutan.mjs'
@@ -13,6 +20,8 @@ const indexOnly = process.argv.includes('--telunjuk')
 const leftOnly = process.argv.includes('--tangan-kiri')
 const rightOnly = process.argv.includes('--tangan-kanan')
 const betweenOnly = process.argv.includes('--antara')
+const rightBetweenOnly = process.argv.includes('--kanan-antara')
+const leftBetweenOnly = process.argv.includes('--kiri-antara')
 const duaOnly = process.argv.includes('--telunjuk-antara')
 const pulseOnly = process.argv.includes('--gerak-antara')
 const rendered = new Map()
@@ -71,7 +80,7 @@ try {
       const variant = step.variant
       const frames = prayerFrames(motion, prev, variant)
       poses.set(frames?.key ?? motion, { motion, prev, frames, variant, close: step.close })
-      if (motion === 'tasyahud' || motion === 'akhir') {
+      if (motion === 'duduk' || motion === 'tasyahud' || motion === 'akhir') {
         const shots = leftFrames(motion, variant)
         if (!poses.has(shots.key))
           poses.set(shots.key, { motion, prev, frames: shots, variant, leftHand: true })
@@ -101,6 +110,13 @@ try {
       }
       if (leftOnly && !leftHand) continue
       if (rightOnly && !rightHand) continue
+      if (
+        rightBetweenOnly &&
+        !(m === 'duduk' && rightHand) &&
+        betweenLeftKey(variant) !== '-terbuka-kiri'
+      )
+        continue
+      if (leftBetweenOnly && !(m === 'duduk' && leftHand) && !betweenLeftKey(variant)) continue
       if (betweenOnly && m !== 'duduk' && !(m === 'sujud' && prev === 'duduk')) continue
       if (duaOnly && !pointsBetween(variant)) continue
       if (pulseOnly && !movesBetween(variant)) continue
@@ -215,6 +231,7 @@ try {
     !leftOnly &&
     !rightOnly &&
     !betweenOnly &&
+    !leftBetweenOnly &&
     !duaOnly &&
     !pulseOnly
   )

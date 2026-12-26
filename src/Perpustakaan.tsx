@@ -4,7 +4,8 @@ import { readings, groups, alternatives, readingGuide } from './bacaan'
 import { dhikr } from './materi'
 import type { Settings, Edit } from './state'
 import { Head, Modal } from './Komponen'
-import { gripCue, leftCue, rightCue, liftPhrase, lowerWhen } from './telunjuk'
+import { betweenSelection } from './variasi'
+import { betweenCue, gripCue, leftCue, rightCue, liftPhrase, lowerWhen, duaGripCue } from './telunjuk'
 
 type Options = { settings: Settings; edit: Edit }
 type Selection = Record<string, string>
@@ -85,17 +86,18 @@ export function Kartu({ items, settings, edit, onEnd, initial = 0, selected, onC
       {key === 'basmalah' && <p className="when-read">Baca saat mulai berwudhu.</p>}
       {key === 'ampun' && (
         <p className="when-read">
-          Duduk tenang dengan kedua tangan di atas {settings.betweenKnees ? 'lutut' : 'paha'}.{' '}
+          Duduk tenang. {betweenCue(betweenSelection(settings))}{' '}
           {settings.betweenIndex ? (
             <>
-              Angkat telunjuk kanan saat mulai membaca “Rabbighfir lī”.{' '}
+              {duaGripCue(settings.betweenRing, true)} Angkat telunjuk kanan saat mulai membaca
+              “Rabbighfir lī”.{' '}
               {settings.moveBetweenIndex
                 ? 'Gerakkan sedikit saat mengulang doa.'
                 : 'Tahan dengan tenang.'}{' '}
               Turunkan setelah doa, sebelum sujud kedua.
             </>
           ) : (
-            'Biarkan kedua telapak terbuka dan jari rileks.'
+            'Buka telapak kanan dan rilekskan jari.'
           )}
         </p>
       )}

@@ -1,11 +1,20 @@
 import type { Motion, Variant } from './gerak.ts'
-import { gripCue, leftCue, rightCue, liftPhrase, lowerWhen, duaTiming } from './telunjuk.ts'
+import {
+  gripCue,
+  betweenCue,
+  leftCue,
+  rightCue,
+  liftPhrase,
+  lowerWhen,
+  duaTiming,
+  duaGripCue,
+} from './telunjuk.ts'
 import {
   atEars,
   afterFold,
-  betweenSurface,
-  betweenVariant,
+  betweenSelection,
   pointsBetween,
+  ringBetween,
   movesBetween,
   onKnees,
   withGrip,
@@ -59,13 +68,14 @@ export function paudCue(s: Step) {
       ? 'Bertakbir. Turunkan lutut, lalu kedua tangan. Tempelkan dahi dan hidung.'
       : 'Bertakbir. Letakkan tangan, lalu lutut. Tempelkan dahi dan hidung.',
     S06:
-      'Duduk tenang. Kedua tangan di atas ' +
-      betweenSurface(s.variant) +
-      (movesBetween(s.variant)
-        ? '. Angkat telunjuk kanan. Gerakkan pelan saat berdoa.'
-        : pointsBetween(s.variant)
-          ? '. Angkat telunjuk kanan. Tahan saat berdoa.'
-          : '. Jari tetap rileks.'),
+      'Duduk tenang. ' +
+      betweenCue(s.variant) +
+      (pointsBetween(s.variant)
+        ? ' ' +
+          duaGripCue(ringBetween(s.variant), true) +
+          ' Angkat telunjuk kanan. ' +
+          (movesBetween(s.variant) ? 'Gerakkan pelan saat berdoa.' : 'Tahan saat berdoa.')
+        : ' Jari tetap rileks.'),
     S07: pointsBetween(s.variant)
       ? 'Turunkan telunjuk kanan. Buka tangan, bertakbir dan sujud lagi.'
       : 'Bertakbir dan sujud lagi. Angkat kedua siku.',
@@ -183,7 +193,10 @@ export function steps(
   {
     kneesFirst = false,
     betweenKnees = false,
+    betweenLeft = 'follow',
+    betweenRight = 'follow',
     betweenIndex = false,
+    betweenRing = false,
     moveBetweenIndex = false,
     skipRest = false,
     earsHigh = false,
@@ -198,12 +211,14 @@ export function steps(
 ) {
   if (lesson === 'Wudhu') return ablution
   const total = prayers[lesson]
-  const betweenHands = betweenVariant(betweenKnees, betweenIndex)
-  const seatedHands = betweenVariant(betweenKnees, betweenIndex, moveBetweenIndex)
+  // Keep the selected grip until the right palm opens in S07.
+  const placementSettings = { betweenKnees, betweenLeft, betweenRight, betweenIndex, betweenRing }
+  const betweenHands = betweenSelection(placementSettings)
+  const seatedHands = betweenSelection({ ...placementSettings, moveBetweenIndex })
   const gestureCue = movesBetween(seatedHands)
     ? 'Angkat telunjuk kanan saat mulai berdoa. Gerakkan pelan saat mengulang doa.'
     : 'Angkat telunjuk kanan saat mulai berdoa. Tahan dengan tenang.'
-  const surface = betweenSurface(betweenHands)
+  const placement = betweenCue(betweenHands)
   const level = earsHigh ? 'telinga' : 'bahu'
   const heightRef = earsHigh ? 'Muslim 391b' : 'Al-Bukhari 735'
   const raised = earsHigh ? 'ears' : undefined
@@ -322,9 +337,11 @@ export function steps(
       step(
         'S06',
         'Duduk di antara dua sujud',
-        'Bertakbir lalu duduk tenang. Letakkan kedua tangan di atas ' +
-          surface +
-          (betweenIndex ? '. ' + gestureCue : '. Mohon ampun kepada Allah.'),
+        'Bertakbir lalu duduk tenang. ' +
+          placement +
+          (betweenIndex
+            ? ' ' + duaGripCue(betweenRing, true) + ' ' + gestureCue
+            : ' Mohon ampun kepada Allah.'),
         'duduk',
         betweenIndex ? duaTiming(seatedHands).seconds : 4.6,
         ['takbir', 'ampun'],
@@ -333,21 +350,19 @@ export function steps(
           'Abu Dawud 730',
           'Abu Dawud 967',
           'Abu Dawud 874',
+          'Letak kedua tangan di antara dua sujud',
           ...(betweenIndex
             ? [
                 'Penjelasan Ibnu Utsaimin',
+                'Bentuk tangan di antara dua sujud',
                 'Perbedaan pendapat tentang telunjuk',
                 ...(moveBetweenIndex ? ['Isyarat saat berdoa'] : []),
               ]
             : ['Ibnu Baz 23669', 'Ibnu Baz 20925']),
         ],
         betweenIndex
-          ? 'Kedua tangan di atas ' +
-              surface +
-              '. ' +
-              gestureCue +
-              ' Turunkan setelah doa, sebelum sujud kedua.'
-          : 'Letakkan kedua telapak di atas ' + surface + '. Rilekskan jari dan arahkan ke depan.',
+          ? placement + ' ' + duaGripCue(betweenRing, true) + ' ' + gestureCue + ' Turunkan setelah doa.'
+          : placement + ' Rilekskan jari.',
         seatedHands,
       ),
     )
@@ -459,6 +474,10 @@ export const dhikr = {
   ],
 } as const
 export function sourceUrl(ref: string) {
+  if (ref === 'Letak kedua tangan di antara dua sujud')
+    return 'https://qurangallery.com/maktabah/book/21816'
+  if (ref === 'Bentuk tangan di antara dua sujud')
+    return 'https://al-fatawa.com/fatwa/41746/الكلام-على-الجلسة-بين-السجدتين-وصفته-وما-يقال-فيه-ابن-عثيمين'
   if (ref === 'Ibnu Baz 20925')
     return 'https://binbaz.org.sa/fatwas/20925/هل-تشرع-اشارة-الاصبع-بين-السجدتين'
   if (ref === 'Penjelasan Ibnu Utsaimin')

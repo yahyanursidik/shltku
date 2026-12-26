@@ -9,8 +9,16 @@ import { finger, bodyProgress, repeatedDua } from '../src/telunjuk.ts'
 const left = process.argv.includes('--kiri')
 const right = process.argv.includes('--kanan')
 const pulse = process.argv.includes('--gerak-antara')
+const betweenRightChoice = process.argv.includes('--kanan-antara')
+const betweenLeftChoice = process.argv.includes('--kiri-antara')
+const shapeChoice = process.argv.includes('--bentuk-antara')
 const duaChoice = pulse || process.argv.includes('--telunjuk-antara')
-const between = duaChoice || process.argv.includes('--antara')
+const between =
+  betweenRightChoice ||
+  betweenLeftChoice ||
+  shapeChoice ||
+  duaChoice ||
+  process.argv.includes('--antara')
 const grip = left || right || process.argv.includes('--genggam')
 const index = between || grip || process.argv.includes('--telunjuk')
 const hands = process.argv.includes('--tangan')
@@ -27,9 +35,15 @@ const fps = 24
 const file =
   'tes/hasil/' +
   (between
-    ? duaChoice
-      ? (pulse ? 'Gerak-' : '') + 'Telunjuk-Antara-Dua-Sujud'
-      : 'Tangan-Antara-Dua-Sujud'
+    ? betweenRightChoice
+      ? 'Letak-Tangan-Kanan-Antara-Dua-Sujud'
+      : betweenLeftChoice
+        ? 'Tangan-Kiri-Antara-Dua-Sujud'
+        : shapeChoice
+          ? 'Bentuk-Tangan-Antara-Dua-Sujud'
+          : duaChoice
+            ? (pulse ? 'Gerak-' : '') + 'Telunjuk-Antara-Dua-Sujud'
+            : 'Tangan-Antara-Dua-Sujud'
     : right
       ? 'Letak-Tangan-Kanan-Tasyahud'
       : left
@@ -89,7 +103,21 @@ try {
     ),
   )
   await page.evaluate(
-    async ({ fonts, hands, wet, index, grip, left, right, between, duaChoice, pulse }) => {
+    async ({
+      fonts,
+      hands,
+      wet,
+      index,
+      grip,
+      left,
+      right,
+      between,
+      duaChoice,
+      pulse,
+      shapeChoice,
+      betweenRightChoice,
+      betweenLeftChoice,
+    }) => {
       for (const [i, data] of fonts.entries()) {
         const f = new FontFace(i ? 'Nunito' : 'Baloo', 'url(data:font/woff2;base64,' + data + ')', {
           weight: '400 800',
@@ -124,11 +152,17 @@ try {
       header(
         photo,
         between
-          ? duaChoice
-            ? pulse
-              ? 'Gerak telunjuk di antara dua sujud'
-              : 'Telunjuk kanan di antara dua sujud'
-            : 'Kedua tangan di antara dua sujud'
+          ? betweenRightChoice
+            ? 'Tangan kanan di antara dua sujud'
+            : betweenLeftChoice
+              ? 'Tangan kiri di antara dua sujud'
+              : shapeChoice
+                ? 'Tangan kanan di antara dua sujud'
+                : duaChoice
+                  ? pulse
+                    ? 'Gerak telunjuk di antara dua sujud'
+                    : 'Telunjuk kanan di antara dua sujud'
+                  : 'Kedua tangan di antara dua sujud'
           : right
             ? 'Letak tangan kanan saat tasyahud'
             : left
@@ -147,7 +181,23 @@ try {
         photo.font = '800 32px Nunito'
         photo.textAlign = 'center'
         photo.fillStyle = '#184844'
-        if (pulse) {
+        if (betweenRightChoice) {
+          photo.fillText(
+            'Pilih salah satu bersama guru. Rilekskan jari dan pergelangan.',
+            720,
+            1517,
+            1374,
+          )
+        } else if (betweenLeftChoice) {
+          photo.fillText('Biarkan jari rileks. Ikuti lengkung lutut tanpa meremasnya.', 720, 1517, 1374)
+        } else if (shapeChoice) {
+          photo.fillText(
+            'Dua contoh bagi yang memilih isyarat, menurut Syekh Ibnu Utsaimin.',
+            720,
+            1517,
+            1374,
+          )
+        } else if (pulse) {
           photo.fillText(
             'Contoh latihan bagi yang memilih isyarat. Turunkan setelah doa, sebelum sujud kedua.',
             720,
@@ -199,9 +249,15 @@ try {
           const frame = {
             motion: step.motion,
             previous: segment?.previous ?? (hands ? (up ? 'ruku' : 'tegak') : up ? 'sujud' : 'itidal'),
-            close: index ? !left && !right && !(segment.full && i === 0) : wet || hands,
-            leftHand: left,
-            rightHand: right,
+            close: index
+              ? !segment.leftDetail &&
+                !segment.rightDetail &&
+                !left &&
+                !right &&
+                !(segment.full && i === 0)
+              : wet || hands,
+            leftHand: left || !!segment.leftDetail,
+            rightHand: right || !!segment.rightDetail,
             angle: index ? !!segment.angle : wet && !up && i === 1,
             progress,
             time: progress * step.seconds,
@@ -308,7 +364,21 @@ try {
       }
       window.poster = () => poster.toDataURL().split(',')[1]
     },
-    { fonts, hands, wet, index, grip, left, right, between, duaChoice, pulse },
+    {
+      fonts,
+      hands,
+      wet,
+      index,
+      grip,
+      left,
+      right,
+      between,
+      duaChoice,
+      pulse,
+      shapeChoice,
+      betweenRightChoice,
+      betweenLeftChoice,
+    },
   )
   const writeFrame = async (args, repeat) => {
     const raw = await page.evaluate((a) => window.paint(...a), args)
@@ -349,6 +419,167 @@ try {
       angle: true,
       prefs: { betweenIndex: true },
     }
+    const compareShape = {
+      ...compareBetween,
+      labels: ['Genggam selain telunjuk', 'Bentuk lingkaran'],
+    }
+    const compareBetweenLeft = {
+      ...compareBetween,
+      labels: ['Telapak di paha kiri', 'Pegang lutut kiri'],
+      prefs: { betweenLeft: 'cup' },
+    }
+    const compareBetweenRight = {
+      ...compareBetween,
+      labels: ['Telapak di paha kanan', 'Telapak di lutut kanan'],
+      prefs: { betweenRight: 'knee' },
+    }
+    const rightDuaChapters = [
+      {
+        ...compareBetweenRight,
+        row: 0,
+        rightDetail: true,
+        title: 'Letakkan tangan kanan',
+        stillTitle: 'Letak telapak kanan',
+        from: 0.51,
+        to: 0.87,
+        frames: 100,
+        hold: 90,
+        text: (p) =>
+          p < 0.7
+            ? 'Turunkan tangan kanan perlahan saat duduk.'
+            : 'Letakkan telapak di paha kanan atau di bagian atas lutut kanan.',
+      },
+      {
+        ...compareBetweenRight,
+        row: 1,
+        rightDetail: true,
+        angle: true,
+        title: 'Perhatikan ujung jari',
+        stillTitle: 'Ujung jari dilihat dari depan',
+        from: 0.6,
+        to: 1,
+        frames: 106,
+        hold: 80,
+        text: (p) =>
+          p < 0.75
+            ? 'Rilekskan pergelangan tangan.'
+            : 'Dalam contoh ini, jari-jari terbuka dan rileks saat berdoa.',
+      },
+      {
+        ...compareBetweenRight,
+        id: 'S07-1',
+        previous: 'duduk',
+        labels: ['Dari paha kanan', 'Dari lutut kanan'],
+        title: 'Bersiap untuk sujud kedua',
+        frames: 120,
+        hold: 24,
+        text: (p) =>
+          p < 0.26
+            ? 'Bertakbir. Angkat tangan dari paha atau lutut.'
+            : p < 0.55
+              ? 'Arahkan kedua telapak ke sajadah.'
+              : 'Tumpukan kedua telapak. Angkat siku saat sujud.',
+      },
+    ]
+    const leftDuaChapters = [
+      {
+        ...compareBetweenLeft,
+        row: 0,
+        leftDetail: true,
+        title: 'Letakkan tangan kiri',
+        stillTitle: 'Letak telapak kiri',
+        from: 0.51,
+        to: 0.87,
+        frames: 100,
+        hold: 90,
+        text: (p) =>
+          p < 0.7
+            ? 'Saat duduk, turunkan tangan kiri perlahan.'
+            : 'Telapak kiri boleh di paha atau memegang lutut dengan lembut.',
+      },
+      {
+        ...compareBetweenLeft,
+        row: 1,
+        angle: true,
+        leftDetail: true,
+        title: 'Perhatikan ujung jari',
+        stillTitle: 'Lengkung jari dari sisi lain',
+        from: 0.6,
+        to: 1,
+        frames: 106,
+        hold: 80,
+        text: (p) =>
+          p < 0.75
+            ? 'Rilekskan pergelangan dan jari.'
+            : 'Saat memegang lutut, biarkan jari mengikuti lengkungnya. Tidak perlu meremas.',
+      },
+      {
+        ...compareBetweenLeft,
+        labels: ['Dari paha kiri', 'Dari lutut kiri'],
+        id: 'S07-1',
+        previous: 'duduk',
+        title: 'Bersiap untuk sujud kedua',
+        frames: 120,
+        hold: 24,
+        text: (p) =>
+          p < 0.26
+            ? 'Bertakbir. Lepaskan tangan dari paha atau lutut.'
+            : p < 0.55
+              ? 'Arahkan kedua telapak ke sajadah.'
+              : 'Tumpukan kedua telapak. Angkat siku saat sujud.',
+      },
+    ]
+    const shapeChapters = [
+      {
+        ...compareShape,
+        row: 0,
+        title: 'Tangan kanan di atas paha',
+        stillTitle: 'Kedua tangan di atas paha',
+        prefs: { betweenIndex: true, betweenRing: true },
+        from: 0.49,
+        to: 1,
+        frames: 122,
+        hold: 101,
+        text: (p) =>
+          p < 0.56
+            ? 'Duduk tenang. Jika memilih isyarat, biarkan tangan kiri terbuka.'
+            : p < 0.77
+              ? 'Di kiri, genggam semua jari kanan kecuali telunjuk.'
+              : 'Di kanan, pertemukan ujung ibu jari dan jari tengah. Lipat jari manis dan kelingking.',
+      },
+      {
+        ...compareShape,
+        row: 1,
+        title: 'Tangan kanan di atas lutut',
+        stillTitle: 'Kedua tangan di atas lutut',
+        prefs: { betweenIndex: true, betweenRing: true, betweenKnees: true, moveBetweenIndex: true },
+        from: 0.4,
+        to: 1,
+        frames: 135,
+        hold: 105,
+        text: (p) =>
+          p < repeatedDua.ready
+            ? 'Letakkan kedua tangan di atas lutut. Pilih bentuk tangan kanan bersama guru.'
+            : p < repeatedDua.relax
+              ? 'Angkat telunjuk saat berdoa. Pergelangan tetap tenang.'
+              : 'Saat telunjuk bergerak, pertahankan bentuk jari lainnya.',
+      },
+      {
+        ...compareShape,
+        id: 'S07-1',
+        previous: 'duduk',
+        title: 'Bersiap untuk sujud kedua',
+        prefs: { betweenIndex: true, betweenRing: true, betweenKnees: true },
+        frames: 150,
+        hold: 19,
+        text: (p) =>
+          p < 0.1
+            ? 'Setelah berdoa, turunkan telunjuk kanan.'
+            : p < 0.44
+              ? 'Buka tangan kanan sebelum bertumpu di sajadah.'
+              : 'Bertakbir dan kembali sujud. Angkat kedua siku.',
+      },
+    ]
     const chapters = pulse
       ? [
           ...[false, true].map((betweenKnees, row) => ({
@@ -671,15 +902,23 @@ try {
                             : 'Turunkan setelah salam kedua. Pilih satu contoh bersama guru.',
                     },
                   ]
-    for (const { id, prefs, from, to, frames, hold, text, ...segment } of chapters) {
-      const first = pulse
-        ? steps('Isya', undefined, undefined, {
-            betweenIndex: true,
-            betweenKnees: id === 'S06-1' && prefs.betweenKnees,
-          })
-        : duaChoice
-          ? steps('Isya', undefined, undefined, { betweenKnees: prefs.betweenKnees })
-          : base
+    for (const { id, prefs, from, to, frames, hold, text, ...segment } of betweenRightChoice
+      ? rightDuaChapters
+      : betweenLeftChoice
+        ? leftDuaChapters
+        : shapeChoice
+          ? shapeChapters
+          : chapters) {
+      const first = shapeChoice
+        ? steps('Isya', undefined, undefined, { ...prefs, betweenRing: false })
+        : pulse
+          ? steps('Isya', undefined, undefined, {
+              betweenIndex: true,
+              betweenKnees: id === 'S06-1' && prefs.betweenKnees,
+            })
+          : duaChoice
+            ? steps('Isya', undefined, undefined, { betweenKnees: prefs.betweenKnees })
+            : base
       const pair = [first, steps('Isya', undefined, undefined, prefs)].map((ss) =>
         ss.find((s) => s.id === id),
       )

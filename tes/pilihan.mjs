@@ -1,8 +1,8 @@
 import { openBrowser } from './browser.mjs'
 import assert from 'node:assert/strict'
 import { steps } from '../src/materi.ts'
-import { prayerFrames, parts } from '../src/isyarat.ts'
-import { duaClips, duaTiming, duaClipCue } from '../src/telunjuk.ts'
+import { prayerFrames, parts, leftFrames, rightFrames } from '../src/isyarat.ts'
+import { betweenLeftCue, betweenRightCue, duaClips, duaTiming, duaClipCue } from '../src/telunjuk.ts'
 import { rinseFrames, handRinse, toeRinse } from '../src/sela.ts'
 import { readFile } from 'node:fs/promises'
 const browser = await openBrowser()
@@ -84,11 +84,16 @@ try {
     }
     const first = kneesFirst ? 'Lutut dahulu' : 'Tangan dahulu',
       rise = skipRest ? 'Langsung berdiri' : 'Duduk istirahat'
-    const betweenKnees = [320, 390, 768].includes(width)
+    // Each manual choice changes only one hand relative to this preset.
+    const betweenKnees = [390, 768].includes(width)
+    const betweenRight = width === 390 || width === 768 ? 'thigh' : 'knee'
+    const betweenLeft = width === 768 ? 'follow' : width === 320 ? 'thigh' : 'cup'
     const betweenIndex = [320, 390, 1280].includes(width)
     const moveBetweenIndex = width !== 320
+    const betweenRing = width !== 1280
     const fingerChoice = betweenIndex ? 'Diangkat saat berdoa' : 'Tidak diangkat'
-    const surface = betweenKnees ? 'lutut' : 'paha'
+    const surface = betweenRight === 'knee' ? 'lutut' : 'paha'
+    const rightLabel = 'Telapak di ' + surface + ' kanan'
     try {
       await page.goto(
         local ? new URL('../Langkah Ibadahku.html', import.meta.url).href : 'http://localhost:4184/',
@@ -100,13 +105,29 @@ try {
       await click('Bersedekap')
       await pressed('Tangan dahulu')
       await pressed('Di atas paha')
+      await pressed('Telapak di paha kiri')
+      await pressed('Telapak di paha kanan')
+      await btn('Telapak di lutut kanan').press('Space')
+      await pressed('Telapak di lutut kanan')
+      await pressed('Telapak di paha kiri')
+      await pressed('Di atas paha kanan')
+      await btn('Pegang lutut kiri').press('Space')
+      await pressed('Pegang lutut kiri')
+      await pressed('Di atas paha kiri')
       await pressed('Tidak diangkat')
+      assert.equal(await btn('Bentuk lingkaran').count(), 0)
       assert.equal(await btn('Gerakkan saat berdoa').count(), 0)
       await click('Diangkat saat berdoa')
+      await pressed('Genggam selain telunjuk')
+      await btn('Bentuk lingkaran').press('Space')
+      await pressed('Bentuk lingkaran')
+      await pressed('Lingkarkan ibu jari dan jari tengah')
+      await click('Genggam semua jari kecuali telunjuk')
+      await pressed('Bentuk lingkaran')
       await pressed('Tahan tanpa gerakan')
       await btn('Gerakkan saat berdoa').press('Space')
       await pressed('Gerakkan saat berdoa')
-      await click('Di atas lutut')
+      await pressed('Telapak di lutut kanan')
       await pressed('Diangkat saat berdoa')
       await pressed('Tidak digerakkan')
       await pressed('Di atas paha kiri')
@@ -115,9 +136,13 @@ try {
       await click('Lutut dahulu')
       await click('Langsung berdiri')
       await page.reload()
+      await pressed('Pegang lutut kiri')
+      await pressed('Di atas paha kiri')
+      await pressed('Bentuk lingkaran')
+      await pressed('Genggam semua jari kecuali telunjuk')
       await pressed('Diangkat saat berdoa')
       await pressed('Gerakkan saat berdoa')
-      await pressed('Di atas lutut')
+      await pressed('Telapak di lutut kanan')
       await pressed('Sejajar telinga')
       await pressed('Bersedekap')
       await pressed('Lutut dahulu')
@@ -127,22 +152,53 @@ try {
       await click('Belajar Shalat')
       await click(/^Isya/)
       await page.locator('.move-setup summary').click()
+      await pressed('Telapak di lutut kanan')
+      await pressed('Pegang lutut kiri')
+      await click('Samakan kedua tangan')
+      assert.equal(await btn('Samakan kedua tangan').count(), 0)
+      assert.equal(await btn('Pegang lutut kiri').getAttribute('aria-pressed'), 'false')
       await pressed('Di atas lutut')
-      await click('Di atas ' + surface)
-      await pressed('Di atas ' + surface)
+      await click(betweenKnees ? 'Di atas lutut' : 'Di atas paha')
+      await click(rightLabel)
+      await pressed(rightLabel)
+      await pressed('Di atas paha kanan')
+      await btn(rightLabel).evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      await shot('letak-kanan-antara')
+      if (betweenLeft !== 'follow') {
+        const label = betweenLeft === 'cup' ? 'Pegang lutut kiri' : 'Telapak di paha kiri'
+        await click(label)
+        await pressed(label)
+        await btn(label).evaluate((el) => el.scrollIntoView({ block: 'center' }))
+        await shot('pilihan-kiri-antara')
+      }
+      await pressed(rightLabel)
       await pressed('Diangkat saat berdoa')
       const previews = async (name) =>
         btn(name)
           .locator('img')
           .evaluate((el) => el.src)
-      const before = await previews('Di atas ' + surface)
+      assert.notEqual(await previews('Telapak di paha kiri'), await previews('Pegang lutut kiri'))
+      assert.notEqual(await previews('Telapak di paha kanan'), await previews('Telapak di lutut kanan'))
+      const before = await previews(rightLabel)
       await click('Tidak diangkat')
+      assert.equal(await btn('Bentuk lingkaran').count(), 0)
+      assert.equal(await btn('Genggam selain telunjuk').count(), 0)
       assert.equal(await btn('Tahan tanpa gerakan').count(), 0)
-      assert.equal(before, await previews('Di atas ' + surface))
+      assert.equal(before, await previews(rightLabel))
       assert.notEqual(await previews('Tidak diangkat'), await previews('Diangkat saat berdoa'))
       await click(fingerChoice)
       await pressed(fingerChoice)
       if (betweenIndex) {
+        await pressed('Bentuk lingkaran')
+        assert.notEqual(await previews('Bentuk lingkaran'), await previews('Genggam selain telunjuk'))
+        const ringPreview = await previews('Gerakkan saat berdoa')
+        await click('Genggam selain telunjuk')
+        assert.notEqual(await previews('Gerakkan saat berdoa'), ringPreview)
+        const shape = betweenRing ? 'Bentuk lingkaran' : 'Genggam selain telunjuk'
+        await click(shape)
+        await pressed(shape)
+        await btn(shape).evaluate((e) => e.scrollIntoView({ block: 'center' }))
+        await shot('bentuk-antara')
         await pressed('Gerakkan saat berdoa')
         assert.notEqual(await previews('Tahan tanpa gerakan'), await previews('Gerakkan saat berdoa'))
         if (!moveBetweenIndex) await click('Tahan tanpa gerakan')
@@ -151,17 +207,24 @@ try {
         await btn(selection).evaluate((el) => el.scrollIntoView({ block: 'center' }))
         await shot('gerak-antara')
       }
-      await pressed('Di atas ' + surface)
+      await pressed(rightLabel)
       await pressed('Tidak digerakkan')
       const summary =
-        'Di antara dua sujud · Tangan di ' +
+        'Di antara dua sujud · ' +
+        'Kanan di ' +
         surface +
+        (betweenLeft === 'follow'
+          ? ' · Kiri di lutut'
+          : betweenLeft === 'cup'
+            ? ' · Pegang lutut kiri'
+            : ' · Kiri di paha') +
         ' · Telunjuk ' +
         (betweenIndex
           ? moveBetweenIndex
             ? 'diangkat dan digerakkan'
             : 'diangkat dan ditahan'
-          : 'tidak diangkat')
+          : 'tidak diangkat') +
+        (betweenIndex ? (betweenRing ? ' · Lingkaran' : ' · Genggaman') : '')
       await page.getByText(summary, { exact: true }).waitFor()
       await btn(fingerChoice).evaluate((el) => el.scrollIntoView({ block: 'center' }))
       await shot('telunjuk-antara')
@@ -186,7 +249,13 @@ try {
       assert.equal(saved.foldItidal, foldItidal)
       assert.equal(saved.kneesFirst, kneesFirst)
       assert.equal(saved.betweenKnees, betweenKnees)
+      assert.equal(saved.betweenLeft, betweenLeft)
+      assert.equal(saved.betweenRight, betweenRight)
+      assert.equal(saved.rightKnee, false)
+      assert.equal(saved.leftKnee, false)
       assert.equal(saved.betweenIndex, betweenIndex)
+      assert.equal(saved.betweenRing, betweenRing)
+      assert.equal(saved.clenchHand, true)
       assert.equal(saved.moveBetweenIndex, moveBetweenIndex)
       assert.equal(saved.skipRest, skipRest)
       await page
@@ -201,12 +270,16 @@ try {
       await click('Mulai latihan')
       await page.locator('.stage .pemain.' + (webgl ? 'ready' : 'failed')).waitFor()
       const list = steps('Isya', undefined, undefined, {
+        clenchHand: true,
         kneesFirst,
         skipRest,
         earsHigh,
         foldItidal,
         betweenKnees,
+        betweenRight,
+        betweenLeft,
         betweenIndex,
+        betweenRing,
         moveBetweenIndex,
       })
       for (const [id, button, p] of [
@@ -226,8 +299,10 @@ try {
         else if (id.startsWith('S06')) {
           assert.equal(cue, current.focus)
           assert.equal(cue.includes('Angkat telunjuk kanan'), betweenIndex)
+          assert.equal(cue.includes('Lingkarkan ibu jari'), betweenIndex && betweenRing)
+          assert.equal(cue.includes('Genggam jari kanan'), betweenIndex && !betweenRing)
           assert.equal(await btn('Lihat telunjuk').count(), 0)
-          assert.equal(await btn('Lihat tangan kanan').count(), 0)
+          assert.equal(await btn('Lihat tangan kanan').count(), 1)
         } else assert.match(cue, foldItidal ? /bersedekap|pergelangan/i : /samping badan/)
         const frames = prayerFrames(current.motion, list[i - 1].motion, current.variant)
         await imageAt(frames, p, 1)
@@ -248,6 +323,10 @@ try {
           await click('Bacaan')
           await pressed('Mohon ampun')
           assert.ok((await page.locator('.when-read').innerText()).includes('di atas ' + surface))
+          assert.equal(
+            (await page.locator('.when-read').innerText()).includes('Lingkarkan ibu jari'),
+            betweenIndex && betweenRing,
+          )
           assert.equal(
             (await page.locator('.when-read').innerText()).includes('Angkat telunjuk kanan'),
             betweenIndex,
@@ -273,6 +352,7 @@ try {
               )
               await pressed(clip.label)
               await fit()
+              if (j === 0) await shot('doa-Bentuk')
               if (j === 2 || j === 3) await shot('doa-' + clip.label)
             }
             await click('Bacaan')
@@ -284,6 +364,30 @@ try {
           }
         }
         await click('Lihat utuh')
+        if (id === 'S06-1')
+          for (const right of [true, false]) {
+            const detail = (right ? rightFrames : leftFrames)(current.motion, current.variant)
+            await click(right ? 'Lihat tangan kanan' : 'Lihat tangan kiri')
+            await btn('Putar').waitFor()
+            assert.equal(
+              await page.locator('.cue').innerText(),
+              (right ? betweenRightCue : betweenLeftCue)(current.variant, level === 'PAUD'),
+            )
+            await imageAt(detail, detail.times.at(-1), 0)
+            await fit()
+            await shot(right ? 'kanan-antara' : 'kiri-antara')
+            await click('Bacaan')
+            await pressed('Mohon ampun')
+            await click('Tutup')
+            if (level !== 'PAUD') {
+              await click('Ganti sudut pandang')
+              await imageAt(detail, detail.times.at(-1), 1)
+            }
+            await click('Ulangi')
+            await btn('Putar').waitFor()
+            await imageAt(detail, detail.times.at(-1), level === 'PAUD' ? 0 : 1)
+            await click('Lihat utuh')
+          }
       }
       for (const id of ['S05-1', 'S06-1', 'S07-1', 'S08-1', 'S08-2', 'S08-3']) {
         const i = list.findIndex((s) => s.id === id)

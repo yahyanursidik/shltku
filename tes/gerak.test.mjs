@@ -622,6 +622,129 @@ test('Telunjuk kanan terangkat saat tasyahud, jari tengah dan ibu jari bertemu. 
     }
   }
 })
+test('Mengubah letak kanan di antara dua sujud menjaga lengan kiri, tekukan pergelangan dan tumpuan untuk sujud kedua', async () => {
+  const at = await prayerRig()
+  for (const [knees, left] of [
+    [false, 'thigh'],
+    [true, 'follow'],
+    [true, 'cup'],
+  ])
+    for (const right of ['thigh', 'knee']) {
+      const onKnee = right === 'knee'
+      const variant = betweenVariant(knees, false, false, false, left, right)
+      const [r] = at('duduk', 0.805, 'sujud', variant)
+      const cloth = clothDistance(r)
+      const gaps = handParts.map((n) => cloth(r.part(n)))
+      assert.ok(
+        gaps.every((g) => g > -0.001 && g < 0.007),
+        right + ' ' + gaps,
+      )
+      const ray = r.palm.getObjectByName('Tengah_sendi_2').localToWorld(v(0, 0.161 * 0.303))
+      const reach = ray.z - r.kneePos.z
+      assert.ok(onKnee ? reach > 0.08 : reach < -0.04)
+      assert.ok(!r.cup && r.fingers.z > 0.82 && r.normal.y < -0.8)
+      assert.ok(r.fingers.angleTo(r.wrist.clone().sub(r.elbow)) < 0.5)
+      for (const [point, move, ring] of [
+        [false, false, false],
+        [true, false, false],
+        [true, true, true],
+      ]) {
+        const entry = betweenVariant(knees, point, move, ring, left, right)
+        const exit = betweenVariant(knees, point, false, ring, left, right)
+        const timing = move ? repeatedDua : dua
+        const [opening] = at('sujud', point ? dua.open : 0, 'duduk', exit)
+        near(opening.wrist.distanceTo(r.wrist), 0)
+        const [support] = at('sujud', point ? 0.647 : 0.569, 'duduk', exit)
+        for (const name of handParts)
+          assert.ok(Math.min(...support.part(name).map((p) => p.y)) < 0.012, name)
+        for (const [m, prev, opt, seconds] of [
+          ['duduk', 'sujud', entry, point ? timing.seconds : 4.6],
+          ['sujud', 'duduk', exit, point ? 6.1 : 5],
+        ]) {
+          const opposite = betweenVariant(
+            knees,
+            point,
+            m === 'duduk' && move,
+            ring,
+            left,
+            onKnee ? 'thigh' : 'knee',
+          )
+          const frames = Math.ceil(seconds * 60)
+          for (let j = 0; j <= frames; j++) {
+            const [arm, fixed] = pose(m, j / frames, prev, 0, opt).arm
+            const other = pose(m, j / frames, prev, 0, opposite).arm[1]
+            for (const key of ['wrist', 'elbow', 'shoulder']) near(other[key].distanceTo(fixed[key]), 0)
+            near(other.q.angleTo(fixed.q), 0, 1e-6)
+            near(arm.elbow.distanceTo(arm.shoulder), ukuran.lengan)
+            near(arm.elbow.distanceTo(arm.wrist), ukuran.hasta)
+            assert.ok(v(1).applyQuaternion(arm.q).angleTo(arm.wrist.clone().sub(arm.elbow)) < 1.26)
+          }
+        }
+      }
+    }
+})
+test('Tangan kiri mengikuti paha atau melengkung di lutut saat duduk antara dua sujud, terpisah dari isyarat kanan', async () => {
+  const at = await prayerRig()
+  for (const knee of [false, true])
+    for (const left of ['thigh', 'cup']) {
+      const cup = left === 'cup'
+      const variant = betweenVariant(knee, false, false, false, left)
+      const [, rest] = at('duduk', 1, 'sujud', variant)
+      const distance = clothDistance(rest)
+      const palm = handParts.map((name) => rest.part(name))
+      const gaps = palm.map(distance)
+      assert.ok(
+        gaps.every((d) => d > -0.0015 && d < 0.007),
+        'Jarak kain ' + left + ' ' + gaps,
+      )
+      assert.ok(rest.normal.y < -0.8 && rest.fingers.z > 0.82)
+      const tip = rest.palm.getObjectByName('Tengah_sendi_2').localToWorld(v(0, 0.161 * 0.303))
+      const joint = rest.palm.getObjectByName('Tengah_sendi_0').getWorldPosition(v())
+      const reach = tip.z - rest.kneePos.z
+      const bend = tip.clone().sub(joint).angleTo(rest.fingers)
+      assert.ok(cup ? reach > 0.08 && bend > 0.57 : reach < -0.02 && bend < 0.28)
+      for (const [point, move, ring] of [
+        [false, false, false],
+        [true, false, false],
+        [true, true, true],
+      ]) {
+        const sit = betweenVariant(knee, point, move, ring, left)
+        const down = betweenVariant(knee, point, false, ring, left)
+        for (const [m, p, prev, opt] of [
+          ['duduk', point ? (move ? repeatedDua : dua).seated : 0.805, 'sujud', sit],
+          ['duduk', point ? repeatedDua.relax : 0.9, 'sujud', sit],
+          ['duduk', 1, 'sujud', sit],
+          ['sujud', point ? dua.open : 0, 'duduk', down],
+        ]) {
+          const [, hand] = at(m, p, prev, opt)
+          for (const [j, name] of handParts.entries()) {
+            const vs = hand.part(name)
+            for (let k = 0; k < vs.length; k += 12) near(vs[k].distanceTo(palm[j][k]), 0, 1e-6)
+          }
+        }
+        for (const [m, prev, opt, seconds] of [
+          ['duduk', 'sujud', sit, point ? (move ? repeatedDua : dua).seconds : 4.6],
+          ['sujud', 'duduk', down, point ? 6.1 : 5],
+        ]) {
+          const ref = betweenVariant(knee, point, m === 'duduk' && move, ring)
+          const n = Math.ceil(seconds * 60)
+          for (let i = 0; i <= n; i++) {
+            const [r, l] = pose(m, i / n, prev, 0, opt).arm
+            const [original] = pose(m, i / n, prev, 0, ref).arm
+            near(r.wrist.distanceTo(original.wrist), 0)
+            near(r.q.angleTo(original.q), 0, 1e-6)
+            near(l.shoulder.distanceTo(l.elbow), ukuran.lengan)
+            near(l.elbow.distanceTo(l.wrist), ukuran.hasta)
+            assert.ok(v(1).applyQuaternion(l.q).angleTo(l.wrist.clone().sub(l.elbow)) < 1.26)
+          }
+        }
+        const [, support] = at('sujud', point ? 0.647 : 0.569, 'duduk', down)
+        assert.ok(!support.cup && !support.thigh)
+        for (const name of handParts)
+          assert.ok(Math.min(...support.part(name).map((v) => v.y)) < 0.012, name)
+      }
+    }
+})
 test('Di antara dua sujud kedua telapak terbuka di kain, ujung jari mengikuti letak paha atau lutut', async () => {
   const at = await prayerRig()
   for (const knee of [false, true]) {
@@ -795,6 +918,63 @@ test('Gerakan saat mengulang doa hanya menekuk telunjuk kanan, dengan tumpuan st
       prev = current
     }
   }
+})
+test('Di antara dua sujud, periksa sentuhan ibu jari, lipatan jari tengah, tumpuan, dan sambungan ke sujud kedua', async () => {
+  const at = await prayerRig()
+  const points = (h) => [
+    h.wrist,
+    h.palm.getObjectByName('Ibu_jari_sendi_1').localToWorld(v(0, 0.071)),
+    h.palm.getObjectByName('Tengah_sendi_2').localToWorld(v(0, 0.161 * 0.303)),
+    h.palm.getObjectByName('Telunjuk_sendi_2').localToWorld(v(0, 0.145 * 0.303)),
+  ]
+  const same = (a, b) => a.forEach((p, i) => near(p.distanceTo(b[i]), 0, 1e-6))
+  for (const knee of [false, true])
+    for (const move of [false, true])
+      for (const ring of [false, true]) {
+        const timing = move ? repeatedDua : dua
+        const sit = (t) => at('duduk', t, 'sujud', betweenVariant(knee, true, move, ring))
+        const down = (t) => at('sujud', t, 'duduk', betweenVariant(knee, true, false, ring))
+        const open = sit(timing.seated).map(points)
+        const ready = sit(timing.ready).map(points)
+        let last = open[0]
+        for (let i = 1; i <= 45; i++) {
+          const t = timing.seated + ((timing.ready - timing.seated) * i) / 45
+          const next = sit(t).map(points)
+          next[0].forEach((p, j) => assert.ok(p.distanceTo(last[j]) < 0.03))
+          same(next[1], open[1])
+          last = next[0]
+        }
+        for (const t of [timing.ready, timing.raised, repeatedDua.relax, timing.held, 1]) {
+          const [r, l] = sit(t)
+          assert.equal(!!r.clench, !ring)
+          assert.ok(!l.clench && !l.point)
+          same(points(l), open[1])
+          const ends = points(r)
+          same(ends.slice(0, 3), ready[0])
+          const distance = ends[1].distanceTo(ends[2])
+          assert.ok(ring ? distance < 0.014 : distance > 0.075)
+          const palmGap = gap(r.part('Tengah', 0.125), r.part('Tangan'))
+          assert.ok(ring ? palmGap > 0.037 : palmGap < 0.014)
+          assert.ok(gap(r.part('Ibu_jari', 0.12), r.part('Tengah', ring ? 0.125 : 0.048)) < 0.007)
+          assert.ok(gap(r.part('Telunjuk', 0.08), r.part('Ibu_jari')) > 0.009)
+          if (t === 1) {
+            const distanceToCloth = clothDistance(r)
+            const gaps = handParts.map((n) => distanceToCloth(r.part(n)))
+            assert.ok(gaps[0] < 0.005 && Math.min(...gaps) > -0.0015, 'Kain ' + gaps)
+            same(points(down(0)[0]), ends)
+          }
+        }
+        same(points(down(dua.lowered)[0]), ready[0])
+        for (let i = 0; i <= 45; i++) {
+          const [r, l] = down(dua.lowered + ((dua.open - dua.lowered) * i) / 45)
+          const next = points(r)
+          next.forEach((p, j) => assert.ok(p.distanceTo(last[j]) < 0.03))
+          same(points(l), open[1])
+          last = next
+        }
+        same(last, open[0])
+        for (const h of down(0.647)) assert.ok(!h.point && !h.clench && h.normal.y < -0.975)
+      }
 })
 test('Lingkaran bertemu di ujung jari, genggaman mendekatkan jari tengah ke telapak. Keduanya menyambung hingga lepas', async () => {
   const at = await prayerRig()

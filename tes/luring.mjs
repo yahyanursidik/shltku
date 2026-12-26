@@ -96,8 +96,11 @@ try {
   await click('Sejajar telinga')
   await click('Bersedekap')
   await click('Lutut dahulu')
-  await click('Di atas lutut')
+  await click('Di atas paha')
+  await click('Pegang lutut kiri')
+  await click('Telapak di lutut kanan')
   await click('Diangkat saat berdoa')
+  await click('Bentuk lingkaran')
   await click('Gerakkan saat berdoa')
   await click('Langsung berdiri')
   await click('Genggam semua jari kecuali telunjuk')
@@ -111,9 +114,12 @@ try {
   await second.locator('.move-setup summary').click()
   await second.getByText('Lutut dahulu · Langsung berdiri', { exact: true }).waitFor()
   await second
-    .getByText('Di antara dua sujud · Tangan di lutut · Telunjuk diangkat dan digerakkan', {
-      exact: true,
-    })
+    .getByText(
+      'Di antara dua sujud · Kanan di lutut · Pegang lutut kiri · Telunjuk diangkat dan digerakkan · Lingkaran',
+      {
+        exact: true,
+      },
+    )
     .waitFor()
   await second
     .locator('.move-options img')
@@ -126,7 +132,7 @@ try {
     [
       'Duduk di antara dua sujud',
       'Lihat tangan',
-      /di atas lutut. Angkat telunjuk kanan saat mulai berdoa. Gerakkan/,
+      /di atas lutut kanan. Pegang lutut kiri dengan lembut. Lingkarkan ibu jari dan jari tengah kanan. Angkat telunjuk kanan saat mulai berdoa. Gerakkan/,
     ],
   ]) {
     await click('Daftar langkah')
@@ -136,8 +142,29 @@ try {
   }
   for (const action of ['Bentuk', 'Angkat', 'Gerakkan', 'Turunkan']) {
     await click(action)
+    if (action === 'Bentuk')
+      await second
+        .locator('.cue')
+        .filter({ hasText: 'Lingkarkan ibu jari dan jari tengah kanan.' })
+        .waitFor()
     await second.getByRole('button', { name: 'Putar', exact: true }).waitFor()
   }
+  await click('Bacaan')
+  assert.equal(
+    await second.getByRole('button', { name: 'Mohon ampun', exact: true }).getAttribute('aria-pressed'),
+    'true',
+  )
+  await click('Tutup')
+  await click('Lihat utuh')
+  await click('Lihat tangan kiri')
+  await second.getByRole('button', { name: 'Putar', exact: true }).waitFor()
+  await second.locator('.cue').filter({ hasText: 'Pegang lutut kiri dengan lembut.' }).waitFor()
+  await click('Lihat tangan kanan')
+  await second.getByRole('button', { name: 'Putar', exact: true }).waitFor()
+  await second
+    .locator('.cue')
+    .filter({ hasText: 'Letakkan tangan kanan di atas lutut kanan.' })
+    .waitFor()
   await click('Bacaan')
   assert.equal(
     await second.getByRole('button', { name: 'Mohon ampun', exact: true }).getAttribute('aria-pressed'),
@@ -159,7 +186,7 @@ try {
     await second.getByText(cue, { exact: true }).waitFor()
   }
   console.log(
-    'PWA luring, kedua tangan di lutut, angkat dan turunkan telunjuk, lutut dahulu dan bangkit langsung OK',
+    'PWA luring, kanan di lutut dan kiri memegang lutut, angkat dan turunkan telunjuk, lutut dahulu dan bangkit langsung OK',
   )
   await click('Daftar langkah')
   await second.locator('.select-step button').filter({ hasText: 'Tasyahud akhir' }).click()

@@ -41,6 +41,7 @@ const sources = Array.from(
         'Atsar Umar',
         'Fikih duduk istirahat',
         'Penjelasan Ibnu Utsaimin',
+        'Bentuk tangan di antara dua sujud',
         'Perbedaan pendapat tentang telunjuk',
         'Isyarat saat berdoa',
       ),
@@ -366,16 +367,42 @@ export default function Pendamping({
               757). Tunggu sampai tubuh tenang sebelum sujud lagi.
             </p>
             <p>
-              <b>Tidak diangkat.</b> Mayoritas ulama membatasi isyarat telunjuk pada tasyahud. Syekh Ibnu
-              Baz menilai riwayat yang secara khusus menyebut isyarat di antara dua sujud menyelisihi
-              riwayat yang lebih kuat. Letakkan kedua telapak terbuka di atas paha atau lutut (fatwa
-              20925 dan 23669).
+              <b>Tangan kanan.</b> Letakkan telapak di paha kanan atau di bagian atas lutut kanan.
+              Rilekskan pergelangan. Tekan <b>Lihat tangan kanan</b> untuk mengamati posisi telapak saat
+              duduk. Pilihan telunjuk bisa diatur terpisah.
+            </p>
+            <p>
+              <b>Tangan kiri.</b> Letakkan telapak di paha kiri atau pegang lutut kiri dengan lembut.
+              Biarkan jari mengikuti lengkung lutut tanpa meremasnya. Tekan <b>Lihat tangan kiri</b>{' '}
+              untuk melihat contohnya.
+            </p>
+            <p>
+              Syekh Ibnu Utsaimin menjelaskan letak kedua tangan di antara dua sujud dalam
+              <i> Ṣifat Ṣalāt an-Nabī</i> (hlm. 8). Hadis Muslim 580c (paha kanan), 580b (lutut kanan)
+              dan 579b (lutut kiri) membahas tasyahud. Penerapannya pada duduk ini mengikuti penjelasan
+              beliau. Pilih contoh bersama guru.
+            </p>
+            <p>
+              <b>Telunjuk kanan tidak diangkat.</b> Mayoritas ulama membatasi isyarat telunjuk pada
+              tasyahud. Syekh Ibnu Baz menilai riwayat yang secara khusus menyebut isyarat di antara dua
+              sujud menyelisihi riwayat yang lebih kuat. Letakkan kedua telapak terbuka di atas paha atau
+              lutut (fatwa 20925 dan 23669).
             </p>
             <p>
               <b>Diangkat saat berdoa.</b> Syekh Ibnu Utsaimin memahami lafaz umum tentang duduk dalam
               shalat (Muslim 580) juga mencakup duduk di antara dua sujud. Beliau menganjurkan isyarat
-              ketika memohon kepada Allah. Setelah duduk tenang, biarkan tangan kiri terbuka. Lipat jari
-              kanan selain telunjuk.
+              ketika memohon kepada Allah. Tunggu sampai duduk tenang sebelum berisyarat.
+            </p>
+            <p>
+              <b>Bentuk tangan kanan.</b> Dalam penjelasannya tentang duduk di antara dua sujud, Syekh
+              Ibnu Utsaimin menyebut dua bentuk. Untuk genggaman, lipat semua jari kecuali telunjuk dan
+              letakkan ibu jari pada jari tengah. Untuk lingkaran, lipat jari manis dan kelingking, lalu
+              sentuhkan ujung ibu jari ke ujung jari tengah.
+            </p>
+            <p>
+              Riwayat Muslim 580c dan 579b menjelaskan genggaman dan letak ibu jari saat tasyahud. Dalam
+              An-Nasa’i 1265, perawi memperagakan lingkaran dengan ibu jari dan jari tengah. Ulama
+              berbeda pendapat tentang penerapan isyarat ini di antara dua sujud. Ikuti bimbingan guru.
             </p>
             <p>
               <b>Gerakkan saat berdoa.</b> Angkat telunjuk kanan saat mulai membaca “Rabbighfir lī”.

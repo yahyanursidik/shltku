@@ -12,11 +12,13 @@ import {
   cupsKnee,
   restsOnRightKnee,
   pointsBetween,
+  ringBetween,
   movesBetween,
   betweenSurface,
+  betweenLeftPose,
 } from '../src/variasi.ts'
 import { fingerClips, liftPhrase, lowerWhen, duaClips, duaTiming, repeatedDua } from '../src/telunjuk.ts'
-test('Pilihan telunjuk di antara dua sujud terpisah dari tasyahud dan gerakan lain pada 8.192 kombinasi', async () => {
+test('Pilihan kedua tangan di antara dua sujud terpisah dari tasyahud pada 147.456 kombinasi', async () => {
   const { access } = await import('node:fs/promises')
   const { prayerFrames, leftFrames, rightFrames } = await import('../src/isyarat.ts')
   const checked = new Set()
@@ -25,103 +27,125 @@ test('Pilihan telunjuk di antara dua sujud terpisah dari tasyahud dan gerakan la
   for (const name of Object.keys(prayers))
     for (const seat of name === 'Subuh' ? ['Iftirasy', 'Tawarruk'] : ['Iftirasy']) {
       const base = steps(name, undefined, seat)
-      for (let mask = 0; mask < 8192; mask++) {
-        const moveBetweenIndex = !!(mask & 4096)
-        const betweenIndex = !!(mask & 2048)
-        const betweenKnees = !!(mask & 1024)
-        const rightKnee = !!(mask & 512)
-        const leftKnee = !!(mask & 256)
-        const clenchHand = !!(mask & 128)
-        const moveIndex = !!(mask & 1),
-          indexAtIllallah = !!(mask & 2),
-          indexAfterSalam = !!(mask & 4)
-        const list = steps(name, undefined, seat, {
-          moveBetweenIndex,
-          betweenIndex,
-          betweenKnees,
-          leftKnee,
-          rightKnee,
-          clenchHand,
-          moveIndex,
-          indexAtIllallah,
-          indexAfterSalam,
-          earsHigh: !!(mask & 8),
-          foldItidal: !!(mask & 16),
-          kneesFirst: !!(mask & 32),
-          skipRest: !!(mask & 64),
-        })
-        for (const [i, s] of list.entries()) {
-          assert.deepEqual(s.texts, base[i].texts)
-          assert.equal(s.motion, base[i].motion)
-          const between = s.id.startsWith('S06') || s.id.startsWith('S07')
-          assert.equal(betweenSurface(s.variant) === 'lutut', between && betweenKnees)
-          assert.equal(pointsBetween(s.variant), between && betweenIndex)
-          assert.equal(movesBetween(s.variant), s.motion === 'duduk' && betweenIndex && moveBetweenIndex)
-          if (between && !betweenKnees && !betweenIndex) assert.equal(s.variant, undefined)
-          if (s.motion === 'salam') assert.equal(delayedSalam(s.variant), indexAfterSalam)
-          if (s.id === 'S08-2') assert.equal(atEars(s.variant), !!(mask & 8))
-          assert.equal(
-            cupsKnee(s.variant),
-            leftKnee && (s.id.startsWith('S09') || s.id === 'S08-2' || s.motion === 'salam'),
-          )
-          assert.equal(
-            restsOnRightKnee(s.variant),
-            rightKnee && (s.id.startsWith('S09') || s.id === 'S08-2' || s.motion === 'salam'),
-          )
-          assert.equal(
-            hasFist(s.variant),
-            clenchHand && (s.id.startsWith('S09') || s.id === 'S08-2' || s.motion === 'salam'),
-          )
-          if (!s.id.startsWith('S09')) continue
-          const last = list[i + 1].motion === 'salam'
-          assert.equal(laterIndex(s.variant), indexAtIllallah)
-          assert.equal(movingIndex(s.variant), moveIndex)
-          assert.equal(s.refs.includes('An-Nasa’i 1268'), moveIndex)
-          assert.equal(s.refs.includes('An-Nasa’i 1265'), !clenchHand)
-          assert.equal(s.refs.includes('Muslim 580c'), clenchHand || !leftKnee || !rightKnee)
-          assert.equal(s.refs.includes('Muslim 580b'), rightKnee)
-          assert.ok(s.focus.includes(rightKnee ? 'di atas lutut kanan' : 'di atas paha kanan'))
-          assert.equal(s.refs.includes('Muslim 579b'), leftKnee)
-          assert.equal(s.refs.length, new Set(s.refs).size)
-          assert.ok(s.focus.includes(leftKnee ? 'Pegang lutut kiri' : 'di atas paha kiri'))
-          for (const [gather, frames] of [
-            [left, leftFrames],
-            [right, rightFrames],
-          ]) {
-            const detail = frames(s.motion, s.variant)
-            if (gather.has(detail.key)) continue
-            gather.add(detail.key)
-            assert.equal(detail.views.length, 2)
-            assert.deepEqual(
-              [...detail.times].sort((a, b) => a - b),
-              detail.times,
-            )
-            for (let j = 0; j < detail.views.length * detail.times.length; j++)
-              await access('public/pose/' + detail.key + '-' + j + '.webp')
+      for (const betweenRight of ['follow', 'thigh', 'knee'])
+        for (const betweenLeft of ['follow', 'thigh', 'cup'])
+          for (let mask = 0; mask < 16384; mask++) {
+            const betweenRing = !!(mask & 8192)
+            const moveBetweenIndex = !!(mask & 4096)
+            const betweenIndex = !!(mask & 2048)
+            const betweenKnees = !!(mask & 1024)
+            const kneeRight = betweenRight === 'follow' ? betweenKnees : betweenRight === 'knee'
+            const rightKnee = !!(mask & 512)
+            const leftKnee = !!(mask & 256)
+            const clenchHand = !!(mask & 128)
+            const moveIndex = !!(mask & 1),
+              indexAtIllallah = !!(mask & 2),
+              indexAfterSalam = !!(mask & 4)
+            const list = steps(name, undefined, seat, {
+              betweenRight,
+              betweenLeft,
+              betweenRing,
+              moveBetweenIndex,
+              betweenIndex,
+              betweenKnees,
+              leftKnee,
+              rightKnee,
+              clenchHand,
+              moveIndex,
+              indexAtIllallah,
+              indexAfterSalam,
+              earsHigh: !!(mask & 8),
+              foldItidal: !!(mask & 16),
+              kneesFirst: !!(mask & 32),
+              skipRest: !!(mask & 64),
+            })
+            for (const [i, s] of list.entries()) {
+              assert.deepEqual(s.texts, base[i].texts)
+              assert.equal(s.motion, base[i].motion)
+              const between = s.id.startsWith('S06') || s.id.startsWith('S07')
+              assert.equal(betweenSurface(s.variant) === 'lutut', between && kneeRight)
+              assert.equal(pointsBetween(s.variant), between && betweenIndex)
+              assert.equal(ringBetween(s.variant), between && betweenIndex && betweenRing)
+              assert.equal(
+                movesBetween(s.variant),
+                s.motion === 'duduk' && betweenIndex && moveBetweenIndex,
+              )
+              if (between) {
+                assert.equal(
+                  betweenLeftPose(s.variant),
+                  betweenLeft === 'follow' ? (betweenKnees ? 'open' : 'thigh') : betweenLeft,
+                )
+                if (!kneeRight && !betweenIndex && betweenLeftPose(s.variant) === 'thigh')
+                  assert.equal(s.variant, undefined)
+              }
+              if (s.motion === 'salam') assert.equal(delayedSalam(s.variant), indexAfterSalam)
+              if (s.id === 'S08-2') assert.equal(atEars(s.variant), !!(mask & 8))
+              assert.equal(
+                cupsKnee(s.variant),
+                leftKnee && (s.id.startsWith('S09') || s.id === 'S08-2' || s.motion === 'salam'),
+              )
+              assert.equal(
+                restsOnRightKnee(s.variant),
+                rightKnee && (s.id.startsWith('S09') || s.id === 'S08-2' || s.motion === 'salam'),
+              )
+              assert.equal(
+                hasFist(s.variant),
+                clenchHand && (s.id.startsWith('S09') || s.id === 'S08-2' || s.motion === 'salam'),
+              )
+              if (!s.id.startsWith('S09')) continue
+              const last = list[i + 1].motion === 'salam'
+              assert.equal(laterIndex(s.variant), indexAtIllallah)
+              assert.equal(movingIndex(s.variant), moveIndex)
+              assert.equal(s.refs.includes('An-Nasa’i 1268'), moveIndex)
+              assert.equal(s.refs.includes('An-Nasa’i 1265'), !clenchHand)
+              assert.equal(s.refs.includes('Muslim 580c'), clenchHand || !leftKnee || !rightKnee)
+              assert.equal(s.refs.includes('Muslim 580b'), rightKnee)
+              assert.ok(s.focus.includes(rightKnee ? 'di atas lutut kanan' : 'di atas paha kanan'))
+              assert.equal(s.refs.includes('Muslim 579b'), leftKnee)
+              assert.equal(s.refs.length, new Set(s.refs).size)
+              assert.ok(s.focus.includes(leftKnee ? 'Pegang lutut kiri' : 'di atas paha kiri'))
+              for (const [gather, frames] of [
+                [left, leftFrames],
+                [right, rightFrames],
+              ]) {
+                const detail = frames(s.motion, s.variant)
+                if (gather.has(detail.key)) continue
+                gather.add(detail.key)
+                assert.equal(detail.views.length, 2)
+                assert.deepEqual(
+                  [...detail.times].sort((a, b) => a - b),
+                  detail.times,
+                )
+                for (let j = 0; j < detail.views.length * detail.times.length; j++)
+                  await access('public/pose/' + detail.key + '-' + j + '.webp')
+              }
+              assert.ok(s.focus.includes(clenchHand ? 'Genggam' : 'lingkaran'))
+              assert.ok(
+                s.focus.includes(liftPhrase(indexAtIllallah)) &&
+                  s.focus.includes(lowerWhen(last, indexAfterSalam)),
+              )
+              for (const clip of fingerClips(s.variant, last, indexAfterSalam)) {
+                const source = clip.nextStep ? i + 1 : i
+                const f = prayerFrames(
+                  list[source].motion,
+                  list[source - 1].motion,
+                  list[source].variant,
+                )
+                assert.equal(f.key.includes('-genggam'), clenchHand)
+                assert.equal(f.key.includes('-lutut-kiri'), leftKnee)
+                assert.equal(f.key.endsWith('-lutut-kanan'), rightKnee)
+                assert.ok(f.times.includes(clip.end) && clip.start < clip.end)
+                if (checked.has(f.key)) continue
+                checked.add(f.key)
+                assert.deepEqual(
+                  f.views.filter((v) => v.close).map((v) => !!v.angle),
+                  [false, true],
+                )
+                for (let n = 0; n < f.views.length * f.times.length; n++)
+                  await access('public/pose/' + f.key + '-' + n + '.webp')
+              }
+            }
           }
-          assert.ok(s.focus.includes(clenchHand ? 'Genggam' : 'lingkaran'))
-          assert.ok(
-            s.focus.includes(liftPhrase(indexAtIllallah)) &&
-              s.focus.includes(lowerWhen(last, indexAfterSalam)),
-          )
-          for (const clip of fingerClips(s.variant, last, indexAfterSalam)) {
-            const source = clip.nextStep ? i + 1 : i
-            const f = prayerFrames(list[source].motion, list[source - 1].motion, list[source].variant)
-            assert.equal(f.key.includes('-genggam'), clenchHand)
-            assert.equal(f.key.includes('-lutut-kiri'), leftKnee)
-            assert.equal(f.key.endsWith('-lutut-kanan'), rightKnee)
-            assert.ok(f.times.includes(clip.end) && clip.start < clip.end)
-            if (checked.has(f.key)) continue
-            checked.add(f.key)
-            assert.deepEqual(
-              f.views.filter((v) => v.close).map((v) => !!v.angle),
-              [false, true],
-            )
-            for (let n = 0; n < f.views.length * f.times.length; n++)
-              await access('public/pose/' + f.key + '-' + n + '.webp')
-          }
-        }
-      }
     }
   assert.equal(checked.size, 112)
   assert.equal(left.size, 8)
@@ -130,6 +154,89 @@ test('Pilihan telunjuk di antara dua sujud terpisah dari tasyahud dan gerakan la
   assert.equal(sourceUrl('Muslim 579b'), 'https://sunnah.com/muslim:579b')
   assert.equal(sourceUrl('Muslim 580c'), 'https://sunnah.com/muslim:580c')
   assert.equal(sourceUrl('An-Nasa’i 1265'), 'https://sunnah.com/nasai:1265')
+})
+test('Letak kedua tangan di antara dua sujud sesuai petunjuk, sumber dan gambar dua sudut hingga kedua telapak kembali menumpu', async () => {
+  const { parts, prayerFrames, leftFrames, rightFrames } = await import('../src/isyarat.ts')
+  const { betweenLeftCue, betweenRightCue } = await import('../src/telunjuk.ts')
+  const { access } = await import('node:fs/promises')
+  const source = 'Letak kedua tangan di antara dua sujud'
+  assert.equal(sourceUrl(source), 'https://qurangallery.com/maktabah/book/21816')
+  const details = new Set(),
+    rightDetails = new Set(),
+    clips = new Set()
+  const verify = async (set, frames) => {
+    if (set.has(frames.key)) return
+    set.add(frames.key)
+    for (let i = 0; i < frames.views.length * frames.times.length; i++)
+      await access('public/pose/' + frames.key + '-' + i + '.webp')
+  }
+  for (const betweenKnees of [false, true])
+    for (const betweenRight of ['follow', 'thigh', 'knee'])
+      for (const betweenLeft of ['follow', 'thigh', 'cup'])
+        for (const betweenIndex of [false, true])
+          for (const betweenRing of [false, true])
+            for (const moveBetweenIndex of [false, true]) {
+              const list = steps('Isya', undefined, undefined, {
+                betweenKnees,
+                betweenRight,
+                betweenLeft,
+                betweenIndex,
+                betweenRing,
+                moveBetweenIndex,
+              })
+              const i = list.findIndex((s) => s.id === 'S06-1')
+              const seat = list[i],
+                next = list[i + 1]
+              const v = seat.variant
+              const detail = leftFrames('duduk', v)
+              assert.equal(detail.views.length, 2)
+              assert.equal(detail.times.at(-1), betweenIndex ? duaTiming(v).seated : 0.805)
+              assert.ok(detail.times.every((p, i) => !i || p > detail.times[i - 1]))
+              assert.ok(seat.refs.includes(source))
+              assert.ok(!seat.refs.some((ref) => ref.startsWith('Muslim 58')))
+              const rightKnee = betweenRight === 'follow' ? betweenKnees : betweenRight === 'knee'
+              const right = rightFrames('duduk', v)
+              assert.equal(right.views.length, 2)
+              assert.deepEqual(right.times.slice(0, detail.times.length), detail.times)
+              assert.equal(right.times.at(-1), betweenIndex ? duaTiming(v).raised : 0.805)
+              assert.ok(right.times.every((t, i) => !i || t > right.times[i - 1]))
+              assert.ok(
+                right.key.startsWith('duduk-detail-kanan-' + (rightKnee ? 'lutut' : 'paha') + '-'),
+              )
+              assert.equal(right.key.endsWith('-lingkaran'), betweenIndex && betweenRing)
+              assert.equal(right.key.endsWith('-genggam'), betweenIndex && !betweenRing)
+              assert.equal(
+                betweenRightCue(v, true),
+                'Letakkan tangan kanan di atas ' + (rightKnee ? 'lutut' : 'paha') + ' kanan.',
+              )
+              const left = betweenLeftCue(v, true)
+              assert.ok(
+                left.includes(
+                  betweenLeft === 'cup'
+                    ? 'Pegang lutut kiri'
+                    : betweenKnees && betweenLeft === 'follow'
+                      ? 'atas lutut kiri'
+                      : 'atas paha kiri',
+                ),
+              )
+              const phase = parts('duduk', 'sujud', v)[2]
+              for (const cue of [seat.cue, seat.focus, paudCue(seat), phase.cue, phase.short]) {
+                assert.ok(cue.includes(rightKnee ? 'di atas lutut' : 'di atas paha'), cue)
+                if (betweenLeftPose(v) !== (rightKnee ? 'open' : 'thigh'))
+                  assert.ok(cue.includes(left), cue)
+              }
+              const release = parts('sujud', 'duduk', next.variant)[+betweenIndex]
+              assert.equal(release.cue.includes('Lepaskan lutut kiri'), betweenLeft === 'cup')
+              if (!rightKnee && betweenLeftPose(v) === 'open')
+                assert.match(release.cue, /kanan dari paha dan tangan kiri dari lutut/)
+              await verify(rightDetails, right)
+              await verify(details, detail)
+              await verify(clips, prayerFrames('duduk', 'sujud', v))
+              await verify(clips, prayerFrames('sujud', 'duduk', next.variant))
+            }
+  assert.equal(details.size, 6)
+  assert.equal(rightDetails.size, 18)
+  assert.equal(clips.size, 48)
 })
 test('Kedua tangan di antara dua sujud mengikuti pilihan hingga dilepas. Rujukan, petunjuk dan gambar luring selaras', async () => {
   const { parts, prayerFrames, handDetail } = await import('../src/isyarat.ts')
@@ -287,6 +394,56 @@ test('Gerak saat doa hanya mengubah S06. Empat cuplikan dan setiap tahap bisa di
       }
     }
   }
+})
+test('Pilihan lingkaran mengikuti tumpuan, isyarat, petunjuk, dan gambar hingga telapak terbuka kembali', async () => {
+  const { access, readFile } = await import('node:fs/promises')
+  const { parts, prayerFrames } = await import('../src/isyarat.ts')
+  const checked = new Set()
+  for (const betweenKnees of [false, true])
+    for (const moveBetweenIndex of [false, true]) {
+      const list = (betweenIndex, betweenRing) =>
+        steps('Isya', undefined, undefined, {
+          betweenIndex,
+          betweenRing,
+          betweenKnees,
+          moveBetweenIndex,
+          clenchHand: true,
+        })
+      assert.deepEqual(list(false, true), list(false, false))
+      const ring = list(true, true),
+        closed = list(true, false)
+      for (const [i, s] of ring.entries()) {
+        const base = closed[i]
+        if (!pointsBetween(s.variant)) {
+          assert.deepEqual(s, base)
+          continue
+        }
+        assert.ok(ringBetween(s.variant) && !ringBetween(base.variant))
+        assert.deepEqual(s.texts, base.texts)
+        assert.equal(s.seconds, base.seconds)
+        const prev = ring[i - 1].motion
+        const phases = parts(s.motion, prev, s.variant)
+        if (s.motion === 'duduk') {
+          for (const cue of [s.cue, s.focus, paudCue(s), phases[3].cue, phases[3].short])
+            assert.match(cue, /Lingkarkan ibu jari dan jari tengah kanan/)
+          assert.match(base.focus, /Genggam jari kanan selain telunjuk/)
+          assert.ok(s.refs.includes('Bentuk tangan di antara dua sujud'))
+          assert.match(sourceUrl('Bentuk tangan di antara dua sujud'), /fatwa\/41746\//)
+        } else assert.match(phases[0].cue, /Buka telapak/)
+        const f = prayerFrames(s.motion, prev, s.variant)
+        if (checked.has(f.key)) continue
+        checked.add(f.key)
+        const other = prayerFrames(s.motion, prev, base.variant)
+        assert.deepEqual(f.times, other.times)
+        assert.deepEqual(f.views, other.views)
+        for (let n = 0; n < f.times.length * f.views.length; n++)
+          await access('public/pose/' + f.key + '-' + n + '.webp')
+        const at = s.motion === 'duduk' ? f.times.indexOf(0.916) : 0
+        const image = (k) => readFile('public/pose/' + k + '-' + (f.times.length + at) + '.webp')
+        assert.ok(!(await image(f.key)).equals(await image(other.key)))
+      }
+    }
+  assert.equal(checked.size, 6)
 })
 for (const [salat, count] of Object.entries(prayers)) {
   test(salat + ' memiliki urutan per rakaat yang utuh', () => {

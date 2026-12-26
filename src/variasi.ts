@@ -2,13 +2,15 @@
 type HandVariant = 'move' | 'illallah' | 'illallah-move' | 'ears' | 'after-salam'
 type Grip = HandVariant | 'fist' | `fist-${HandVariant}`
 type RightHand = Grip | 'right-knee' | `right-knee-${Grip}`
+export type BetweenLeft = 'follow' | 'thigh' | 'cup'
+export type BetweenRight = 'follow' | 'thigh' | 'knee'
+type BetweenSupport =
+  'both-knees' | 'between-cup' | 'between-open' | 'both-knees-cup' | 'both-knees-thigh'
+type BetweenPoint = `${'between' | BetweenSupport}-point${'' | '-ring'}${'' | '-pulse'}`
 export type Variant =
   | 'knees'
-  | 'both-knees'
-  | 'between-point'
-  | 'both-knees-point'
-  | 'between-point-pulse'
-  | 'both-knees-point-pulse'
+  | BetweenSupport
+  | BetweenPoint
   | 'direct'
   | 'fold'
   | 'ears-fold'
@@ -37,22 +39,67 @@ export const delayedSalam = (v?: Variant) => !!v?.endsWith('after-salam')
 export const atEars = (v?: Variant) => !!v?.endsWith('ears') || v === 'ears-fold'
 export const afterFold = (v?: Variant) => v === 'fold' || v === 'ears-fold' || v === 'fold-knees'
 export const onKnees = (v?: Variant) => v === 'knees' || v === 'fold-knees'
+// Columns are the two placements of the right hand, thigh then knee.
+const betweenSupports = {
+  thigh: [undefined, 'both-knees-thigh'],
+  open: ['between-open', 'both-knees'],
+  cup: ['between-cup', 'both-knees-cup'],
+} as const satisfies Record<string, readonly [BetweenSupport | undefined, BetweenSupport]>
+
 // This sitting has its own hand shape, independent of the tasyahud settings.
-export function betweenVariant(knees: boolean, point: boolean, move = false) {
-  if (point && move) return knees ? 'both-knees-point-pulse' : 'between-point-pulse'
-  if (point) return knees ? 'both-knees-point' : 'between-point'
-  return knees ? 'both-knees' : undefined
+export function betweenVariant(
+  knees: boolean,
+  point: boolean,
+  move = false,
+  ring = false,
+  left: BetweenLeft = 'follow',
+  right: BetweenRight = 'follow',
+): Variant | undefined {
+  // Each override follows the original paired setting independently. In
+  // particular, an open left hand on the knee must not become a cupped hand.
+  const rightKnee = right === 'follow' ? knees : right === 'knee'
+  const leftPose = left === 'follow' ? (knees ? 'open' : 'thigh') : left
+  const support = betweenSupports[leftPose][rightKnee ? 1 : 0]
+  if (!point) return support
+  return `${support ?? 'between'}-point${ring ? '-ring' : ''}${move ? '-pulse' : ''}`
+}
+export function betweenSelection(settings: Partial<MovementPreferences>) {
+  return betweenVariant(
+    !!settings.betweenKnees,
+    !!settings.betweenIndex,
+    settings.moveBetweenIndex,
+    settings.betweenRing,
+    settings.betweenLeft,
+    settings.betweenRight,
+  )
 }
 export const movesBetween = (v?: Variant) => !!v?.endsWith('-pulse')
-export const pointsBetween = (v?: Variant) =>
-  v === 'between-point' || v === 'both-knees-point' || movesBetween(v)
+export const pointsBetween = (v?: Variant) => !!v?.includes('-point')
+export const ringBetween = (v?: Variant) => !!v?.includes('-ring')
 export const betweenSurface = (v?: Variant) => (v?.startsWith('both-knees') ? 'lutut' : 'paha')
+export const betweenLeftPose = (v?: Variant) =>
+  v?.includes('-cup')
+    ? 'cup'
+    : v?.startsWith('between-open') || (betweenSurface(v) === 'lutut' && !v?.includes('-thigh'))
+      ? 'open'
+      : 'thigh'
+export const betweenLeftKey = (v?: Variant) =>
+  betweenLeftPose(v) === 'cup'
+    ? '-pegang-kiri'
+    : v?.includes('-thigh')
+      ? '-paha-kiri'
+      : v?.startsWith('between-open')
+        ? '-terbuka-kiri'
+        : ''
 export type MovementPreferences = {
   earsHigh: boolean
   foldItidal: boolean
   kneesFirst: boolean
   betweenKnees: boolean
+  betweenLeft: BetweenLeft
+  betweenRight: BetweenRight
   betweenIndex: boolean
+  betweenRing: boolean
   moveBetweenIndex: boolean
   skipRest: boolean
   clenchHand: boolean

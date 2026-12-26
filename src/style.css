@@ -2246,6 +2246,16 @@ button.gaze-btn[aria-pressed='true'] {
 .move-options button {
   scroll-margin-block: 90px;
 }
+.move-options .match-hands {
+  min-height: 44px;
+  margin-top: -10px;
+  padding: 6px 0;
+  color: #086254;
+  font-weight: 750;
+  font-size: 0.94rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .setup:has(.move-setup[open]) .start {
   position: static;
 }

@@ -6,6 +6,7 @@ import {
   restsOnRightKnee,
   pointsBetween,
   betweenSurface,
+  betweenLeftPose,
 } from './variasi.ts'
 import { wipe } from './usap.ts'
 import { finger, bodyProgress } from './telunjuk.ts'
@@ -97,6 +98,8 @@ export async function mount(canvas: HTMLCanvasElement, first: Motion, prayer: st
       renderer.setSize(width, height, false)
     }
     const aspect = width / height
+    // The lifted sleeve casts a shadow at the front of the right kneecap.
+    fill.intensity = home ? 1.54 : rightHand && m === 'duduk' ? 2.18 : 1.61
     const p = bodyProgress(m, progress, variant)
     const c = cycle(m, progress)
     const b = pose(m, progress, previous, time, variant)
@@ -226,7 +229,7 @@ export async function mount(canvas: HTMLCanvasElement, first: Motion, prayer: st
     // Keep the same framing at the start of salam and the rise to rakaat three.
     let handFocus = 0
     const tawarruk = (sitting ? m : previous) === 'akhir'
-    const onRightKnee = restsOnRightKnee(variant)
+    const onRightKnee = restsOnRightKnee(variant) || betweenSurface(variant) === 'lutut'
     const handCenter = () =>
       onRightKnee
         ? v(-0.12, tawarruk ? 0.439 : 0.459, 1.002)
@@ -378,11 +381,13 @@ export async function mount(canvas: HTMLCanvasElement, first: Motion, prayer: st
         span -= 0.265 * settled
         if (!angle && pointsBetween(variant)) {
           const focus = down ? 1 - between(p, 0, 0.38) : between(p, 0.55, 0.805)
-          const knee = betweenSurface(variant) === 'lutut'
-          center.lerp(knee ? v(-0.166, 0.428, 0.994) : v(-0.176, 0.516, 0.755), focus)
-          eye.lerp(v(-1, 0.71, -0.3), focus)
-          size -= 0.334 * focus
-          span -= 0.51 * focus
+          // Look along the thumb side so the meeting of the fingertips is
+          // visible. Match this view through the release into the next sujud.
+          handFocus = focus
+          center.lerp(handCenter(), focus)
+          eye.lerp(handEye(), focus)
+          size += (0.365 - size) * focus
+          span += (0.46 - span) * focus
         }
       }
     }
@@ -496,25 +501,35 @@ export async function mount(canvas: HTMLCanvasElement, first: Motion, prayer: st
         span = 1.826
       }
     }
-    if (rightHand && sitting) {
-      const settling = between(p, 0.256, finger.seated)
+    if (rightHand && (sitting || m === 'duduk')) {
+      const betweenSujud = m === 'duduk'
+      const settling = betweenSujud ? between(p, 0.51, 0.805) : between(p, 0.256, finger.seated)
       const knee = b.leg[0].knee
-      center = knee.clone().add(v(0.029, tawarruk ? 0.229 : 0.274, onRightKnee ? 0.012 : -0.125))
+      center = knee
+        .clone()
+        .add(v(0.029, betweenSujud ? 0.227 : tawarruk ? 0.229 : 0.274, onRightKnee ? 0.012 : -0.125))
       center.lerp(b.arm[0].wrist.clone().add(v(0, -0.145, 0.05)), 0.48 * (1 - settling))
       // In iftirasy the two knees align. Look slightly higher when the left
       // hand reaches forward so the raised index stays clear of that thumb.
-      eye = angle
-        ? v(-0.52, 1, -0.48)
-        : cupsKnee(variant) && !tawarruk
-          ? v(-1, 0.95, 0.08)
-          : v(-1, 0.596, 0.27)
-      size = 0.764 - 0.175 * settling
-      span = 0.965 - 0.278 * settling
+      const forwardLeft = betweenSujud ? betweenLeftPose(variant) !== 'thigh' : cupsKnee(variant)
+      if (betweenSujud) {
+        eye = angle ? v(0.35, 0.9, 1) : forwardLeft ? v(-1, 0.95, 0.25) : v(-1, 0.685, 0.39)
+        size = 0.73 - 0.199 * settling
+        span = 0.965 - 0.3 * settling
+      } else {
+        eye = angle
+          ? v(-0.52, 1, -0.48)
+          : forwardLeft && !tawarruk
+            ? v(-1, 0.95, 0.08)
+            : v(-1, 0.596, 0.27)
+        size = 0.764 - 0.175 * settling
+        span = 0.965 - 0.278 * settling
+      }
     }
-    if (leftHand && sitting) {
+    if (leftHand && (sitting || m === 'duduk')) {
       // Leave the kneecap in view even when the fingers rest on the thigh.
-      const cup = cupsKnee(variant)
-      const settling = between(p, 0.256, finger.seated)
+      const cup = m === 'duduk' ? betweenLeftPose(variant) !== 'thigh' : cupsKnee(variant)
+      const settling = m === 'duduk' ? between(p, 0.51, 0.805) : between(p, 0.256, finger.seated)
       const knee = b.leg[1].knee
       center = knee.clone().add(v(0, tawarruk ? 0.175 : 0.218, cup ? 0.01 : -0.124))
       center.lerp(b.arm[1].wrist.clone().add(v(0, -0.165, 0.05)), 0.46 * (1 - settling))

@@ -29,7 +29,6 @@ import {
   prayerFrames,
   leftFrames,
   rightFrames,
-  leftTimes,
   parts,
   partAt,
   nearestFrame,
@@ -41,9 +40,9 @@ import {
   indexCue,
   indexPhase,
   leftCue,
+  betweenLeftCue,
+  betweenRightCue,
   rightCue,
-  liftStart,
-  dua,
   duaClipCue,
   duaClips,
   duaTiming,
@@ -78,7 +77,10 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
         foldItidal: settings.foldItidal,
         kneesFirst: settings.kneesFirst,
         betweenKnees: settings.betweenKnees,
+        betweenLeft: settings.betweenLeft,
+        betweenRight: settings.betweenRight,
         betweenIndex: settings.betweenIndex,
+        betweenRing: settings.betweenRing,
         moveBetweenIndex: settings.moveBetweenIndex,
         skipRest: settings.skipRest,
         clenchHand: settings.clenchHand,
@@ -96,7 +98,10 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
       settings.foldItidal,
       settings.kneesFirst,
       settings.betweenKnees,
+      settings.betweenLeft,
+      settings.betweenRight,
       settings.betweenIndex,
+      settings.betweenRing,
       settings.moveBetweenIndex,
       settings.skipRest,
       settings.clenchHand,
@@ -206,7 +211,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
   }
   function showDetail(target: 'detail' | 'feet' | 'gaze' | 'left' | 'right') {
     const detail = target === 'gaze' ? gaze : target === 'feet' ? feet : hands
-    if (showIndex) {
+    if (sitting || motion === 'duduk') {
       if ((target === 'left' || target === 'right') && focus !== target) {
         rotate(false)
         playPlacement(target)
@@ -220,7 +225,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
       if (near || handSide) {
         excerptEnd.current = undefined
         if (release || handSide) {
-          const p = duringDua ? dua.held : finger.held
+          const p = motion === 'duduk' ? duaTiming(step.variant).held : finger.held
           elapsed.current = p * step.seconds * 1000
           Object.assign(frame.current, {
             motion,
@@ -231,7 +236,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
             rightHand: false,
             time: p * step.seconds,
           })
-          tick(duringDua ? stages.length - 1 : 4)
+          tick(motion === 'duduk' ? stages.length - 1 : 4)
           setPhase('jeda')
         }
         pickIndexPart(null)
@@ -269,7 +274,8 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     setPhase('jeda')
   }
   function playPlacement(side: 'left' | 'right') {
-    const p = leftTimes[0]
+    const placement = (side === 'right' ? rightFrames : leftFrames)(step.motion, step.variant).times
+    const p = placement[0]
     frame.current = {
       motion: step.motion,
       previous,
@@ -281,7 +287,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
       angle: side === focus && angle,
     }
     elapsed.current = p * step.seconds * 1000
-    excerptEnd.current = side === 'right' ? liftStart(step.variant) + finger.lift : finger.seated
+    excerptEnd.current = placement[placement.length - 1]
     pickIndexPart(null)
     tick(0)
     zoom(side)
@@ -529,8 +535,10 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     : ''
   const cue =
     (duringDua && near && indexPart !== null && duaClipCue(indexPart, step.variant, paud)) ||
-    (showLeft && leftCue(settings.leftKnee, paud)) ||
-    (showRight && rightCue(settings.rightKnee)) ||
+    (showLeft &&
+      (motion === 'duduk' ? betweenLeftCue(step.variant, paud) : leftCue(settings.leftKnee, paud))) ||
+    (showRight &&
+      (motion === 'duduk' ? betweenRightCue(step.variant, paud) : rightCue(settings.rightKnee))) ||
     gazeText ||
     footText ||
     stageText ||
@@ -543,7 +551,10 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
   const detailLabel = near ? 'Lihat utuh' : (hands?.label ?? 'Lihat dekat')
   const feetLabel = showFeet ? 'Lihat utuh' : 'Lihat kaki'
   const initialReading =
-    (atPose || (duringDua && count >= 2) || (sitting && (handSide || near || count > 0))) &&
+    (atPose ||
+      (motion === 'duduk' && handSide) ||
+      (duringDua && count >= 2) ||
+      (sitting && (handSide || near || count > 0))) &&
     ['takbir', 'tasmi'].includes(step.texts[0]) &&
     (alternatives[step.texts[1]] || step.texts[1] === 'ampun')
       ? 1
@@ -735,10 +746,14 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
             {!hidden && step.texts.length > 0 && (
               <div
                 className={
-                  sitting ? 'reading-actions seat-actions' : gaze ? 'reading-actions' : undefined
+                  sitting || motion === 'duduk'
+                    ? 'reading-actions seat-actions'
+                    : gaze
+                      ? 'reading-actions'
+                      : undefined
                 }
               >
-                {sitting &&
+                {(sitting || motion === 'duduk') &&
                   (['left', 'right'] as const).map((side) => {
                     const active = handSide === side
                     const label = side === 'left' ? 'kiri' : 'kanan'

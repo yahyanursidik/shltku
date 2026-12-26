@@ -67,7 +67,7 @@ for clip, start, end in [('sujud', 81, 135), ('bangkit', 96, 123), ('bangkit_ket
 # The teaching collection is separate from the complete four-rak'ah scene.
 # Check the entire NLA layout and both sides of all 31 movement boundaries.
 lessons=[s.name for s in bpy.data.scenes if 'Isya' in s.name]
-assert len(lessons)==48
+assert len(lessons)==60
 for lesson in lessons:
     scene=bpy.data.scenes[lesson]
     bpy.context.window.scene = scene
@@ -92,10 +92,18 @@ for lesson in lessons:
     assert actions.count('Shalat_takbir'+lift)==1 and actions.count('Shalat_ruku'+lift)==4
     assert actions.count('Shalat_itidal'+lift+fold)==4
     assert actions.count('Shalat_bangkit_langsung')==(2 if 'Langsung' in scene.name else 0)
-    between = '_tangan_lutut' if lesson in ('Isya-Tangan-di-Lutut','Isya-Telunjuk-Antara-Lutut','Isya-Isyarat-Doa-Lutut') else ''
+    between = '_tangan_lutut' if lesson == 'Isya-Tangan-di-Lutut' or (lesson.startswith(('Isya-Telunjuk-Antara-', 'Isya-Isyarat-Doa-', 'Isya-Antara-Kiri-')) and lesson.endswith('-Lutut')) else ''
+    if lesson.endswith('-Kiri-Terbuka'):
+        between += '_terbuka'
+    if '-Kiri-Pegang-' in lesson:
+        between += '_pegang'
+    if '-Kiri-Paha-' in lesson:
+        between += '_paha'
     pulse = '_gerak_doa' if 'Isyarat-Doa' in lesson else ''
     if 'Telunjuk-Antara' in lesson or pulse:
         between += '_telunjuk'
+        if '-Lingkaran-' in lesson:
+            between += '_lingkaran'
     assert actions.count('Shalat_duduk'+between+pulse)==actions.count('Shalat_sujud_kedua'+between)==4
     assert actions.count('Shalat_bangkit_ketiga'+lift+grip)==1
     for obj in animated:

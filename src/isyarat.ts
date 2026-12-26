@@ -3,7 +3,10 @@ import {
   atEars,
   afterFold,
   betweenSurface,
+  betweenLeftPose,
+  betweenLeftKey,
   pointsBetween,
+  ringBetween,
   movesBetween,
   onKnees,
   movingIndex,
@@ -13,13 +16,33 @@ import {
   cupsKnee,
   restsOnRightKnee,
 } from './variasi.ts'
-import { finger, liftStart, dua, duaTiming, repeatedDua } from './telunjuk.ts'
+import { finger, liftStart, dua, duaTiming, repeatedDua, duaGripCue, betweenCue } from './telunjuk.ts'
 export const salamTiming = { start: 0.117, right: 0.371, release: 0.48, left: 0.88 }
 
 // The opposite hand is visible at the edge of some close-ups. Keep its
 // placement, but share frames if only the timing of the gesture differs.
 export const leftTimes = [0.256, 0.268, 0.28, 0.294, 0.309, 0.322, 0.337, 0.351, finger.seated]
+// Both hands settle together. Scale the time axis, keeping the same
+// placement frames even when the optional gesture adds time for prayer.
+const placementTimes = [
+  0.51, 0.54, 0.57, 0.597, 0.62, 0.645, 0.67, 0.695, 0.72, 0.742, 0.757, 0.777, 0.805,
+]
+function seatedPlacement(side: 'kiri' | 'kanan', v?: Variant) {
+  const { seated, ready, raised } = duaTiming(v)
+  const end = pointsBetween(v) ? seated : 0.805
+  const times = placementTimes.map((t) => (t / 0.805) * end)
+  const left = ({ open: 'terbuka', cup: 'pegang', thigh: 'paha' } as const)[betweenLeftPose(v)]
+  let key = 'duduk-detail-' + side + '-' + betweenSurface(v) + '-' + left
+  if (side === 'kanan' && pointsBetween(v)) {
+    key += ringBetween(v) ? '-lingkaran' : '-genggam'
+    // End with the first lift, before any repeated movement.
+    for (const f of [0.2, 0.4, 0.6, 0.8]) times.push(seated + (ready - seated) * f)
+    times.push(ready, (ready + raised) / 2, raised)
+  }
+  return { key, times, views: [{ angle: false }, { angle: true }] }
+}
 export function leftFrames(m: Motion, variant?: Variant) {
+  if (m === 'duduk') return seatedPlacement('kiri', variant)
   return {
     key:
       m +
@@ -33,6 +56,7 @@ export function leftFrames(m: Motion, variant?: Variant) {
 // Stop at the first lift, before any optional movement. The frames show the
 // same positions for both timings, only the wait before lifting changes.
 export function rightFrames(m: Motion, variant?: Variant) {
+  if (m === 'duduk') return seatedPlacement('kanan', variant)
   const start = liftStart(variant)
   return {
     key:
@@ -261,11 +285,19 @@ const direct = [
   },
   fold,
 ]
-const again = (surface: string) => [
+const again = (v?: Variant) => [
   {
     at: 0.243,
     short: 'Bertakbir. Condongkan badan.',
-    cue: 'Bertakbir sambil mencondongkan badan. Angkat kedua tangan dari ' + surface + '.',
+    cue:
+      'Bertakbir sambil mencondongkan badan. ' +
+      (betweenLeftPose(v) === 'cup'
+        ? 'Lepaskan lutut kiri dan angkat kedua tangan.'
+        : betweenLeftKey(v)
+          ? betweenSurface(v) === 'paha'
+            ? 'Angkat tangan kanan dari paha dan tangan kiri dari lutut.'
+            : 'Angkat tangan kiri dari paha dan tangan kanan dari lutut.'
+          : 'Angkat kedua tangan dari ' + betweenSurface(v) + '.'),
   },
   {
     at: 0.569,
@@ -274,7 +306,7 @@ const again = (surface: string) => [
   },
   forehead,
 ]
-const sit = (surface: string) => [
+const sit = (v?: Variant) => [
   {
     at: 0.196,
     short: 'Bertakbir. Angkat kepala.',
@@ -287,11 +319,8 @@ const sit = (surface: string) => [
   },
   {
     at: 0.916,
-    short: 'Duduk tenang. Kedua tangan di atas ' + surface + '.',
-    cue:
-      'Duduk tenang di atas kaki kiri. Letakkan kedua telapak di atas ' +
-      surface +
-      ' dengan jari rileks.',
+    short: 'Duduk tenang. ' + betweenCue(v),
+    cue: 'Duduk tenang di atas kaki kiri. ' + betweenCue(v) + ' Rilekskan jari.',
   },
 ]
 const restAndStand = [
@@ -332,13 +361,16 @@ const thirdHigh = third.map((s) => ({
   cue: s.cue.replace('bahu', 'telinga'),
 }))
 const none: Part[] = []
-const seatedPhases = { paha: sit('paha'), lutut: sit('lutut') }
-const secondPhases = { paha: again('paha'), lutut: again('lutut') }
 // Keep the timing arrays stable during playback, including the extra time
 // spent making and releasing the optional gesture on the right.
-function pointingPhases(surface: 'paha' | 'lutut', moving = false) {
-  const [head, leg] = seatedPhases[surface]
-  const [lean, support] = secondPhases[surface]
+function betweenPhases(v?: Variant) {
+  const seated = sit(v)
+  const second = again(v)
+  if (!pointsBetween(v)) return { sit: seated, down: second }
+  const moving = movesBetween(v)
+  const ring = ringBetween(v)
+  const [head, leg] = seated
+  const [lean, support] = second
   const timing = moving ? repeatedDua : dua
   return {
     sit: [
@@ -346,16 +378,19 @@ function pointingPhases(surface: 'paha' | 'lutut', moving = false) {
       { ...leg, at: 0.351 * timing.scale },
       {
         at: timing.seated,
-        short: 'Kedua tangan di atas ' + surface + '.',
-        cue: 'Duduk tenang. Letakkan kedua tangan di atas ' + surface + '.',
+        short: betweenCue(v),
+        cue: 'Duduk tenang. ' + betweenCue(v),
       },
       {
         at: moving ? timing.raised : timing.held,
-        short: moving
-          ? 'Angkat telunjuk kanan saat berdoa.'
-          : 'Angkat telunjuk kanan. Tahan dengan tenang.',
+        short:
+          duaGripCue(ring, true) +
+          (moving
+            ? ' Angkat telunjuk kanan saat berdoa.'
+            : ' Angkat telunjuk kanan. Tahan dengan tenang.'),
         cue:
-          'Lipat jari kanan yang lain. Angkat telunjuk kanan saat mulai berdoa.' +
+          duaGripCue(ring, true) +
+          ' Angkat telunjuk kanan saat mulai berdoa.' +
           (moving ? '' : ' Tahan sampai doa selesai.'),
       },
       ...(moving
@@ -385,21 +420,17 @@ function pointingPhases(surface: 'paha' | 'lutut', moving = false) {
     ],
   }
 }
-const duaPhases = { paha: pointingPhases('paha'), lutut: pointingPhases('lutut') }
-const repeatedPhases = { paha: pointingPhases('paha', true), lutut: pointingPhases('lutut', true) }
+const duaPhases = new Map<Variant | undefined, ReturnType<typeof betweenPhases>>()
 export function parts(m?: Motion, previous?: Motion, variant?: Variant): Part[] {
-  if (pointsBetween(variant)) {
-    const phases = (movesBetween(variant) ? repeatedPhases : duaPhases)[betweenSurface(variant)]
-    if (m === 'duduk') return phases.sit
-    if (m === 'sujud' && previous === 'duduk') return phases.down
+  if (m === 'duduk' || (m === 'sujud' && previous === 'duduk')) {
+    let phases = duaPhases.get(variant)
+    if (!phases) {
+      phases = betweenPhases(variant)
+      duaPhases.set(variant, phases)
+    }
+    return m === 'duduk' ? phases.sit : phases.down
   }
-  if (m === 'sujud')
-    return previous === 'duduk'
-      ? secondPhases[betweenSurface(variant)]
-      : onKnees(variant)
-        ? downKnees
-        : down
-  if (m === 'duduk') return seatedPhases[betweenSurface(variant)]
+  if (m === 'sujud') return onKnees(variant) ? downKnees : down
   if (m === 'bangkit')
     return previous === 'tasyahud'
       ? atEars(variant)
@@ -524,7 +555,9 @@ export function prayerFrames(m: Motion, previous?: Motion, variant?: Variant) {
   }
   if (atEars(variant)) key += '-telinga'
   if (betweenSurface(variant) === 'lutut') key += '-tangan-lutut'
+  key += betweenLeftKey(variant)
   if (pointsBetween(variant)) key += '-telunjuk'
+  if (ringBetween(variant)) key += '-lingkaran'
   if (movesBetween(variant)) key += '-gerak-doa'
   if (hasFist(variant)) key += '-genggam'
   if (cupsKnee(variant)) key += '-lutut-kiri'

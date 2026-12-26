@@ -120,6 +120,7 @@ def create(title,clips,first=False):
     print(title,len(scene.objects),'objects',len(names),'clips',start-1,'frames')
     return scene
 
+between_supports = ('','_tangan_lutut','_pegang','_tangan_lutut_pegang','_tangan_lutut_paha','_terbuka')
 grips = [seat+suffix for seat in ('tasyahud','akhir')
          for suffix in ('', '_gerak','_illallah','_illallah_gerak')]
 grips += ['bangkit_ketiga','bangkit_ketiga_telinga','salam','salam_subuh','salam_kedua','salam_subuh_kedua']
@@ -127,9 +128,10 @@ s=create('Shalat','tegak takbir sedekap ruku itidal sujud duduk sujud_kedua bang
          'tasyahud_gerak akhir_gerak tasyahud_illallah akhir_illallah tasyahud_illallah_gerak akhir_illallah_gerak salam_kedua salam_subuh_kedua '
          + ' '.join(key+suffix for suffix in ('_genggam','_lutut_kiri','_genggam_lutut_kiri',
            '_lutut_kanan','_genggam_lutut_kanan','_lutut_kiri_lutut_kanan','_genggam_lutut_kiri_lutut_kanan') for key in grips)
-         + ' duduk_tangan_lutut sujud_kedua_tangan_lutut'
-         + ' duduk_telunjuk sujud_kedua_telunjuk duduk_tangan_lutut_telunjuk sujud_kedua_tangan_lutut_telunjuk'
-         + ' duduk_telunjuk_gerak_doa duduk_tangan_lutut_telunjuk_gerak_doa',True)
+         + ' ' + ' '.join(motion+support for support in between_supports[1:] for motion in ('duduk','sujud_kedua'))
+         + ' ' + ' '.join(motion+support+'_telunjuk'+shape+move
+             for shape in ('','_lingkaran') for support in between_supports
+             for motion,move in (('duduk',''),('duduk','_gerak_doa'),('sujud_kedua',''))),True)
 for clip,label,offset in [
  ('takbir','Telapak sejajar bahu',51),
  ('takbir_telinga','Telapak sejajar telinga',51),
@@ -195,6 +197,16 @@ for clip,label,offset in [
  ('duduk','Duduk di atas kaki kiri',101),
  ('duduk','Kedua telapak di paha',101),
  ('duduk_tangan_lutut','Kedua telapak di lutut',101),
+ ('duduk','Telapak kanan di paha kanan',101),
+ ('duduk_tangan_lutut_paha','Telapak kanan di atas lutut kanan',101),
+ ('duduk_terbuka','Tangan kanan di paha dan kiri di lutut',101),
+ ('sujud_kedua_terbuka','Lepas tangan kanan dari paha',28),
+ ('sujud_kedua_tangan_lutut_paha','Telapak kanan kembali menumpu',71),
+ ('duduk_pegang','Tangan kiri memegang lutut',101),
+ ('duduk_tangan_lutut_paha','Tangan kiri di paha dan kanan di lutut',101),
+ ('duduk_tangan_lutut_pegang','Tangan kanan terbuka dan kiri memegang lutut',101),
+ ('sujud_kedua_pegang','Tangan kiri melepas lutut',28),
+ ('sujud_kedua_pegang','Telapak kiri kembali menumpu',71),
  ('sujud_kedua_tangan_lutut','Kedua tangan lepas dari lutut',29),
  ('sujud_kedua_tangan_lutut','Kembali menumpu setelah tangan di lutut',71),
  ('duduk_telunjuk','Telunjuk di antara dua sujud di paha',145),
@@ -207,6 +219,12 @@ for clip,label,offset in [
  ('duduk_tangan_lutut_telunjuk_gerak_doa','Ulangi doa di lutut',171),
  ('sujud_kedua_telunjuk','Buka tangan kanan di paha',26),
  ('sujud_kedua_tangan_lutut_telunjuk','Buka tangan kanan di lutut',26),
+ ('duduk_telunjuk_lingkaran','Lingkaran saat berdoa di paha',145),
+ ('duduk_tangan_lutut_telunjuk_lingkaran','Lingkaran saat berdoa di lutut',145),
+ ('duduk_telunjuk_lingkaran_gerak_doa','Lingkaran saat mengulang doa di paha',152),
+ ('duduk_tangan_lutut_telunjuk_lingkaran_gerak_doa','Lingkaran saat mengulang doa di lutut',152),
+ ('sujud_kedua_telunjuk_lingkaran','Lepas lingkaran di paha',26),
+ ('sujud_kedua_tangan_lutut_telunjuk_lingkaran','Lepas lingkaran di lutut',26),
  ('sujud_kedua','Kedua tumit terangkat',108),
  ('tasyahud','Kaki saat iftirasy',145),
  ('akhir','Kaki kiri melintas di bawah betis',83),
@@ -222,7 +240,7 @@ for clip,label,offset in [
  ('salam_subuh','Salam kiri saat iftirasy',133),
 ]:
     s.timeline_markers.new(label,frame=s.timeline_markers['Shalat_'+clip].frame+offset)
-def continuous_review(source,name,knees=False,direct=False,ears=False,fold=False,index='',after=False,clench=False,left_knee=False,right_knee=False,between=False,dua=False,move_dua=False):
+def continuous_review(source,name,knees=False,direct=False,ears=False,fold=False,index='',after=False,clench=False,left_knee=False,right_knee=False,between=False,dua=False,move_dua=False,ring_dua=False,between_left=''):
     # Reuse the imported action slots. Only the new scene has a continuous
     # NLA track, so individual clips and markers stay available in Shalat.
     b.context.window.scene=source
@@ -236,8 +254,11 @@ def continuous_review(source,name,knees=False,direct=False,ears=False,fold=False
         if step['clip'] in ('Shalat_duduk','Shalat_sujud_kedua'):
             if between:
                 step['clip']+='_tangan_lutut'
+            step['clip']+=between_left
             if dua or move_dua:
                 step['clip']+='_telunjuk'
+                if ring_dua:
+                    step['clip']+='_lingkaran'
                 if move_dua and step['clip'].startswith('Shalat_duduk'):
                     step['clip']+='_gerak_doa'
         if knees and step['clip']=='Shalat_sujud':
@@ -312,6 +333,14 @@ continuous_review(s,'Isya-Telunjuk-Antara-Paha',dua=True)
 continuous_review(s,'Isya-Telunjuk-Antara-Lutut',between=True,dua=True)
 continuous_review(s,'Isya-Isyarat-Doa-Paha',move_dua=True)
 continuous_review(s,'Isya-Isyarat-Doa-Lutut',between=True,move_dua=True)
+for knee,place in [(False,'Paha'),(True,'Lutut')]:
+    continuous_review(s,'Isya-Telunjuk-Antara-Lingkaran-'+place,between=knee,dua=True,ring_dua=True)
+    continuous_review(s,'Isya-Isyarat-Doa-Lingkaran-'+place,between=knee,move_dua=True,ring_dua=True)
+for label, knee, placement in [('Pegang-Paha',False,'_pegang'), ('Pegang-Lutut',True,'_pegang'), ('Paha-Lutut',True,'_paha')]:
+    continuous_review(s,'Isya-Antara-Kiri-'+label,between=knee,between_left=placement)
+    continuous_review(s,'Isya-Isyarat-Doa-Lingkaran-Kiri-'+label,between=knee,between_left=placement,move_dua=True,ring_dua=True)
+continuous_review(s,'Isya-Antara-Kanan-Paha-Kiri-Terbuka',between_left='_terbuka')
+continuous_review(s,'Isya-Isyarat-Doa-Lingkaran-Kanan-Paha-Kiri-Terbuka',between_left='_terbuka',move_dua=True,ring_dua=True)
 wet=create('Wudhu','siap tangan mulut wajah siku usap kaki tutup')
 wet.timeline_markers.new('Sela jari tangan',frame=wet.timeline_markers['Wudhu_tangan'].frame+144)
 for side,offset in [('kanan',0),('kiri',324)]:
@@ -330,7 +359,7 @@ for screen in b.data.screens:
             space.overlay.show_overlays=False
             space.shading.color_type='VERTEX'
             space.shading.light='STUDIO'
-s.frame_set(s.timeline_markers['Mulai doa di paha'].frame)
+s.frame_set(s.timeline_markers['Tangan kiri memegang lutut'].frame)
 b.ops.wm.save_as_mainfile(filepath=str(folder/'Langkah Ibadahku.blend'),compress=True)
 for scene,key,offset,target in [
     (s,'Shalat_takbir_telinga',51,'takbir-telinga'),
@@ -379,11 +408,27 @@ for scene,key,offset,target in [
     (s,'Shalat_sujud',128,'jari-kaki'),
     (s,'Shalat_duduk',101,'duduk'),
     (s,'Shalat_duduk',101,'antara-paha'),
+    (s,'Shalat_duduk',101,'antara-kanan-paha'),
+    (s,'Shalat_duduk_tangan_lutut_paha',101,'antara-kanan-lutut'),
+    (s,'Shalat_duduk_terbuka',101,'antara-kanan-paha-kiri-terbuka'),
+    (s,'Shalat_duduk_tangan_lutut',101,'antara-kanan-lutut-kiri-terbuka'),
+    (s,'Shalat_sujud_kedua_terbuka',28,'antara-kanan-lepas'),
+    (s,'Shalat_sujud_kedua_tangan_lutut_paha',71,'antara-kanan-menumpu'),
+    (s,'Shalat_duduk',101,'antara-kiri-paha'),
+    (s,'Shalat_duduk_pegang',101,'antara-kiri-pegang'),
+    (s,'Shalat_duduk_tangan_lutut_paha',101,'antara-kiri-paha-kanan-lutut'),
+    (s,'Shalat_duduk_tangan_lutut_pegang',101,'antara-kiri-pegang-kanan-lutut'),
+    (s,'Shalat_sujud_kedua_pegang',28,'antara-kiri-lepas'),
+    (s,'Shalat_sujud_kedua_pegang',71,'antara-kiri-menumpu'),
     (s,'Shalat_duduk_tangan_lutut',101,'antara-lutut'),
     (s,'Shalat_sujud_kedua_tangan_lutut',29,'antara-lepas'),
     (s,'Shalat_sujud_kedua_tangan_lutut',71,'antara-menumpu'),
     (s,'Shalat_duduk_telunjuk',145,'antara-isyarat-paha'),
     (s,'Shalat_duduk_tangan_lutut_telunjuk',145,'antara-isyarat-lutut'),
+    (s,'Shalat_duduk_telunjuk',145,'antara-genggam-paha'),
+    (s,'Shalat_duduk_telunjuk_lingkaran',145,'antara-lingkaran-paha'),
+    (s,'Shalat_duduk_tangan_lutut_telunjuk',145,'antara-genggam-lutut'),
+    (s,'Shalat_duduk_tangan_lutut_telunjuk_lingkaran',145,'antara-lingkaran-lutut'),
     (s,'Shalat_duduk_telunjuk_gerak_doa',122,'antara-angkat-paha'),
     (s,'Shalat_duduk_telunjuk_gerak_doa',152,'antara-tekuk-paha'),
     (s,'Shalat_duduk_tangan_lutut_telunjuk_gerak_doa',152,'antara-tekuk-lutut'),
@@ -408,6 +453,10 @@ for scene,key,offset,target in [
     (b.data.scenes['Salam-serambi'],'Salam-serambi_sapa',30,'sapa')
 ]:
     if '--antara' in sys.argv and target != 'duduk' and not target.startswith('antara-'):
+        continue
+    if '--kanan-antara' in sys.argv and not target.startswith('antara-kanan-'):
+        continue
+    if '--kiri-antara' in sys.argv and not target.startswith('antara-kiri-'):
         continue
     b.context.window.scene=scene
     scene.frame_set(scene.timeline_markers[key].frame+offset)
@@ -466,6 +515,21 @@ for scene,key,offset,target in [
       'salam-kiri-belakang': ((.1,4,2.25),(.1,-.3,1.94),1.82)
     }
     details['genggam']=details['telunjuk']
+    details['antara-kanan-paha']=details['paha-kanan']
+    details['antara-kanan-lutut']=details['lutut-kanan']
+    for label in ('antara-kanan-paha-kiri-terbuka','antara-kanan-lutut-kiri-terbuka'):
+        details[label]=((-1.31,-3.6,2.65),(.03,-.82,.45),1.32)
+    details['antara-kanan-lepas']=((-2.5,-3.9,2.05),(0,-1.027,.514),1.69)
+    details['antara-kanan-menumpu']=((-3.6,-3.9,1.32),(0,-1.38,.54),2.56)
+    details['antara-kiri-paha']=details['paha-kiri']
+    details['antara-kiri-pegang']=details['lutut-kiri']
+    for label in ('antara-kiri-paha-kanan-lutut','antara-kiri-pegang-kanan-lutut'):
+        details[label]=((1.31,-3.6,2.65),(.04,-.82,.45),1.24)
+    details['antara-kiri-lepas']=((2.5,-3.9,2.05),(0,-1.027,.514),1.69)
+    details['antara-kiri-menumpu']=((3.6,-3.9,1.32),(0,-1.38,.54),2.56)
+    for grip in ('genggam','lingkaran'):
+        details['antara-'+grip+'-paha']=((.018,-.762,.821),(-.178,-.781,.531),.49)
+        details['antara-'+grip+'-lutut']=((.21,-.97,.946),(-.12,-1.002,.459),.55)
     for label in ('antara-angkat-paha','antara-tekuk-paha'):
         details[label]=((-2.89,.17,2.28),(-.176,-.755,.516),.60)
     for label in ('antara-tekuk-lutut','antara-ulang-lutut'):

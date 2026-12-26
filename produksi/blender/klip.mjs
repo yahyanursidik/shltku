@@ -29,7 +29,15 @@ function clipId(motion, prev, variant) {
       (cupsKnee(variant) ? '_lutut_kiri' : '') +
       (restsOnRightKnee(variant) ? '_lutut_kanan' : '')
     )
-  return prayerFrames(motion, prev, variant)?.key.replaceAll('-', '_') ?? motion
+  // Keep the combined left placement, grip and movement under the Blender
+  // marker name limit when both knees are in view.
+  return (
+    prayerFrames(motion, prev, variant)
+      ?.key.replace('-pegang-kiri', '-pegang')
+      .replace('-paha-kiri', '-paha')
+      .replace('-terbuka-kiri', '-terbuka')
+      .replaceAll('-', '_') ?? motion
+  )
 }
 // The review scene plays the same continuously connected movements as the lesson.
 const isya = steps('Isya').map((step, i, list) => ({
