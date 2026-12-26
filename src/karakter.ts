@@ -156,7 +156,7 @@ export async function character(
       p.z *= 0.824 + 0.081 * clamp(0.78 - h) + ripple
       if (girl) {
         const hem = 1 + 0.083 * clamp((0.32 - p.y) / 0.32)
-        p.x *= hem
+        p.x *= hem * (prayerDress ? 0.78 + 0.22 * between(p.y, 0.08, 0.55) : 1)
         p.z *= hem * (prayerDress ? 0.796 : 1)
       }
       const underArm =
@@ -181,7 +181,7 @@ export async function character(
     root.add(footGuide)
   }
   const limbs = [-1, 1].map((s, i) => {
-    const arm = limb(root, s, false, wet, girl, prayerDress),
+    const arm = prayerDress ? null : limb(root, s, false, wet, girl),
       leg = limb(root, s, true, wet, girl, prayerDress)
     const palm = hand(root, s),
       sole = foot(root, s, girl ? 'sock' : wet ? 'rinse' : 'bare'),
@@ -205,7 +205,7 @@ export async function character(
         l = b.leg[i]
       // A shallow forearm presses the loose cuff against the mat.
       const cuff = a.flat * (1 - between(a.elbow.y - a.wrist.y, 0.224, 0.347))
-      arm(a.shoulder, a.elbow, a.wrist, a.lap + a.thigh + a.cup + a.point + cuff)
+      arm?.(a.shoulder, a.elbow, a.wrist, a.lap + a.thigh + a.cup + a.point + cuff)
       leg(
         socket(b, s),
         l.knee,

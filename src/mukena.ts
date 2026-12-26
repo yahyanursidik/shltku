@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { sewSleeves } from './lenganMukena.ts'
 import { foot } from './telapak.ts'
 import { between, clamp, mix, pose, v, type Pose } from './gerak.ts'
 import { dua, duaTiming } from './telunjuk.ts'
@@ -57,6 +58,11 @@ export function trailingPose(b: Pose) {
   const { motion, previous, progress, variant } = b
   let lag: number
   switch (motion) {
+    case 'takbir':
+    case 'itidal':
+    case 'ruku':
+      lag = 0.025
+      break
     case 'sujud':
       lag = previous === 'duduk' ? 0.035 * (pointsBetween(variant) ? 1 - dua.open : 1) : 0.03
       break
@@ -136,6 +142,91 @@ function supports(b: Pose, knee: T.Vector3) {
   }
 }
 
+// The front edge rides up the thighs as the knees advance. Each strip has
+// a depth along the thigh and a separate allowance for the loose side panel.
+// Use the actual span of the two knees for the return path as well.
+function transferFolds(b: Pose, knee: T.Vector3, reach: number) {
+  const { hip, bend, previous, motion, variant } = b
+  const span = hip.y - knee.y
+  const kneeLift = 1 - between(span, 0.19, 0.46)
+  const advance = between(reach, 0.17, 0.66)
+  const gather =
+    between(reach, 0.021, 0.274) * between(hip.y, 0.595, 0.82) * (1 - between(bend, 0.515, 0.925))
+  // Only a rise from sitting has this closer pair of palm supports. During
+  // a direct rise the hands follow the knees-first trajectory in reverse.
+  const push =
+    motion === 'bangkit' && variant !== 'direct' && (previous !== 'sujud' || b.progress > 0.392)
+  const forward =
+    between(bend, 0.56, 0.89) * (1 - between(bend, 1.05, 1.28)) * between(hip.y, 0.54, 0.86)
+  const planted =
+    between(bend, 0.83, 1.11) * (1 - between(bend, 1.4, 1.6)) * (1 - between(hip.y, 0.742, 0.96))
+  const turnLeft =
+    between(-b.pelvisRoll, 0.07, 0.24) * between(bend, 0.245, 0.344) * (1 - between(bend, 0.63, 0.96))
+
+  return (p: T.Vector3, j: number, x: number, f: number) => {
+    if (f <= 0) return
+    const side = Math.abs(x)
+    if (gather > 0 && f > 0.6 && j >= 6) {
+      const outer = between(side, 0.38, 0.56)
+      const middle = 1 - between(side, 0.06, 0.28)
+      const weight = gather * between(j, 5.8, 7) * between(f, 0.6, 0.8)
+      const travel = ((j - 7) / (hem - 7)) * mix(1.09, 0.51, advance)
+      const width = mix(0.18, 0.349, outer) * (1 - middle) + 0.067 * outer * (1 - between(j, 7, 8))
+      const front =
+        mix(
+          0.35 + 0.128 * advance + 0.102 * kneeLift,
+          0.046 + 0.155 * between(reach, 0.397, 0.631) + 0.045 * kneeLift,
+          outer,
+        ) +
+        0.049 * middle
+      const free = between(j, 6.35, 9)
+      const height = hip.y + 0.044 - span * travel + 0.079 * (reach / 0.72) * free + 0.173 * kneeLift
+      const depth = hip.z + (knee.z - hip.z) * travel + front * mix(1, span / 0.72, 0.34 * free)
+      p.x = mix(p.x, hip.x + Math.sign(x) * width, weight)
+      p.y = mix(p.y, height, weight)
+      p.z = mix(p.z, depth, weight)
+    }
+    if (push) {
+      // Allow the centre to pass over the knees. Ease each side behind
+      // the sleeve as the hands take weight, then release the material.
+      const lift = forward * between(j, 5, 7)
+      p.z += 0.058 * lift * between(f, 0.88, 0.94)
+      p.z -= 0.149 * lift * between(side, 0.35, 0.55) * between(f, 0.51, 0.76)
+      const brace = planted * between(j, 5.45, 7)
+      p.z -=
+        (0.025 + 0.037 * between(hip.x * x, 0.012, 0.042)) *
+        brace *
+        between(f, 0.34, 0.67) *
+        (1 - between(f, 0.802, 0.968))
+      p.x -= 0.018 * x * brace * between(f, 0.31, 0.67) * (1 - between(f, 0.82, 0.95))
+      // The left hip starts over the folded foot, slightly off centre.
+      p.z -=
+        0.048 *
+        between(x, 0.3, 0.51) *
+        between(f, 0.52, 0.79) *
+        between(j, 4, 5.8) *
+        (1 - between(j, 8, 10)) *
+        between(bend, 0.275, 0.455) *
+        (1 - between(bend, 0.55, 0.75))
+      p.z -=
+        0.14 *
+        between(x, 0.52, 0.775) *
+        between(f, 0.33, 0.55) *
+        between(bend, 0.63, 0.87) *
+        (1 - between(hip.y, 0.48, 0.585)) *
+        between(j, 7, 9)
+    }
+    // In tawarruk the pelvis rolls under the left arm first.
+    p.z -=
+      0.114 *
+      turnLeft *
+      between(x, 0.21, 0.55) *
+      between(f, 0.3, 0.57) *
+      between(j, 3.9, 6.2) *
+      (1 - between(j, 9.9, 11.9))
+  }
+}
+
 export function prayerCape(parent: T.Group) {
   const rows = heights.map((_, i): [number, number, number, T.Color] => [i, 1, 1, tone(pink)])
   const ids: number[] = [],
@@ -188,12 +279,15 @@ export function prayerCape(parent: T.Group) {
       return { bone, j, base, x, f, target: v() }
     }),
   )
+  const sleeves = sewSleeves(parent, cape, panels * 8, heights.length)
   cape.updateMatrixWorld(true)
-  cape.bind(new T.Skeleton(controls.map((c) => c.bone)))
+  cape.bind(new T.Skeleton([...controls.map((c) => c.bone), ...sleeves.extra]))
   return (b: Pose, past: Pose) => {
     const { hip, bend, lean } = b
     const lapCentre = b.leg[0].knee.clone().lerp(b.leg[1].knee, 0.5)
     const project = supports(b, lapCentre)
+    const normal = v(0, -sin(bend), cos(bend))
+    const covered = between(Math.max(b.arm[0].cover, b.arm[1].cover), 0.1, 0.74)
     // The shoulders lead the turn. The free panels carry on in the direction
     // of the previous support until the weight of the cloth catches up.
     const lag = past.hip.clone().sub(hip)
@@ -209,6 +303,7 @@ export function prayerCape(parent: T.Group) {
     const lapDepth = lapCentre.z + 0.285 - 0.663 * (1 - lapTurn) ** 1.68
     const hips = between(hip.y, 0.29, 0.45)
     const reach = Math.max(0, lapCentre.z - hip.z - 0.035)
+    const guide = transferFolds(b, lapCentre, reach)
     const overKnees = between(bend, 0.28, 0.98) * (1 - between(bend, 1.04, 1.54)) * low
     const cb = cos(bend),
       sb = sin(bend),
@@ -294,7 +389,7 @@ export function prayerCape(parent: T.Group) {
     }
     // Relax across neighbouring folds then enforce the supports again.
     // Keep the neck fixed and the full length of the embroidered edge.
-    for (let i = panels * 3; i < controls.length; i++) {
+    for (let i = panels * 2; i < controls.length; i++) {
       const { bone, target, j } = controls[i]
       const row = j * panels
       const left = row + ((i + panels - 1) % panels)
@@ -310,12 +405,115 @@ export function prayerCape(parent: T.Group) {
           .lerp(controls[i + panels].bone.position, 0.14 / 1.14)
       }
     }
-    for (const { bone, j, target, f } of controls) {
-      if (j < 3) continue
+    for (const { bone, j, target, f, x } of controls) {
+      if (j < 2) continue
       project(target, f, j)
+      const arm = b.arm[x < 0 ? 0 : 1]
+      const chest = target.clone().sub(hip).dot(normal)
+      const across = Math.abs(target.x - hip.x)
+      const front = between(f, 0.32, 0.77)
+      // Reserve space behind the forearms while the hands overlap.
+      // The cloth follows the chest normal as the spine inclines.
+      const pressure = covered * between(j, 2.8, 4) * (1 - between(j, 5.36, 6.88))
+      const relax =
+        (1 - between(arm.wrist.z - hip.z, 0.425, 0.75)) *
+        (1 - between(arm.wrist.y - hip.y, 0.25, 0.538)) *
+        (1 - between(bend, 0.35, 0.67))
+      const incline = between(bend, 0.05, 0.4)
+      const turn = between(hip.y, 1.48, 1.55) * front
+      const against = mix(0.248, 0.224, pressure) - 0.96 * Math.min(across, 0.308) ** 2
+      const clearance = 0.112 * between(across, 0.276, 0.423) * (1 - between(j, 3, 4.7))
+      const crease = mix(
+        against - clearance,
+        0.317 - 0.24 * Math.min(across, 0.47) ** 2,
+        between(bend, 0.52, 0.89),
+      )
+      const press = Math.max(pressure, incline * between(j, 2.4, 4.1))
+      const area = (1 - between(j, 5, 7)) * press
+      const armhole =
+        between(across, 0.211, 0.38) *
+        between(j, 1, 2.6) *
+        (1 - between(j, 4.7, 6)) *
+        (1 - between(bend, 0.51, 0.89)) *
+        between(f, 0.19, 0.51)
+      target.addScaledVector(
+        normal,
+        -between(hip.y, 1.48, 1.55) * Math.max(armhole, area * front) * excess(chest - crease, 0.019),
+      )
+      // During the hinge, draw the underarm fold behind the elbow.
+      const underarm =
+        between(across, 0.35, 0.48) *
+        between(f, 0.32, 0.74) *
+        between(j, 4.8, 6.6) *
+        (1 - between(j, 7, 8.5))
+      target.addScaledVector(
+        normal,
+        -0.17 * underarm * turn * between(bend, 0.25, 0.49) * (1 - between(bend, 0.92, 1.23)),
+      )
+      // The sleeve pulls the side pleat up and out as the elbow rises.
+      const pull =
+        between(arm.elbow.y - hip.y, 0.42, 0.87) *
+        between(hip.y, 1.3, 1.55) *
+        (1 - between(Math.abs(f), 0.08, 0.6)) *
+        between(j, 1, 3.6) *
+        (1 - between(j, 5, 8))
+      target.x += x * pull * 0.091
+      target.z += pull * 0.047
+      target.y += pull * 0.038
+      const onLap =
+        seated * between(j, 5.7, 9) * between(f, 0.28, 0.66) * (1 - between(bend, 0.29, 0.65))
+      target.z -= 0.093 * onLap * (1 - 0.5 * between(f, 0.87, 0.99))
+      target.y += 0.064 * onLap
+      target.z -= 0.059 * onLap * between(trailingBend, 0.094, 0.217) * (1 - 0.54 * between(f, 0.84, 1))
+      const hemLift = between(bend, 0.72, 1.03) * between(j, 4, 6)
+      target.y += turn * hemLift * excess(chest - crease, 0.023)
+      // As the hands return to the sides, ease the material behind
+      // the palms while keeping the skirt inside the outer folds.
+      const pocket =
+        relax * between(hip.y, 1.15, 1.4) * between(j, 4.7, 6.45) * (1 - between(j, 9.1, 10.6))
+      if (pocket > 0 && f > 0.2) {
+        const side = Math.sign(x)
+        const fold = between(Math.abs(x), 0.33, 0.58)
+        const forward = between(arm.wrist.z - hip.z, 0.132, 0.49)
+        const width =
+          0.368 +
+          0.067 * (1 - between(j, 7, 8)) +
+          0.052 * between(j, 7.9, 9) +
+          (0.111 + 0.14 * between(j, 8, 9)) * forward
+        target.x = mix(
+          target.x,
+          hip.x + side * width,
+          pocket * fold * (1 - between(Math.abs(x), 0.59, 0.8)),
+        )
+        target.z = mix(
+          target.z,
+          hip.z - 0.041 + 0.129 * forward - 0.145 * between(Math.abs(x), 0.595, 0.792),
+          pocket * fold,
+        )
+      }
+      guide(target, j, x, f)
+      // Release the chest fold as the hands separate after i'tidal.
+      if (b.motion === 'sujud' && b.previous === 'itidal') {
+        const dy = arm.wrist.y - hip.y,
+          dz = arm.wrist.z - hip.z
+        const releasing =
+          between(dy, 0.118, 0.27) *
+          (1 - between(dy, 0.44, 0.52)) *
+          between(dz, 0.37, 0.44) *
+          (1 - between(dz, 0.57, 0.67))
+        target.z -=
+          0.059 *
+          releasing *
+          front *
+          between(across, 0.11, 0.22) *
+          (1 - between(j, 6, 7)) *
+          between(j, 3.6, 5.1) *
+          (1 - covered)
+      }
       target.y = 0.027 + excess(target.y - 0.027, 0.05)
       bone.position.copy(target)
     }
+    sleeves.fit(b, past)
   }
 }
 

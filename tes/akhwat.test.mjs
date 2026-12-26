@@ -175,6 +175,112 @@ test('Mukena shalat melewati lutut dan menyisakan ruang di sisi dan belakang pan
   }
 })
 
+const sleevePaths = [
+  ['takbir', 'tegak'],
+  ['takbir', 'tegak', 'ears'],
+  ['sedekap', 'takbir'],
+  ['ruku', 'sedekap'],
+  ['ruku', 'sedekap', 'ears'],
+  ['itidal', 'ruku'],
+  ['itidal', 'ruku', 'ears'],
+  ['itidal', 'ruku', 'fold'],
+  ['itidal', 'ruku', 'ears-fold'],
+]
+const sides = ['kanan', 'kiri']
+
+test('Jahitan kedua lengan tetap rapat dan manset mengikuti pergelangan pada 24 bingkai per detik', async () => {
+  const { draw, find } = await model()
+  const cape = find('Khimar_sulam')
+  const ids = cape.geometry.attributes.skinIndex
+  const arms = sides.map((side) => {
+    const sleeve = find('Lengan_' + side)
+    const anchor = cape.skeleton.bones.indexOf(find('Sambungan_' + sleeve.name))
+    assert.ok(anchor >= 0)
+    const seam = []
+    for (let i = 0; i < ids.count; i++) if (ids.getX(i) === anchor) seam.push(i)
+    assert.equal(seam.length, 80)
+    return { sleeve, seam, last: seam.map(() => v()) }
+  })
+  const head = v(),
+    edge = v()
+  for (const [m, prev, variant] of sleevePaths) {
+    const frames = 24 * (m === 'sedekap' ? 7 : 5)
+    for (let frame = 0; frame <= frames; frame++) {
+      const t = frame / frames
+      draw(m, t, prev, variant)
+      const b = pose(m, t, prev, 1.5, variant)
+      for (const [i, { sleeve, seam, last }] of arms.entries()) {
+        const description = [m, variant, frame, sleeve.name].join(' ')
+        for (const [k, id] of seam.entries()) {
+          cape.getVertexPosition(id, head).applyMatrix4(cape.matrixWorld)
+          sleeve.getVertexPosition(k, edge).applyMatrix4(sleeve.matrixWorld)
+          assert.ok(head.distanceTo(edge) < 1e-5, description + ' jahitan ' + k)
+          if (frame) assert.ok(last[k].distanceTo(edge) < 0.104, description + ' loncatan ' + k)
+          last[k].copy(edge)
+        }
+        // The last vertex closes the cuff in the middle of the wrist.
+        const tip = sleeve.geometry.attributes.position.count - 1
+        sleeve.getVertexPosition(tip, edge).applyMatrix4(sleeve.matrixWorld)
+        assert.ok(edge.distanceTo(b.arm[i].wrist) < 0.023, description + ' manset')
+      }
+    }
+  }
+})
+
+// A sewn edge appears in two meshes. Only the actual shared vertices
+// are exempt from intersection checks, including along the first fold.
+const neighbors = (a, b) => {
+  for (const u of [a.a, a.b, a.c])
+    for (const w of [b.a, b.b, b.c]) if (u.distanceToSquared(w) < 1e-10) return true
+  return false
+}
+async function checkSleeves(paths, checkLap = false) {
+  const { draw, find } = await model()
+  const outer = surface(find('Khimar_sulam'))
+  const body = ['Baju_2', 'Pinggang', 'Rok_mukena', 'Kerudung'].map((name) => surface(find(name)))
+  const lining = sides.map((side) => surface(find('Celana_' + side)))
+  const arms = sides.map((side) => surface(find('Lengan_' + side)))
+  const hands = sides.map((side) => {
+    const parts = []
+    find('Telapak_' + side).traverse((mesh) => {
+      if (mesh.isMesh) parts.push(surface(mesh))
+    })
+    assert.ok(parts.length > 1)
+    return () => parts.flatMap((sample) => sample())
+  })
+  for (const [m, prev, variant, n] of paths) {
+    for (let frame = 0; frame <= n; frame++) {
+      draw(m, frame / n, prev, variant)
+      const b = body.map((sample) => sample())
+      const check = crosses(outer(), neighbors)
+      const panels = arms.map((sample) => sample())
+      const palms = hands.map((sample) => sample())
+      const skirt = checkLap ? crosses(b[2]) : null
+      if (checkLap)
+        for (const sample of lining) {
+          const leg = sample()
+          assert.ok(!check(leg), [m, variant, frame, 'kain luar dan tungkai'].join(' '))
+          b.push(leg)
+        }
+      for (const [i, panel] of panels.entries()) {
+        const context = [prev, m, variant, frame + '/' + n, sides[i]].join(' ')
+        const palm = palms[i]
+        if (skirt) assert.ok(!skirt(palm), context + ' jari dan rok')
+        assert.ok(!check(panel), context + ' lengan dan mukena')
+        assert.ok(!check(palm), context + ' tangan dan mukena')
+        const part = crosses(panel, neighbors)
+        if (i === 0) assert.ok(!part(panels[1]), context + ' dua lengan')
+        assert.ok(!part(palms[1 - i]), context + ' tangan lain')
+        for (const cloth of b) assert.ok(!part(cloth), context + ' pakaian')
+        assert.ok(!part(panel), context + ' lipatan')
+      }
+    }
+  }
+}
+
+test('Kain lengan tidak menembus mukena, tangan yang menyilang atau lipatan lain saat takbir, sedekap, rukuk dan i’tidal', () =>
+  checkSleeves(sleevePaths.map(([m, prev, variant]) => [m, prev, variant, m === 'sedekap' ? 4 : 100])))
+
 const transfers = [
   ['sujud', 'itidal', undefined, 5.8],
   ['sujud', 'itidal', 'knees', 5.8],
@@ -186,6 +292,21 @@ const transfers = [
   ['bangkit', 'tasyahud', undefined, 5.7],
   ['akhir', 'sujud', undefined, 10.5],
 ]
+
+test('Tangan dan lengan bebas dari kelim saat turun sujud, bertumpu, duduk dan bangkit', () =>
+  checkSleeves(
+    [
+      ...transfers.map(([m, prev, variant]) => [m, prev, variant, 100]),
+      ['sujud', 'itidal', 'fold', 100],
+      ['sujud', 'itidal', 'fold-knees', 100],
+      ['duduk', 'sujud', 'both-knees', 40],
+      ['duduk', 'sujud', 'both-knees-cup-point-ring-pulse', 40],
+      ['sujud', 'duduk', 'between-cup', 40],
+      ['tasyahud', 'sujud', 'cup-right-knee', 40],
+      ['akhir', 'sujud', 'cup-right-knee', 40],
+    ],
+    true,
+  ))
 
 test('Permukaan mukena tidak memotong baju, panggul, atau rok selama perpindahan', async () => {
   const { draw, find } = await model()

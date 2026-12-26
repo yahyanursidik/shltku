@@ -11,7 +11,7 @@ import { pose } from '../src/gerak.ts'
 import { trailingPose } from '../src/mukena.ts'
 
 // The same joint positions can be reached from two directions. Only reuse
-// a still if the preceding movement of the cape and skirt matches as well.
+// a still if the preceding movement of the cape, sleeves and skirt matches as well.
 function clothMotion(m, p, previous, variant) {
   const now = pose(m, p, previous, 1.5, variant)
   const past = trailingPose(now)
@@ -19,6 +19,10 @@ function clothMotion(m, p, previous, variant) {
   return [
     now.bend - past.bend,
     ...delta(now.hip, past.hip),
+    ...now.arm.flatMap((a, i) => [
+      ...delta(a.elbow, past.arm[i].elbow),
+      ...delta(a.wrist, past.arm[i].wrist),
+    ]),
     ...now.leg.flatMap((l, i) => delta(l.knee, past.leg[i].knee)),
   ]
     .map((x) => Math.round(x * 1e5))

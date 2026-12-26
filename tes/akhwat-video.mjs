@@ -5,9 +5,71 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 
 const transitions = process.argv.includes('--perpindahan')
-const name = 'tes/hasil/' + (transitions ? 'Perpindahan-Mukena' : 'Akhwat-Wudhu-Shalat')
+const arms = process.argv.includes('--lengan')
+const name =
+  'tes/hasil/' + (arms ? 'Lengan-Mukena' : transitions ? 'Perpindahan-Mukena' : 'Akhwat-Wudhu-Shalat')
 const fps = 24
 // Motion, preceding pose, seconds, interval, view, title, prompt, still for the guide.
+const sleeves = [
+  ['takbir', 'tegak', 2.5, 0, 0.5, {}, 'Sejajar bahu', 'Angkat kedua tangan sejajar bahu.', 0.42],
+  [
+    'takbir',
+    'tegak',
+    2.5,
+    0.5,
+    1,
+    { close: true },
+    'Bersedekap',
+    'Letakkan tangan kanan di atas pergelangan kiri.',
+    0.94,
+  ],
+  [
+    'ruku',
+    'sedekap',
+    2.7,
+    0,
+    0.54,
+    { angle: true, close: true },
+    'Menuju rukuk',
+    'Angkat tangan, lalu bungkukkan badan.',
+    0.48,
+  ],
+  ['ruku', 'sedekap', 2.3, 0.54, 1, { close: true }, 'Rukuk', 'Pegang kedua lutut dengan nyaman.', 0.96],
+  ['itidal', 'ruku', 5, 0, 1, {}, 'I’tidal', 'Berdiri tegak dengan tangan di samping badan.', 0.99],
+  [
+    'takbir',
+    'tegak',
+    5,
+    0,
+    1,
+    { variant: 'ears', close: true },
+    'Sejajar telinga',
+    'Angkat kedua tangan sejajar telinga.',
+    0.42,
+  ],
+  [
+    'ruku',
+    'sedekap',
+    5,
+    0,
+    1,
+    { variant: 'ears' },
+    'Rukuk dari samping',
+    'Sejajarkan kepala dan punggung.',
+    0.92,
+  ],
+  [
+    'itidal',
+    'ruku',
+    5,
+    0,
+    1,
+    { variant: 'ears-fold' },
+    'Kembali bersedekap',
+    'Berdiri tegak, lalu bersedekap.',
+    0.98,
+  ],
+]
 const transfers = [
   [
     'sujud',
@@ -18,9 +80,19 @@ const transfers = [
     {},
     'Tangan dahulu',
     'Letakkan telapak tangan, lalu kedua lutut.',
-    0.552,
+    0.31,
   ],
-  ['duduk', 'sujud', 4.6, 0, 1, {}, 'Duduk', 'Angkat kepala dan duduk dengan tenang.', 0.76],
+  [
+    'duduk',
+    'sujud',
+    4.6,
+    0,
+    1,
+    { close: true },
+    'Duduk',
+    'Duduk tenang, letakkan tangan di paha.',
+    0.79,
+  ],
   ['sujud', 'duduk', 5, 0, 1, {}, 'Sujud kedua', 'Kembali sujud dengan tenang.', 0.88],
   [
     'bangkit',
@@ -31,7 +103,7 @@ const transfers = [
     {},
     'Duduk istirahat',
     'Duduk sejenak, lalu bertumpu untuk berdiri.',
-    0.529,
+    0.495,
   ],
   [
     'sujud',
@@ -39,10 +111,10 @@ const transfers = [
     5.8,
     0,
     1,
-    { variant: 'knees', angle: true },
+    { variant: 'knees', close: true },
     'Lutut dahulu',
     'Turunkan lutut, lalu kedua telapak tangan.',
-    0.487,
+    0.236,
   ],
   [
     'bangkit',
@@ -50,10 +122,10 @@ const transfers = [
     5.8,
     0,
     1,
-    { variant: 'direct', angle: true },
+    { variant: 'direct' },
     'Bangkit langsung',
     'Berdiri dari sujud tanpa duduk istirahat.',
-    0.654,
+    0.683,
   ],
   [
     'tasyahud',
@@ -180,7 +252,12 @@ try {
   const page = await browser.newPage({ viewport: { width: 1120, height: 850 } })
   await page.routeWebSocket('**/*', () => {})
   await page.goto(new URL('/tes/pose.html', url).href)
-  await page.evaluate(async (transitions) => {
+  const heading = arms
+    ? 'Akhwat  ·  Takbir, sedekap, dan rukuk'
+    : transitions
+      ? 'Akhwat  ·  Sujud, duduk, dan bangkit'
+      : 'Akhwat  ·  Simulasi wudhu dan shalat'
+  await page.evaluate(async (heading) => {
     const { mount } = await import('/src/dunia.ts')
     const addFont = async (family, path, weight) => {
       const f = new FontFace(family, 'url(' + path + ')', { weight })
@@ -213,9 +290,7 @@ try {
       paper.textAlign = 'right'
       paper.fillText(title, sheet.width - 52, 92)
     }
-    window.startSheet(
-      transitions ? 'Akhwat  ·  Turun sujud dan bangkit' : 'Akhwat  ·  Simulasi wudhu dan shalat',
-    )
+    window.startSheet(heading)
     const card = document.createElement('canvas')
     card.width = 1000
     card.height = 902
@@ -261,10 +336,14 @@ try {
       return card.toDataURL('image/jpeg', 0.955)
     }
     window.sheet = () => sheet.toDataURL()
-  }, transitions)
+  }, heading)
   let index = 0,
-    section = transitions ? 'Shalat' : 'Wudhu'
-  for (const [m, prev, dur, a, b, flags, title, cue, still] of transitions ? transfers : shots) {
+    section = arms || transitions ? 'Shalat' : 'Wudhu'
+  for (const [m, prev, dur, a, b, flags, title, cue, still] of arms
+    ? sleeves
+    : transitions
+      ? transfers
+      : shots) {
     if (m === 'takbir') section = 'Shalat'
     const n = Math.round(fps * dur)
     const render = (p, t, id = null) =>
@@ -284,7 +363,7 @@ try {
     name + '.png',
     Buffer.from((await page.evaluate(() => window.sheet())).split(',')[1], 'base64'),
   )
-  if (!transitions) {
+  if (!transitions && !arms) {
     const preview = await page.evaluate(async () => {
       window.startSheet('Akhwat  ·  Mukena shalat')
       const views = [

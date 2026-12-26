@@ -27,7 +27,7 @@ function visit({ min, max }, fn) {
       for (let z = cell(min.z); z <= cell(max.z); z++) if (fn(x + 128 * (y + 128 * z))) return true
   return false
 }
-export function crosses(faces) {
+export function crosses(faces, adjacent) {
   const grid = new Map()
   for (const face of faces) {
     visit(face.bounds, (id) => {
@@ -54,7 +54,9 @@ export function crosses(faces) {
           .get(id)
           ?.some(
             (face) =>
-              face.bounds.intersectsBox(bounds) && (pierced(tri, face.tri) || pierced(face.tri, tri)),
+              face.bounds.intersectsBox(bounds) &&
+              (!adjacent || !adjacent(tri, face.tri)) &&
+              (pierced(tri, face.tri) || pierced(face.tri, tri)),
           ),
       ),
     )
