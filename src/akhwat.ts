@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { prayerCape } from './mukena.ts'
+import { prayerCape, trailingPose } from './mukena.ts'
 import { v, between, clamp, mix, rotX, socket, type Pose } from './gerak.ts'
 import { loft, cloth, tone, type Ring } from './bentuk.ts'
 
@@ -308,9 +308,10 @@ function skirt(root: T.Group, wet: boolean, prayer: boolean) {
   })
   ob.updateMatrixWorld(true)
   ob.bind(new T.Skeleton(bones))
-  return (b: Pose) => {
+  return (b: Pose, past: Pose) => {
     for (let j = 0; j < 2; j++) {
       const { knee, ankle } = b.leg[j]
+      const swing = past.leg[j].knee.clone().sub(knee).clampLength(0, 0.128)
       const hip = socket(b, j === 0 ? -1 : 1)
       const upper = knee.clone().sub(hip).normalize(),
         lower = ankle.clone().sub(knee).normalize()
@@ -336,6 +337,10 @@ function skirt(root: T.Group, wet: boolean, prayer: boolean) {
         const deep = 1.08 - (1 - rest) * 0.113 - (1 - tuck) * lowerPanel * 0.13 + 0.186 * ease
         const height = Math.abs(z * deep * sin(pitch + arc * hinge)) * 1.066
         const fit = height > 0 ? clamp((bone.position.y - 0.002) / height) : 1
+        // Below the knee, leave the planted ankle and the contact fold fixed.
+        // The free span trails the shin, with room to spare over the lining.
+        const loose = between(t, 1, 1.54) * between(bone.position.y - height, 0.015, 0.34)
+        bone.position.z += swing.z * loose * 0.28
         bone.scale.set(wide + 0.37 * ease, 1, deep * fit)
       }
     }
@@ -358,8 +363,9 @@ export function outfit(
   const khimar = prayer ? prayerCape(root) : yoke(chest, wet)
   const dress = skirt(root, wet, prayer)
   return (b: Pose) => {
-    khimar(b)
-    dress(b)
+    const past = prayer ? trailingPose(b) : b
+    khimar(b, past)
+    dress(b, past)
   }
 }
 

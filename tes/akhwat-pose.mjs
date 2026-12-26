@@ -7,6 +7,23 @@ import { steps } from '../src/materi.ts'
 import { sequences } from '../produksi/urutan.mjs'
 import { wipeViews } from '../src/usap.ts'
 import { repeatedPoses } from '../produksi/gambar.mjs'
+import { pose } from '../src/gerak.ts'
+import { trailingPose } from '../src/mukena.ts'
+
+// The same joint positions can be reached from two directions. Only reuse
+// a still if the preceding movement of the cape and skirt matches as well.
+function clothMotion(m, p, previous, variant) {
+  const now = pose(m, p, previous, 1.5, variant)
+  const past = trailingPose(now)
+  const delta = (a, b) => a.clone().sub(b).toArray()
+  return [
+    now.bend - past.bend,
+    ...delta(now.hip, past.hip),
+    ...now.leg.flatMap((l, i) => delta(l.knee, past.leg[i].knee)),
+  ]
+    .map((x) => Math.round(x * 1e5))
+    .join(',')
+}
 
 const preview = process.argv.includes('--lihat')
 const where = preview ? 'tes/hasil/akhwat-pose' : 'public/akhwat'
@@ -201,11 +218,11 @@ try {
           frames?.views.length ??
           (m === 'usap' ? 4 : close || ['tangan', 'mulut', 'wajah', 'siku', 'kaki'].includes(m) ? 2 : 1)
         map[key] = []
-        const add = (id, progress, flags) => {
+        const add = (id, progress, flags, trail = '') => {
           const path = '/pose/' + key + '-' + id + '.webp'
           // Only frames that already share an identical image for the base
           // skeleton + camera can share a render. Keep W06 separate.
-          const ref = m === 'usap' ? path : (aliases[path] ?? path)
+          const ref = (m === 'usap' ? path : (aliases[path] ?? path)) + trail
           if (!seen.has(ref)) {
             const file = seen.size
             seen.set(ref, file)
@@ -217,9 +234,10 @@ try {
           map[key][id] = seen.get(ref)
         }
         for (const [i, t] of times.entries()) {
+          const trail = frames ? clothMotion(m, t, previous, variant) : ''
           for (let view = 0; view < count; view++) {
             const flags = frames?.views[view] ?? { close: view === 1 || view === 3, angle: view >= 2 }
-            add(i + view * times.length, t, flags)
+            add(i + view * times.length, t, flags, trail)
           }
           if (m === 'siku' && i < 2) {
             add(i + 6, t + 0.5, {})

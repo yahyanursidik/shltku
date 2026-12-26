@@ -33,6 +33,7 @@ Pilih **Belajar Wudhu** atau buka **Belajar Shalat** dan pilih salah satu shalat
 - **Info simulasi.** Buka sebelum mulai atau selama wudhu. Animasi berhenti saat Info terbuka. Pada langkah siku, kepala dan telinga, atau kaki, petunjuk langsung menampilkan bagian yang dipelajari. Semua penjelasan juga tersedia di **Pendamping → Wudhu dan shalat akhwat**. Saat praktik, pilih tempat tertutup. Pada contoh basuhan biasa ini, air harus mengenai kulit hingga siku dan mata kaki sesuai [Al-Ma’idah 6](https://quran.com/5/6). Membasahi lengan baju saja tidak cukup.
 - **Wudhu.** Lingkaran kuning mengikuti basuhan dari tangan hingga siku. Pada langkah keenam, garis titik di alat peraga hijau menunjukkan gerakan tangan dari depan kepala ke belakang lalu kembali, mengikuti [Al-Bukhari 185](https://sunnah.com/bukhari:185) dan [penjelasan tentang wudhu perempuan](https://binbaz.org.sa/fatwas/21176/ما-كيفية-مسح-المراة-راسها-في-الوضوء). Ketuk **Lihat telinga** untuk melihat posisi telunjuk dan ibu jari menurut [Ibnu Majah 439](https://sunnah.com/ibnmajah:439). Pada langkah ketujuh, pilih **Lihat sela jari** untuk memeriksa gerak kelingking pada alat peraga kaki sesuai [Abu Dawud 148](https://sunnah.com/abudawud:148).
 - **Mukena shalat.** Saat berdiri, tepi mukena menjulur hingga di bawah lutut. Saat rukuk dan sujud, kain jatuh menutupi sisi dan belakang pinggul. Saat duduk, bagian depan terlipat di pangkuan agar tangan dan telunjuk terlihat. Ketuk **Lihat kaki** untuk mengamati tumpuan pada peraga kaus kaki di sajadah, lalu **Lihat utuh** untuk kembali ke karakter. [Lihat delapan posisi mukena](tes/hasil/Mukena-Shalat.png).
+- **Turun sujud dan bangkit.** Bagian depan mukena meluncur di atas lutut. Lipatan samping melebar saat mendekati sajadah dan bagian belakang terangkat perlahan ketika anak bangkit. [Putar cuplikan kedua cara turun sujud dan bangkit](tes/hasil/Perpindahan-Mukena.mp4) atau [lihat delapan tahap gerakan](tes/hasil/Perpindahan-Mukena.png).
 - **Gerakan shalat.** Gerakan dasar kedua karakter mengikuti [Al-Bukhari 631](https://sunnah.com/bukhari:631) menurut [penjelasan Ibnu Baz](https://binbaz.org.sa/fatwas/17736/هل-صلاة-المراة-تختلف-عن-صلاة-الرجل). Ada perbedaan pendapat mengenai rincian postur. [Abu Dawud 641](https://sunnah.com/abudawud:641) membahas penutup kepala bagi perempuan yang sudah balig. Pakaian anak di sini merupakan contoh untuk berlatih.
 
 [Lihat delapan pose akhwat](tes/hasil/Akhwat-Wudhu-Shalat.png) atau [putar cuplikan gerak](tes/hasil/Akhwat-Wudhu-Shalat.mp4). Cuplikan memperlihatkan sebagian langkah dengan waktu dipersingkat. Gunakan aplikasi untuk latihan lengkap.
@@ -279,7 +280,7 @@ npm run preview -- --port 4184
 
 Ketika server pratinjau aktif, jalankan skrip Playwright di folder tes. Skrip pose memerlukan server pengembangan pada port 5184. Skrip lain yang menguji PWA memakai pratinjau di port 4184. File portabel bisa dites tanpa server.
 
-Data setiap langkah dan pembentuk urutan ada di src/materi.ts. Teks kartu tersimpan di src/bacaan.ts. Kedua karakter menggunakan data dan lintasan sendi yang sama. `src/mukena.ts` mengatur jatuhnya mukena shalat dan menampilkan peraga kaus kaki sesuai posisi pergelangan dan jari kaki pada setiap langkah. `src/akhwat.ts` membentuk kerudung mengikuti kontur pipi, mengatur jilbab beranda dan wudhu, serta menggerakkan rok dengan 56 tulang yang mengikuti panggul, lutut, dan pergelangan kaki. `src/contoh.ts` memilih gambar sesuai karakter untuk perangkat tanpa WebGL dan tombol pilihan gerakan.
+Data setiap langkah dan pembentuk urutan ada di src/materi.ts. Teks kartu tersimpan di src/bacaan.ts. Kedua karakter menggunakan data dan lintasan sendi yang sama. `src/mukena.ts` menggerakkan 240 titik kendali pada mukena dengan mengikuti posisi tubuh saat ini dan sesaat sebelumnya dalam klip yang sama. Bagian leher mengikuti bahu. Tepi kain menyusul dan lipatannya menyesuaikan ruang di atas lutut, di belakang tumit, dan di atas sajadah. Perhitungan ini memberi hasil yang sama saat latihan dijeda, diulang, atau dibuka langsung pada tahap tertentu. Peraga kaus kaki mengikuti posisi pergelangan dan jari kaki pada tiap langkah. `src/akhwat.ts` membentuk kerudung mengikuti kontur pipi, mengatur jilbab beranda dan wudhu, serta menggerakkan rok dengan 56 tulang yang mengikuti panggul, lutut, dan pergelangan kaki. `src/contoh.ts` memilih gambar sesuai karakter untuk perangkat tanpa WebGL dan tombol pilihan gerakan.
 
 ### Gerak dan bentuk tubuh
 
@@ -308,13 +309,14 @@ node produksi/blender/klip.mjs
 node tes/pose.mjs
 ```
 
-Untuk membangun ulang karakter akhwat, gunakan model dasar yang sama dan daftar gambar ikhwan di `public/pose`. Dua perintah terakhir memerlukan server pengembangan di port 5184.
+Untuk membangun ulang karakter akhwat, gunakan model dasar yang sama dan daftar gambar ikhwan di `public/pose`. Tiga perintah terakhir memerlukan server pengembangan di port 5184.
 
 ```sh
 node produksi/blender/klip.mjs --akhwat
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python produksi/blender/pratinjau.py -- --akhwat
 node tes/akhwat-pose.mjs
 node tes/akhwat-video.mjs
+node tes/akhwat-video.mjs --perpindahan
 ```
 
 Setelah mengubah aset, jalankan kembali perintah pengemasan. Ekspor setiap GLB dan file pemeriksaan akan menimpa hasil produksi sebelumnya di folder proyek.

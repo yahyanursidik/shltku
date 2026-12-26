@@ -4,9 +4,80 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 
-const name = 'tes/hasil/Akhwat-Wudhu-Shalat'
+const transitions = process.argv.includes('--perpindahan')
+const name = 'tes/hasil/' + (transitions ? 'Perpindahan-Mukena' : 'Akhwat-Wudhu-Shalat')
 const fps = 24
 // Motion, preceding pose, seconds, interval, view, title, prompt, still for the guide.
+const transfers = [
+  [
+    'sujud',
+    'itidal',
+    5.8,
+    0,
+    1,
+    {},
+    'Tangan dahulu',
+    'Letakkan telapak tangan, lalu kedua lutut.',
+    0.552,
+  ],
+  ['duduk', 'sujud', 4.6, 0, 1, {}, 'Duduk', 'Angkat kepala dan duduk dengan tenang.', 0.76],
+  ['sujud', 'duduk', 5, 0, 1, {}, 'Sujud kedua', 'Kembali sujud dengan tenang.', 0.88],
+  [
+    'bangkit',
+    'sujud',
+    7.8,
+    0,
+    1,
+    {},
+    'Duduk istirahat',
+    'Duduk sejenak, lalu bertumpu untuk berdiri.',
+    0.529,
+  ],
+  [
+    'sujud',
+    'itidal',
+    5.8,
+    0,
+    1,
+    { variant: 'knees', angle: true },
+    'Lutut dahulu',
+    'Turunkan lutut, lalu kedua telapak tangan.',
+    0.487,
+  ],
+  [
+    'bangkit',
+    'sujud',
+    5.8,
+    0,
+    1,
+    { variant: 'direct', angle: true },
+    'Bangkit langsung',
+    'Berdiri dari sujud tanpa duduk istirahat.',
+    0.654,
+  ],
+  [
+    'tasyahud',
+    'sujud',
+    7.35,
+    0,
+    0.7,
+    {},
+    'Tasyahud awal',
+    'Duduk dengan tenang untuk tasyahud awal.',
+    0.53,
+  ],
+  [
+    'bangkit',
+    'tasyahud',
+    5.7,
+    0,
+    1,
+    {},
+    'Rakaat ketiga',
+    'Bertumpu, lalu berdiri untuk rakaat ketiga.',
+    0.526,
+  ],
+]
 const shots = [
   ['siap', undefined, 2, 0, 1, {}, 'Bersiap', 'Simulasi wudhu. Pilih tempat tertutup.', 1],
   ['tangan', 'siap', 2.4, 0.055, 0.537, {}, 'Kedua tangan', 'Basuh tangan dan bersihkan sela jari.'],
@@ -109,7 +180,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1120, height: 850 } })
   await page.routeWebSocket('**/*', () => {})
   await page.goto(new URL('/tes/pose.html', url).href)
-  await page.evaluate(async () => {
+  await page.evaluate(async (transitions) => {
     const { mount } = await import('/src/dunia.ts')
     const addFont = async (family, path, weight) => {
       const f = new FontFace(family, 'url(' + path + ')', { weight })
@@ -142,7 +213,9 @@ try {
       paper.textAlign = 'right'
       paper.fillText(title, sheet.width - 52, 92)
     }
-    window.startSheet('Akhwat  ·  Simulasi wudhu dan shalat')
+    window.startSheet(
+      transitions ? 'Akhwat  ·  Turun sujud dan bangkit' : 'Akhwat  ·  Simulasi wudhu dan shalat',
+    )
     const card = document.createElement('canvas')
     card.width = 1000
     card.height = 902
@@ -188,10 +261,10 @@ try {
       return card.toDataURL('image/jpeg', 0.955)
     }
     window.sheet = () => sheet.toDataURL()
-  })
+  }, transitions)
   let index = 0,
-    section = 'Wudhu'
-  for (const [m, prev, dur, a, b, flags, title, cue, still] of shots) {
+    section = transitions ? 'Shalat' : 'Wudhu'
+  for (const [m, prev, dur, a, b, flags, title, cue, still] of transitions ? transfers : shots) {
     if (m === 'takbir') section = 'Shalat'
     const n = Math.round(fps * dur)
     const render = (p, t, id = null) =>
@@ -211,24 +284,26 @@ try {
     name + '.png',
     Buffer.from((await page.evaluate(() => window.sheet())).split(',')[1], 'base64'),
   )
-  const preview = await page.evaluate(async () => {
-    window.startSheet('Akhwat  ·  Mukena shalat')
-    const views = [
-      ['tegak', undefined, 1, {}, 'Berdiri'],
-      ['takbir', 'tegak', 0.42, {}, 'Takbir'],
-      ['sedekap', 'takbir', 1, {}, 'Bersedekap'],
-      ['ruku', 'sedekap', 1, {}, 'Rukuk'],
-      ['sujud', 'itidal', 1, {}, 'Sujud'],
-      ['duduk', 'sujud', 1, {}, 'Duduk di antara dua sujud'],
-      ['akhir', 'sujud', 0.79, {}, 'Tasyahud akhir'],
-      ['salam', 'akhir', 0.41, {}, 'Salam dari belakang'],
-    ]
-    for (const [i, [motion, prev, p, flags, label]] of views.entries()) {
-      await window.renderShot(motion, prev, p, 1.5, flags, label, '', 'Shalat', i)
-    }
-    return window.sheet()
-  })
-  await writeFile('tes/hasil/Mukena-Shalat.png', Buffer.from(preview.split(',')[1], 'base64'))
+  if (!transitions) {
+    const preview = await page.evaluate(async () => {
+      window.startSheet('Akhwat  ·  Mukena shalat')
+      const views = [
+        ['tegak', undefined, 1, {}, 'Berdiri'],
+        ['takbir', 'tegak', 0.42, {}, 'Takbir'],
+        ['sedekap', 'takbir', 1, {}, 'Bersedekap'],
+        ['ruku', 'sedekap', 1, {}, 'Rukuk'],
+        ['sujud', 'itidal', 1, {}, 'Sujud'],
+        ['duduk', 'sujud', 1, {}, 'Duduk di antara dua sujud'],
+        ['akhir', 'sujud', 0.79, {}, 'Tasyahud akhir'],
+        ['salam', 'akhir', 0.41, {}, 'Salam dari belakang'],
+      ]
+      for (const [i, [motion, prev, p, flags, label]] of views.entries()) {
+        await window.renderShot(motion, prev, p, 1.5, flags, label, '', 'Shalat', i)
+      }
+      return window.sheet()
+    })
+    await writeFile('tes/hasil/Mukena-Shalat.png', Buffer.from(preview.split(',')[1], 'base64'))
+  }
 } finally {
   encoder.stdin.end()
   const [result] = await finished

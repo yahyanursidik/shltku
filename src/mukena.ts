@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { foot } from './telapak.ts'
-import { between, mix, v, type Pose } from './gerak.ts'
+import { between, clamp, mix, pose, v, type Pose } from './gerak.ts'
+import { dua, duaTiming } from './telunjuk.ts'
+import { pointsBetween } from './variasi.ts'
 import { cloth, loft, tone } from './bentuk.ts'
 
 const { sin, cos, PI } = Math
@@ -47,6 +49,92 @@ const pink = '#ed87ae'
 const trim = ['#8e356a', '#fff1ca', '#fff1ca', '#edb44e', '#fff1ca', '#a34677', '#a34677', '#fff1ca']
 const heights = [0, 0.058, 0.14, 0.224, 0.303, 0.398, 0.505, 0.59, 0.69, 0.84, 1]
 for (let i = 1; i < hem; i++) heights.push(i + 0.333, i + 0.667, i + 1)
+
+// Sample the same clip just behind the current frame. This is independent
+// of rendering order, even for slow playback, seeking or a Blender export.
+// A longer hand demonstration changes the clock, not the speed of the cloth.
+export function trailingPose(b: Pose) {
+  const { motion, previous, progress, variant } = b
+  let lag: number
+  switch (motion) {
+    case 'sujud':
+      lag = previous === 'duduk' ? 0.035 * (pointsBetween(variant) ? 1 - dua.open : 1) : 0.03
+      break
+    case 'bangkit':
+      lag = previous === 'sujud' && variant !== 'direct' ? 0.022 : 0.03
+      break
+    case 'duduk':
+      lag = 0.038 * (pointsBetween(variant) ? duaTiming(variant).seated / 0.805 : 1)
+      break
+    case 'tasyahud':
+    case 'akhir':
+      lag = 0.017
+      break
+    default:
+      return b
+  }
+  const t = Math.max(0, progress - lag * (1 - between(progress, 0.92, 1)))
+  return t === progress ? b : pose(motion, t, previous, 0, variant)
+}
+
+// Smooth positive part and soft maximum. The rounding starts just before
+// contact to keep changes of support from creasing a single vertical panel.
+function excess(x: number, r: number) {
+  return x < -r ? 0 : x > r ? x : (x + r) ** 2 / (4 * r)
+}
+
+// The skirt spans both thighs. Support even the centre strip between them.
+// Rounded slopes above a joint let an edge glide over it, never through it.
+// Below a knee the front continues down, instead of curling under the shin.
+function supports(b: Pose, knee: T.Vector3) {
+  const { hip, leg, bend } = b
+  const cb = cos(bend),
+    sb = sin(bend)
+  const ankle = leg[0].ankle.clone().lerp(leg[1].ankle, 0.5)
+  return (p: T.Vector3, f: number, j: number) => {
+    if (j < 3 || Math.abs(f) < 0.001) return
+    const front = f > 0
+    // The rear crosses the spine before dropping behind the pelvis.
+    if (!front && j <= 7) return
+    const side = front ? 1 : -1
+    const onAxis = between(Math.abs(f), 0.21, 0.84)
+    const dy = p.y - hip.y
+    // Preserve the sleeve openings outside the waist, including when the
+    // arms go from hanging down to supporting the weight of the body.
+    const outside = Math.abs(p.x - hip.x)
+    const waist = front ? 1 - between(outside, 0.301, 0.473) : 1
+    const hipLimit =
+      side * hip.z +
+      0.35 -
+      excess(dy - 0.13, 0.16) +
+      (front ? 0.075 * between(bend, 1.12, 1.55) * between(hip.y, 1.2, 1.5) : 0)
+    p.z += side * waist * onAxis * excess(hipLimit - side * p.z, 0.066)
+
+    const edge = front ? knee : ankle
+    const lateral = Math.abs(p.x - edge.x)
+    const span = front ? between(lateral, 0.382, 0.556) : between(lateral, 0.515, 0.735)
+    const cover = between(Math.abs(f), 0.15, 0.58) * (1 - span)
+    const height = p.y - edge.y
+    const slope = front ? 1.64 : 1.15
+    const radius = (front ? 0.293 : 0.333) - 1.54 * excess(lateral - 0.24, 0.12) ** 2
+    const margin = front ? 0.119 : 0.15
+    const jointLimit = side * edge.z + radius - slope * excess(height - margin, 0.168)
+    const contact = cover * excess(jointLimit - side * p.z, 0.085)
+    // On a lap, some of the reaction lifts the fabric above the thigh.
+    // On a vertical shin, let it slide forwards over the kneecap instead.
+    const lift = front ? (1 - between(bend, 0.24, 1.04)) * between(height, -0.015, 0.253) : 0
+    p.y += contact * lift * 0.56
+    p.z += side * contact * (1 - lift * 0.9)
+    if (front) {
+      // The inward curve between chest and lap can otherwise cut straight
+      // across the bent trunk. Project out along its sagittal normal.
+      const gap = (p.z - hip.z) * cb - (p.y - hip.y) * sb
+      const push = onAxis * waist * excess(0.3 - gap, 0.046)
+      p.z += Math.max(0, cb) * push
+      p.y -= sb * push
+    }
+  }
+}
 
 export function prayerCape(parent: T.Group) {
   const rows = heights.map((_, i): [number, number, number, T.Color] => [i, 1, 1, tone(pink)])
@@ -97,18 +185,30 @@ export function prayerCape(parent: T.Group) {
       bone.name = 'Mukena_panel_' + j + '_' + n
       bone.position.copy(base)
       cape.add(bone)
-      return { bone, j, base, x, f }
+      return { bone, j, base, x, f, target: v() }
     }),
   )
   cape.updateMatrixWorld(true)
   cape.bind(new T.Skeleton(controls.map((c) => c.bone)))
-  return (b: Pose) => {
+  return (b: Pose, past: Pose) => {
     const { hip, bend, lean } = b
+    const lapCentre = b.leg[0].knee.clone().lerp(b.leg[1].knee, 0.5)
+    const project = supports(b, lapCentre)
+    // The shoulders lead the turn. The free panels carry on in the direction
+    // of the previous support until the weight of the cloth catches up.
+    const lag = past.hip.clone().sub(hip)
+    lag.y += 0.38 * (cos(past.bend) - cos(bend))
+    lag.z += 0.38 * (sin(past.bend) - sin(bend))
+    lag.clampLength(0, 0.19)
     const fold = between(bend, 0.26, 1.565)
     const low = 1 - between(hip.y, 0.86, 1.46)
-    const seated = low * (1 - between(bend, 0.28, 1.24))
+    const trailingBend = mix(bend, past.bend, 0.38)
+    const seated = low * (1 - between(trailingBend, 0.155, 1.36))
+    const lapTurn = clamp((trailingBend - 0.06) / 1.085)
+    const lapHeight = lapCentre.y + 0.517 - 0.6 * lapTurn ** 1.55
+    const lapDepth = lapCentre.z + 0.285 - 0.663 * (1 - lapTurn) ** 1.68
     const hips = between(hip.y, 0.29, 0.45)
-    const reach = Math.max(0, (b.leg[0].knee.z + b.leg[1].knee.z) * 0.5 - hip.z - 0.035)
+    const reach = Math.max(0, lapCentre.z - hip.z - 0.035)
     const overKnees = between(bend, 0.28, 0.98) * (1 - between(bend, 1.04, 1.54)) * low
     const cb = cos(bend),
       sb = sin(bend),
@@ -135,7 +235,9 @@ export function prayerCape(parent: T.Group) {
       let z = mix(dz, mix(frontZ, rearZ, back), turn)
       const backLift = between(j, 8, hem)
       const apron = between(f, -0.32, 0.86)
-      y -= turn * backLift * (0.416 - 0.498 * low) * back
+      // Ease over the lower back and drop the train behind the heels.
+      z -= 0.11 * sb * between(-f, 0.4, 0.95) * between(j, 4, 7) * (1 - between(j, 7, 9))
+      y -= turn * backLift * (0.416 - 0.374 * low) * back
       // Keep the front seam above and behind both wrists in ruku.
       const tuck = turn * apron * (1 - low) * between(j, 3, 9)
       y = mix(y, -0.312 - 0.057 * between(j, 3, hem), tuck)
@@ -154,19 +256,65 @@ export function prayerCape(parent: T.Group) {
       // Broad side pleats open under the cuffs as each hand comes to rest.
       const cuff = (1 - between(arm.wrist.z - hip.z, 0.16, 0.53)) * (1 - low) * (1 - fold)
       const seam = between(Math.abs(x), 0.29, 0.576) * between(f, -0.53, 0.64)
-      z -= 0.362 * cuff * seam * between(j, 4, 6.8) * (1 - between(j, 8.28, 10.34))
+      z -= 0.41 * cuff * seam * between(j, 4, 6.8) * (1 - between(j, 8.28, 10.34))
       z += reach * between(j, 6.28, 9.73) * apron * (1 - turn) * (1 - low)
       y += 0.135 * between(shift, 0.42, 0.84) * side * hanging * (1 - turn) * (1 - seated)
-      // Fold the fabric just above the mat. Surface trim and the crest
-      // of the pleats also need clearance during a transfer of weight.
-      const room = hip.y - 0.061
-      if (y < -0.6 * room) y = -room + 0.4 * room * Math.exp((y + 0.6 * room) / (0.4 * room))
+      // Roll the front edge around the knee as the hands leave the lap.
+      // A curved path keeps the fabric from snapping across the kneecap
+      // during the very short forward lean after the seated pause.
+      const roll =
+        between(j, 6, hem) *
+        between(f, 0.32, 0.85) *
+        (1 - between(hip.y, 0.51, 0.89)) *
+        (1 - between(trailingBend, 1.1, 1.52))
+      y = mix(y, lapHeight + 0.075 * (hem - j) - hip.y, roll)
+      z = mix(z, lapDepth - hip.z, roll)
+      // The bias-cut sides and longer train respond later than the yoke.
+      const follow = drape * (0.38 + 0.47 * back + 0.14 * side)
+      y += lag.y * follow * 0.64
+      z += lag.z * follow
+      // Gather surplus length in low, outward folds on contact with the mat.
+      const slack = excess(0.047 - hip.y - y, 0.086)
+      const pool = (1 - Math.exp(-slack * 5)) * free * (1 - 0.75 * apron)
+      const ripple = cos(j * PI + 0.8 * f + 1.7 * x + 5 * lag.z)
+      y += slack + pool * (0.044 * ripple - 0.016)
+      z += f * pool * (0.136 + 0.026 * ripple)
       bone.position.set(
-        hip.x + offsetX * cl - y * sl * swing - 0.63 * hip.x * lap * drape,
+        hip.x +
+          offsetX * cl -
+          y * sl * swing -
+          0.63 * hip.x * lap * drape +
+          lag.x * follow +
+          x * pool * (0.146 + 0.031 * ripple),
         hip.y + y + offsetX * sl * swing,
         hip.z + z,
       )
       bone.rotation.set(bend * (1 - between(j, 5, 10)), 0, lean * swing, 'ZXY')
+      project(bone.position, f, j)
+    }
+    // Relax across neighbouring folds then enforce the supports again.
+    // Keep the neck fixed and the full length of the embroidered edge.
+    for (let i = panels * 3; i < controls.length; i++) {
+      const { bone, target, j } = controls[i]
+      const row = j * panels
+      const left = row + ((i + panels - 1) % panels)
+      const right = row + ((i + 1) % panels)
+      target
+        .copy(bone.position)
+        .multiplyScalar(0.72)
+        .addScaledVector(controls[left].bone.position, 0.14)
+        .addScaledVector(controls[right].bone.position, 0.14)
+      if (j < hem) {
+        target
+          .lerp(controls[i - panels].bone.position, 0.14)
+          .lerp(controls[i + panels].bone.position, 0.14 / 1.14)
+      }
+    }
+    for (const { bone, j, target, f } of controls) {
+      if (j < 3) continue
+      project(target, f, j)
+      target.y = 0.027 + excess(target.y - 0.027, 0.05)
+      bone.position.copy(target)
     }
   }
 }

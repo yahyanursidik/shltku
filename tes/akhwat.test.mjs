@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import { Raycaster, Scene } from 'three'
 import { prayerSocks } from '../src/mukena.ts'
+import { surface, crosses } from './perpotongan.mjs'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { pose, v, cycle, ukuran } from '../src/gerak.ts'
 import { character } from '../src/karakter.ts'
@@ -172,6 +173,97 @@ test('Mukena shalat melewati lutut dan menyisakan ruang di sisi dan belakang pan
       }
     }
   }
+})
+
+const transfers = [
+  ['sujud', 'itidal', undefined, 5.8],
+  ['sujud', 'itidal', 'knees', 5.8],
+  ['duduk', 'sujud', undefined, 4.6],
+  ['sujud', 'duduk', undefined, 5],
+  ['bangkit', 'sujud', undefined, 7.8],
+  ['bangkit', 'sujud', 'direct', 5.8],
+  ['tasyahud', 'sujud', undefined, 10.5],
+  ['bangkit', 'tasyahud', undefined, 5.7],
+  ['akhir', 'sujud', undefined, 10.5],
+]
+
+test('Permukaan mukena tidak memotong baju, panggul, atau rok selama perpindahan', async () => {
+  const { draw, find } = await model()
+  const outer = find('Khimar_sulam')
+  const cape = surface(outer)
+  const inner = ['Baju_2', 'Pinggang', 'Rok_mukena'].map((name) => [name, surface(find(name))])
+  for (const [m, prev, variant] of transfers) {
+    // Include the short forward push after the seated pause and the instant
+    // when the back panel passes over the heels in either direction.
+    for (let frame = 0; frame <= 100; frame++) {
+      draw(m, frame / 100, prev, variant)
+      const intersects = crosses(cape())
+      for (const [part, sample] of inner) {
+        assert.ok(!intersects(sample()), [prev, m, variant, frame, part].join(' '))
+      }
+      if (frame % 5 === 0) {
+        outer.computeBoundingSphere()
+        for (const { wrist } of pose(m, frame / 100, prev, 1.5, variant).arm) {
+          const outward = new Raycaster(wrist.clone().add(v(0, 0, 0.035)), v(0, 0, 1))
+          assert.equal(
+            outward.intersectObject(outer, false).length,
+            0,
+            m + ' ruang pergelangan ' + frame,
+          )
+        }
+      }
+    }
+  }
+})
+
+test('Kelim bergerak tanpa lompatan pada 24 bingkai per detik dan menyambung antarposisi', async () => {
+  const { draw, find } = await model()
+  const cape = find('Khimar_sulam')
+  const count = cape.geometry.index.getX(1)
+  const last = Array.from({ length: count }, () => v())
+  const point = v()
+  for (const [m, prev, variant, seconds] of transfers) {
+    const n = Math.round(24 * seconds)
+    for (let i = 0; i <= n; i++) {
+      draw(m, i / n, prev, variant)
+      for (let j = 0; j < count; j++) {
+        cape.getVertexPosition(j, point).applyMatrix4(cape.matrixWorld)
+        assert.ok(point.y > 0, m + ' kelim di atas sajadah')
+        // Bound the free edge as well as the faster turn above the knee.
+        if (i) assert.ok(last[j].distanceTo(point) < 0.11, [prev, m, variant, i, j].join(' '))
+        last[j].copy(point)
+      }
+    }
+  }
+  for (const [m, prev, variant] of transfers) {
+    draw(prev, 1, prev === 'itidal' ? 'ruku' : prev === 'sujud' ? 'itidal' : 'sujud')
+    const end = cape.skeleton.bones.map((b) => b.position.clone())
+    draw(m, 0, prev, variant)
+    for (const [j, bone] of cape.skeleton.bones.entries())
+      assert.ok(end[j].distanceTo(bone.position) < 0.001, [prev, m, variant, j].join(' '))
+  }
+})
+
+test('Kelim tertinggal sesuai arah gerak dan kembali persis ke lipatan yang sama saat diulang', async () => {
+  const { draw, find } = await model()
+  const bones = find('Khimar_sulam').skeleton.bones
+  const down = () => draw('sujud', 0.33, 'itidal', 'knees')
+  down()
+  const before = bones.map((b) => b.position.clone())
+  const rear = find('Mukena_panel_11_15')
+  const y = rear.position.y
+  // Direct rise reverses the knees-first path. The underlying joints match.
+  const up = 0.906 - 0.33
+  draw('bangkit', up, 'sujud', 'direct')
+  assert.ok(
+    pose('bangkit', up, 'sujud', 1.5, 'direct').hip.distanceTo(
+      pose('sujud', 0.33, 'itidal', 1.5, 'knees').hip,
+    ) < 1e-6,
+  )
+  assert.ok(y > rear.position.y + 0.02)
+  draw('akhir', 0.21, 'sujud')
+  down()
+  for (const [i, b] of bones.entries()) assert.ok(before[i].equals(b.position), b.name)
 })
 
 test('Lihat kaki mengikuti kedua tumpuan asli dan kembali ke mukena lengkap', async () => {

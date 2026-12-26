@@ -147,7 +147,13 @@ type Body = {
   splash: number
 }
 type Plan = Body & { arm: Target[] }
-export type Pose = Body & { arm: Arm[] }
+export type Pose = Body & {
+  arm: Arm[]
+  motion: Motion
+  progress: number
+  previous: Motion
+  variant?: Variant
+}
 // Hip sockets follow the pelvis independently of the upright trunk.
 export function socket(b: Pick<Body, 'hip' | 'pelvisRoll'>, s: number) {
   return v(s * panggul)
@@ -1378,5 +1384,5 @@ export function pose(m: Motion, p: number, prev: Motion = 'tegak', time = 0, var
   const arm = b.arm.map((a, i) => reach(b, sides[i], a))
   if (arm[0].point && (hasFist(variant) || (pointsBetween(variant) && !ringBetween(variant))))
     arm[0].clench = true
-  return { ...b, arm }
+  return { ...b, arm, motion: m, progress: p, previous: prev, variant }
 }

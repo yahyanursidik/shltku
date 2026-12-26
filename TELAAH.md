@@ -9,6 +9,7 @@ Untuk menilai **Akhwat**, buka [cuplikan wudhu dan shalat](tes/hasil/Akhwat-Wudh
 - [ ] Pada langkah keenam wudhu, anak dapat membedakan usapan langsung pada kepala dari usapan pada kain. Telunjuk dan ibu jari mencapai sisi telinga yang tepat.
 - [ ] Anak mengenali alat peraga hijau pada langkah kepala dan kaki. Periksa batas mata kaki, tumit, dan kedua tampilan sela jari.
 - [ ] Periksa [mukena dari depan, samping, dan belakang](tes/hasil/Mukena-Shalat.png). Kain jatuh longgar menutupi pinggul saat rukuk, sujud, duduk, dan bangkit. Pastikan telunjuk serta kedua tangan terlihat ketika mengajarkan tasyahud.
+- [ ] Putar [cuplikan turun sujud dan bangkit](tes/hasil/Perpindahan-Mukena.mp4). Periksa saat lutut menekuk, tangan menumpu, dan panggul terangkat. Kain perlu tetap menutupi tubuh, melewati lutut tanpa tersangkut, dan memberi ruang bagi kedua tangan. Coba juga pilihan turun dengan lutut dahulu serta bangkit langsung.
 - [ ] Tekan **Lihat kaki**. Pastikan arah kedua kaki pada peraga kaus kaki sesuai dengan posisi sujud, iftirasy, dan tawarruk. Tekan **Lihat utuh** dan periksa kembali lipatan mukena.
 - [ ] Penjelasan Pendamping membedakan contoh pakaian anak, keterangan bagi perempuan balig, dan pendapat ulama mengenai postur.
 
