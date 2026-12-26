@@ -2,6 +2,16 @@
 
 **Status awal seluruh materi masih draf.** Lembar ini belum diisi penelaah. Gunakan gambar [pose](tes/hasil/pose.png) sebagai indeks, lalu putar gerakan dalam aplikasi. Periksa saat bergerak, saat berhenti, dan saat beralih ke posisi berikutnya.
 
+Untuk menilai **Akhwat**, buka [cuplikan wudhu dan shalat](tes/hasil/Akhwat-Wudhu-Shalat.mp4) serta [delapan gambar](tes/hasil/Akhwat-Wudhu-Shalat.png). Periksa juga gerakan lengkap di aplikasi.
+
+- [ ] Di beranda, saat wudhu dan saat shalat, jilbab tampak lebar dan menutupi dada. Lengan hingga pergelangan serta kaki tetap tertutup, termasuk ketika berpindah posisi.
+- [ ] Buka **Info simulasi** pada langkah siku. Anak memahami bahwa lingkaran kuning mengikuti gerakan basuhan dan bahwa saat praktik air harus mengenai kulit hingga siku.
+- [ ] Pada langkah keenam wudhu, anak dapat membedakan usapan langsung pada kepala dari usapan pada kain. Telunjuk dan ibu jari mencapai sisi telinga yang tepat.
+- [ ] Anak mengenali alat peraga hijau pada langkah kepala dan kaki. Periksa batas mata kaki, tumit, dan kedua tampilan sela jari.
+- [ ] Periksa [mukena dari depan, samping, dan belakang](tes/hasil/Mukena-Shalat.png). Kain jatuh longgar menutupi pinggul saat rukuk, sujud, duduk, dan bangkit. Pastikan telunjuk serta kedua tangan terlihat ketika mengajarkan tasyahud.
+- [ ] Tekan **Lihat kaki**. Pastikan arah kedua kaki pada peraga kaus kaki sesuai dengan posisi sujud, iftirasy, dan tawarruk. Tekan **Lihat utuh** dan periksa kembali lipatan mukena.
+- [ ] Penjelasan Pendamping membedakan contoh pakaian anak, keterangan bagi perempuan balig, dan pendapat ulama mengenai postur.
+
 Untuk shalat, gunakan [video peragaan tangan](tes/hasil/Tangan-Shalat.mp4) dan [enam gambar detail](tes/hasil/Tangan-Shalat.png). Periksa setiap [pilihan bacaan dan rujukannya](README.md#tangan-dan-bacaan-shalat) secara terpisah. Catat perbedaan praktik yang perlu dijelaskan guru, termasuk waktu mengangkat telunjuk. Durasi animasi hanya untuk memperlihatkan gerak.
 
 Buka **Lihat tangan kiri** saat tasyahud awal dan akhir. Bandingkan [letak tangan di paha dan di lutut](tes/hasil/Tangan-Kiri-Tasyahud.png) dengan [video dua sudut](tes/hasil/Tangan-Kiri-Tasyahud.mp4). Perhatikan posisi pergelangan dan jari saat tangan mulai menyentuh kain.

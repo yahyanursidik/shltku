@@ -22,7 +22,7 @@ try {
   await page.getByRole('button', { name: /Unduh paket/ }).click()
   const packageStatus = page.getByText(/Paket tersedia di perangkat|Paket belum tersimpan/)
   try {
-    await packageStatus.waitFor({ timeout: 180000 })
+    await packageStatus.waitFor({ timeout: 480000 })
   } finally {
     console.log(
       'Waktu unduh (ms)',
@@ -50,17 +50,33 @@ try {
   await second.goto(url + 'wudhu')
   await second.waitForTimeout(1300)
   console.log((await second.locator('body').innerText()).slice(0, 500))
+  await second.getByRole('button', { name: 'Akhwat', exact: true }).click()
   await second.getByRole('button', { name: 'Mulai latihan' }).click()
+  await second.locator('.stage [aria-label^="Akhwat."]').waitFor()
   await second.locator('.stage .pemain.ready').waitFor()
   await second.getByRole('button', { name: 'Lanjut' }).click()
   await second.getByRole('heading', { name: 'Kedua tangan' }).waitFor()
   await second.getByRole('button', { name: 'Lihat sela jari' }).click()
   await second.getByText('Selipkan jari. Gosok pelan-pelan.', { exact: true }).waitFor()
   await second.getByRole('button', { name: 'Putar', exact: true }).waitFor()
-  console.log('Wudhu luring OK')
+  for (const [label, guide] of [
+    ['Tangan hingga siku', 'Membasahi lengan baju saja tidak cukup'],
+    ['Kepala dan telinga', 'Usap kepala langsung'],
+    ['Kedua kaki', 'kulit kaki hingga kedua mata kaki'],
+  ]) {
+    await second.getByRole('button', { name: 'Daftar langkah' }).click()
+    await second.locator('.select-step button').filter({ hasText: label }).click()
+    await second.locator('.stage .pemain.ready').waitFor()
+    await second.getByRole('button', { name: 'Info simulasi' }).click()
+    await second.getByRole('heading', { name: 'Info simulasi wudhu' }).waitFor()
+    await second.locator('li[data-current]').filter({ hasText: guide }).waitFor()
+    await second.getByRole('button', { name: 'Kembali ke latihan' }).click()
+  }
+  console.log('Wudhu akhwat luring OK')
   await second.goto(url + 'shalat')
   const click = (name) => second.getByRole('button', { name, exact: typeof name === 'string' }).click()
   await click(/^Subuh/)
+  assert.equal(await second.getByRole('button', { name: 'Akhwat' }).getAttribute('aria-pressed'), 'true')
   await click('Mulai latihan')
   await second.locator('.stage .pemain.ready').waitFor()
   await click('Daftar langkah')
@@ -93,6 +109,7 @@ try {
 
   // Change movement settings after disconnecting, then start a new lesson from the installed package.
   await second.goto(url + 'pendamping')
+  await click('Ikhwan')
   await click('Sejajar telinga')
   await click('Bersedekap')
   await click('Lutut dahulu')

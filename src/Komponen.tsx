@@ -1,6 +1,7 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { ArrowLeft, Check, Volume2, VolumeX, Maximize, Minimize, X } from 'lucide-react'
 import type { Settings, Edit } from './state'
+import { asset } from './aset'
 import type { Level } from './materi'
 export function Modal({
   close,
@@ -13,6 +14,7 @@ export function Modal({
   title: string
   wide?: boolean
 }) {
+  const heading = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = dialog.current!
@@ -31,14 +33,14 @@ export function Modal({
         e.preventDefault()
         close()
       }}
-      aria-labelledby="sheet-title"
+      aria-labelledby={heading}
       onClick={(e) => {
         if (e.target === dialog.current) close()
       }}
     >
       <div className="sheet">
         <header className="sheet-head">
-          <h2 id="sheet-title">{title}</h2>
+          <h2 id={heading}>{title}</h2>
           <button aria-label="Tutup" onClick={close} className="plain round">
             <X />
           </button>
@@ -46,6 +48,31 @@ export function Modal({
         {children}
       </div>
     </dialog>
+  )
+}
+export function ExampleChoice({ settings, edit }: { settings: Settings; edit: Edit }) {
+  return (
+    <fieldset className="example-choice">
+      <legend>Pilih karakter</legend>
+      <div className="choices portraits">
+        {(['Ikhwan', 'Akhwat'] as const).map((example) => {
+          const active = example === settings.example
+          const name = '/sapa-' + example.toLowerCase()
+          return (
+            <button key={example} aria-pressed={active} onClick={() => edit({ example })}>
+              <img
+                alt=""
+                width="300"
+                height="187"
+                src={asset(name + (settings.reduced || !active ? '' : '-gerak') + '.webp')}
+              />
+              <span>{example}</span>
+              <i aria-hidden="true">{active && <Check size={16} strokeWidth={3.6} />}</i>
+            </button>
+          )
+        })}
+      </div>
+    </fieldset>
   )
 }
 export function LevelChoice({ level, edit }: { level: Level; edit: Edit }) {

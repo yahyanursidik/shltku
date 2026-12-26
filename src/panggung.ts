@@ -24,7 +24,7 @@ export function contact(parent: T.Object3D, w: number, h: number, strength: numb
   plane.receiveShadow = false
   return plane
 }
-export function room(scene: T.Scene, wet: boolean, prayer: string) {
+export function room(scene: T.Scene, wet: boolean, prayer: string, privateWash = false) {
   const wood = mat('#b57342'),
     tan = mat('#e3ac6a'),
     gold = mat('#fdb840', 0.32, 0.39),
@@ -84,6 +84,12 @@ export function room(scene: T.Scene, wet: boolean, prayer: string) {
     wall.name = 'dinding' + i
     scene.add(wall)
     wall.rotation.y = (Math.PI / 2) * i
+    if (wet && privateWash) {
+      // Opaque mint panels behind the arches screen the wash area from outside.
+      const panel = box(wall, mat('#c3e5da'), 0, 2.76, -3.93, 7.95, 5.64, 0.14, 0)
+      panel.name = 'Sekat_privat'
+      panel.castShadow = false
+    }
     box(wall, wet ? green : tan, 0, 0.334, -3.8, 7.62, 0.86, 0.23)
     box(wall, wood, 0, 0.764, -3.8, 7.62, 0.087, 0.32)
     for (let j = -1; j <= 1; j++) {
@@ -217,7 +223,10 @@ export function room(scene: T.Scene, wet: boolean, prayer: string) {
   return (b: Pose, t: number, camera: T.Camera, m: Motion, detailView = false) => {
     backsplash.visible = !detailView
     const limit = m === 'kaki' ? 0.038 + b.splash * 4.72 : 0.038 + 1.483 * b.splash
-    stream.visible = b.water > 0
+    // The yellow guide tracks the area to wash. In a dry, clothed
+    // demonstration never show water being poured over a sleeve.
+    const running = b.water > 0 && (!privateWash || m === 'tangan' || m === 'mulut' || m === 'wajah')
+    stream.visible = running
     const detail = m === 'kaki' ? b.arm[1].pinky : m === 'tangan' ? 0.72 : 0
     const width = b.water * (1 - 0.438 * detail)
     water.opacity = 0.76 - 0.312 * detail
@@ -229,7 +238,7 @@ export function room(scene: T.Scene, wet: boolean, prayer: string) {
       ring.quaternion.copy(camera.quaternion)
     }
     drops.forEach((d, i) => {
-      d.visible = b.water > 0 && i < 30 - 17 * detail
+      d.visible = running && i < 30 - 17 * detail
       d.scale.set(0.014, 0.029, 0.014).multiplyScalar(1 - 0.56 * detail)
       const f = (i * 0.236 + t * (1.3 + (i % 3) * 0.387)) % 1
       const high = i % 3 === 0

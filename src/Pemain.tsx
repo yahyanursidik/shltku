@@ -1,7 +1,8 @@
 import { useRef, useEffect, useState, type MutableRefObject } from 'react'
 import type { Frame } from './dunia'
 import { nearestFrame, prayerFrames, leftFrames, rightFrames } from './isyarat'
-import { asset } from './aset'
+import { poseImage } from './contoh'
+import type { Example } from './state'
 import { rinseFrames } from './sela'
 import { wipeView, wipeViews } from './usap'
 
@@ -40,6 +41,7 @@ export function stillFile(frame: Frame) {
 }
 export default function Pemain({
   frame,
+  example,
   label,
   prayer = '',
   reduced = false,
@@ -47,6 +49,7 @@ export default function Pemain({
   onStill,
 }: {
   frame: MutableRefObject<Frame>
+  example: Example
   label: string
   prayer?: string
   reduced?: boolean
@@ -76,7 +79,7 @@ export default function Pemain({
     import('./dunia')
       .then(async ({ mount }) => {
         if (!live) return
-        const world = await mount(el, frame.current.motion, prayer)
+        const world = await mount(el, frame.current.motion, prayer, example)
         if (!live) {
           world.dispose()
           return
@@ -128,7 +131,7 @@ export default function Pemain({
       cancelAnimationFrame(id)
       dispose?.()
     }
-  }, [frame, home, prayer, reduced])
+  }, [frame, home, prayer, reduced, example])
   useEffect(() => {
     if (home || status !== 'failed') return
     const timer = setInterval(() => setStill(stillFile(frame.current)), 120)
@@ -137,7 +140,7 @@ export default function Pemain({
   return (
     <div className={'pemain ' + status} role="img" aria-label={label}>
       <canvas ref={canvas} aria-hidden="true" />
-      {status !== 'ready' && <img alt="" src={asset('/pose/' + stillFile(frame.current) + '.webp')} />}
+      {status !== 'ready' && <img alt="" src={poseImage(example, stillFile(frame.current))} />}
       {status === 'failed' && !home && <small>Mode gambar</small>}
     </div>
   )

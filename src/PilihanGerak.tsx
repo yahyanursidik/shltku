@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import type { Edit, Settings } from './state'
 import { stillFile } from './Pemain'
-import { asset } from './aset'
+import { poseImage } from './contoh'
 import { handDetail, parts } from './isyarat'
 import { finger, liftPhrase, repeatedDua, duaGripCue, betweenLeftCue } from './telunjuk'
 import { betweenLeftPose, betweenSelection, betweenSurface, betweenLeftKey, withGrip } from './variasi'
@@ -159,7 +159,7 @@ function BetweenHandChoices({ settings, edit }: Props) {
                     aria-pressed={selected === position}
                     onClick={() => edit(choice)}
                   >
-                    <img src={asset('/pose/' + file + '.webp')} alt="" width="720" height="566" />
+                    <img src={poseImage(settings.example, file)} alt="" width="720" height="566" />
                     {selected === position && <Check aria-hidden="true" />}
                     <span>{label}</span>
                   </button>
@@ -246,7 +246,7 @@ export default function PilihanGerak({ settings, edit, compact }: Props) {
                           edit(id === 'betweenKnees' ? pairedHands(alternative) : { [id]: alternative })
                         }
                       >
-                        <img alt="" src={asset('/pose/' + file + '.webp')} />
+                        <img alt="" src={poseImage(settings.example, file)} />
                         {selected && <Check aria-hidden="true" />}
                         <span>{label}</span>
                       </button>
@@ -313,7 +313,7 @@ export default function PilihanGerak({ settings, edit, compact }: Props) {
               })
               return (
                 <button key={label} aria-pressed={selected} onClick={() => edit({ [id]: choice })}>
-                  <img src={asset('/pose/' + file + '.webp')} alt="" width="720" height="566" />
+                  <img src={poseImage(settings.example, file)} alt="" width="720" height="566" />
                   {selected && <Check aria-hidden="true" />}
                   <span>{label}</span>
                 </button>

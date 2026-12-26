@@ -756,19 +756,24 @@ dialog::backdrop {
   padding: 10px 14px;
   border-radius: 18px;
 }
-.example img {
-  object-fit: cover;
-  object-position: 50% 0;
-  width: 53px;
-  height: 64px;
-  border-radius: 12px;
-}
-.example p {
+.example > p {
+  font-weight: 820;
   font-size: 0.93rem;
 }
-.example button {
+.example > button {
   margin-left: auto;
-  padding: 0;
+  min-height: 36px;
+  padding: 0 4px;
+}
+.setup .example {
+  padding-block: 4px;
+  min-height: 44px;
+}
+.setup fieldset {
+  margin-block: 14px;
+}
+.sheet:has(.setup) {
+  padding-bottom: 20px;
 }
 fieldset {
   border: 0;
@@ -798,6 +803,227 @@ legend {
   color: #095846;
   border-color: #18836d;
 }
+.choices.portraits button {
+  position: relative;
+  overflow: hidden;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 78px;
+  padding: 0 11px 0 0;
+  gap: 0;
+  border: 2px solid #e7e6db;
+  background: #fffef9;
+  font-size: 1.16rem;
+  color: var(--pine);
+}
+.portraits img {
+  align-self: flex-end;
+  width: 45%;
+  max-width: 132px;
+  height: 76px;
+  object-fit: cover;
+  object-position: 50% 0%;
+  margin-left: -2%;
+}
+.portraits i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  margin-left: auto;
+  border: 2px solid #b2c9c4;
+  display: grid;
+  place-items: center;
+  color: white;
+}
+.portraits i svg.lucide {
+  display: block;
+  width: 16px;
+  height: 16px;
+  stroke-width: 3.5;
+}
+.portraits button[aria-pressed='true'] {
+  border-color: #18836d;
+  background: var(--mint);
+}
+.portraits button[aria-pressed='true'] i {
+  background: #106859;
+  border-color: #106859;
+}
+.stage .simulation-info {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  min-height: 44px;
+  border-radius: 24px;
+  padding: 6px 13px;
+  background: #fffdf8;
+  border: 1.5px solid #d8e8dc;
+  box-shadow: 0 3px 0 #153f4325;
+  font-size: 0.9rem;
+  color: #0c6054;
+}
+.simulation-info svg.lucide,
+.info-trigger svg.lucide {
+  width: 20px;
+  height: 20px;
+}
+.stage[data-simulation] .pemain small {
+  top: auto;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.example > button.info-trigger {
+  font-size: 0.92rem;
+  white-space: nowrap;
+  min-height: 44px;
+}
+.wash-explanation p,
+.wash-sources p {
+  line-height: 1.45;
+  font-size: 1rem;
+  margin: 0;
+  font-weight: 620;
+  color: var(--ink);
+}
+.wash-explanation > p:last-child {
+  margin-bottom: 14px;
+}
+.wash-explanation ul {
+  padding: 0;
+  margin: 14px 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.wash-explanation li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: #eef6ef;
+  border-radius: 16px;
+  padding: 12px 14px;
+  border: 2px solid transparent;
+}
+.wash-explanation li[data-current] {
+  border-color: #18836d;
+  background: var(--mint);
+}
+.wash-explanation li strong {
+  color: var(--pine);
+  font-size: 1.04rem;
+}
+.wash-explanation li p {
+  margin: 3px 0 0;
+  font-size: 0.96rem;
+}
+.wash-explanation li svg {
+  flex: none;
+  color: #106859;
+  width: 23px;
+  height: 23px;
+}
+.wash-sources {
+  border-block: 1px solid #d4e3dd;
+}
+.wash-sources summary {
+  min-height: 46px;
+}
+.wash-sources summary:after {
+  content: '+';
+  font-size: 1.35em;
+}
+.wash-sources[open] summary:after {
+  content: '−';
+}
+.wash-sources .references {
+  margin: 8px 0;
+  gap: 0 16px;
+  font-size: 0.93rem;
+}
+.wash-return {
+  width: 100%;
+  margin-top: 15px;
+}
+@media (max-width: 520px) {
+  .stage .simulation-info {
+    top: 9px;
+    left: 9px;
+    min-height: 41px;
+    padding-inline: 10px;
+    font-size: 0.82rem;
+  }
+  .stage[data-simulation] .counter {
+    font-size: 0.78rem;
+    right: 9px;
+    top: 10px;
+    padding: 10px;
+  }
+  .wash-explanation li {
+    gap: 9px;
+    padding: 10px;
+  }
+  .wash-explanation li p {
+    font-size: 0.92rem;
+  }
+  .example > button.info-trigger {
+    font-size: 0.84rem;
+    gap: 4px;
+  }
+}
+@media (max-width: 365px) {
+  .example:has(.info-trigger) {
+    gap: 3px;
+  }
+  .setup .example > button.info-trigger {
+    font-size: 0.79rem;
+    padding: 0;
+  }
+  .stage .simulation-info {
+    font-size: 0.76rem;
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .stage[data-simulation] .counter {
+    font-size: 0.74rem;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 520px) {
+  .choices.portraits button {
+    min-height: 64px;
+    font-size: clamp(0.9rem, 4vw, 1.03rem);
+    padding-right: 6px;
+  }
+  .portraits img {
+    height: 62px;
+    width: 44%;
+  }
+  .portraits i {
+    width: 17px;
+    height: 17px;
+    border-width: 1.5px;
+  }
+  .portraits i svg.lucide {
+    width: 13px;
+    height: 13px;
+  }
+}
+@media (max-width: 365px) {
+  .choices.portraits button {
+    padding-right: 4px;
+  }
+  .portraits i {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+  }
+  .portraits img {
+    height: 54px;
+    width: 46%;
+  }
+}
 .mode button {
   flex-direction: column;
   padding: 13px 6px;
@@ -813,7 +1039,7 @@ legend {
 }
 .setup .hint {
   font-size: 0.92rem;
-  margin: 16px 0;
+  margin: 12px 0;
   color: #435976;
 }
 .start {
@@ -1708,7 +1934,7 @@ summary {
   .choices {
     gap: 6px;
   }
-  .example button {
+  .example > button {
     font-size: 0.9rem;
   }
   .end h1 {
@@ -1898,15 +2124,14 @@ summary {
   .setup .start {
     position: sticky;
     bottom: 0;
+    box-shadow:
+      0 -6px 12px #fffdf7,
+      0 4px 0 #114a44,
+      0 0 0 15px #fffdf7;
+    margin-top: 4px;
   }
   .sheet:has(.setup) {
     padding-bottom: 15px;
-  }
-  .setup .hint {
-    margin-bottom: 19px;
-  }
-  .setup fieldset {
-    margin: 17px 0;
   }
   .mode button svg {
     width: 26px;
@@ -1939,14 +2164,10 @@ summary {
   .setup .example {
     padding: 3px 5px;
   }
-  .example img {
-    width: 41px;
-    height: 55px;
-  }
-  .setup .example p {
+  .setup .example > p {
     font-size: 0.8rem;
   }
-  .setup .example button {
+  .setup .example > button {
     font-size: 0.84rem;
   }
   legend {
@@ -1976,7 +2197,7 @@ summary {
     font-size: 0.87rem;
     padding-inline: 4px;
   }
-  .choices button .lucide-check {
+  .choices:not(.portraits) button .lucide-check {
     display: none;
   }
 }
@@ -2196,6 +2417,9 @@ button.gaze-btn[aria-pressed='true'] {
   color: #395956;
   line-height: 1.38;
 }
+.move-setup:not([open]) summary small {
+  display: none;
+}
 .move-setup summary svg {
   flex: none;
 }
@@ -2258,6 +2482,22 @@ button.gaze-btn[aria-pressed='true'] {
 }
 .setup:has(.move-setup[open]) .start {
   position: static;
+  box-shadow: 0 4px 0 #114a44;
+}
+@media (max-height: 680px) {
+  .setup fieldset {
+    margin-block: 9px;
+  }
+  .setup .hint {
+    margin: 8px 0;
+  }
+  .setup .example {
+    padding-block: 0;
+    min-height: 36px;
+  }
+  .setup .choices:not(.mode) button {
+    min-height: 46px;
+  }
 }
 .move-options .right-gesture img,
 .move-options .left-gesture img,

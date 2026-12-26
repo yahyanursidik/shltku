@@ -15,12 +15,13 @@ import {
   PersonStanding,
 } from 'lucide-react'
 import Pemain from './Pemain'
+import { SetupInfo } from './InfoWudhu'
 import type { Frame } from './dunia'
 import { ambience } from './audio'
 import { Air, Masjid, Buku } from './Ikon'
 import { type Mode, type Lesson, prayers, steps, type Prayer } from './materi'
-import { type Edit, type Progress, prefs, progress, save } from './state'
-import { Modal, Tools, LevelChoice } from './Komponen'
+import { type Example, type Edit, type Progress, prefs, progress, save } from './state'
+import { Modal, Tools, LevelChoice, ExampleChoice } from './Komponen'
 import Perpustakaan from './Perpustakaan'
 import Pendamping from './Pendamping'
 import PilihanGerak from './PilihanGerak'
@@ -30,13 +31,19 @@ import { asset, portable } from './aset'
 
 document.documentElement.style.setProperty('--vista', 'url("' + asset('/serambi.webp') + '")')
 
-function Mascot({ reduced }: { reduced: boolean }) {
+function Mascot({ reduced, example }: { reduced: boolean; example: Example }) {
   const frame = useRef<Frame>({ motion: 'sapa', progress: 0, time: 0 })
   return (
     <div className="anak">
       <Pemain
         frame={frame}
-        label="Anak berbaju koko kuning dan berpeci menyapa dari serambi."
+        example={example}
+        key={example}
+        label={
+          example === 'Akhwat'
+            ? 'Anak bermukena merah muda menyapa dari serambi.'
+            : 'Anak berbaju koko kuning dan berpeci menyapa dari serambi.'
+        }
         reduced={reduced}
       />
     </div>
@@ -206,7 +213,7 @@ function App() {
             </h1>
             <p>Hari ini kita mau belajar apa?</p>
           </div>
-          <Mascot reduced={settings.reduced} />
+          <Mascot reduced={settings.reduced} example={settings.example} />
           <div className="water-fx" aria-hidden="true">
             <b />
             <b />
@@ -277,15 +284,12 @@ function App() {
               ) : (
                 <div className="setup">
                   <div className="example">
-                    <img src={asset('/pose/sapa-0.webp')} alt="" width="58" height="64" />
-                    <div>
-                      <b>Contoh ikhwan</b>
-                      <p>
-                        {lesson === 'Wudhu'
-                          ? '8 langkah wudhu'
-                          : prayers[lesson] + ' rakaat · Shalat sendiri'}
-                      </p>
-                    </div>
+                    <p>
+                      {lesson === 'Wudhu'
+                        ? '8 langkah wudhu'
+                        : prayers[lesson] + ' rakaat · Shalat sendiri'}
+                    </p>
+                    {lesson === 'Wudhu' && settings.example === 'Akhwat' && <SetupInfo />}
                     {lesson !== 'Wudhu' && (
                       <button className="plain" onClick={() => choose(false)}>
                         <ArrowLeft size={18} />
@@ -293,6 +297,7 @@ function App() {
                       </button>
                     )}
                   </div>
+                  <ExampleChoice settings={settings} edit={edit} />
                   <LevelChoice level={settings.level} edit={edit} />
                   <fieldset>
                     <legend>Cara belajar</legend>

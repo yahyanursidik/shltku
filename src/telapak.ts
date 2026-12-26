@@ -263,15 +263,23 @@ export function hand(parent: T.Group, s: number) {
     fingers.forEach((fn) => fn(a))
   }
 }
-export function foot(parent: T.Group, s: number, articulated = false) {
+export function foot(
+  parent: T.Group,
+  s: number,
+  mode: 'bare' | 'rinse' | 'sock' | 'sock-detail' | 'guide' = 'bare',
+) {
+  const guide = mode === 'guide',
+    covered = mode === 'sock' || mode === 'sock-detail',
+    articulated = mode === 'rinse' || guide
   const root = new T.Group()
   parent.add(root)
-  root.name = s < 0 ? 'Kaki_kanan' : 'Kaki_kiri'
+  root.name = (guide ? 'Peraga_' : 'Kaki_') + (s < 0 ? 'kanan' : 'kiri')
   const line = (z: number, w: number, bottom: number, top: number, light = 1, x = 0): Ring =>
     row(z, w, (top - bottom) / 2, light, x * s, -(bottom + top) / 2)
   const heel = loft(
     [
-      line(-0.099, 0.005, -0.064, -0.057),
+      // The teaching model is viewed directly along the heel seam.
+      mode === 'sock-detail' ? line(-0.1, 0, -0.06, -0.06) : line(-0.099, 0.005, -0.064, -0.057),
       line(-0.092, 0.039, -0.101, -0.024),
       line(-0.072, 0.065, -0.122, 0.017),
       line(-0.049, 0.072, -0.135, 0.045),
@@ -308,20 +316,67 @@ export function foot(parent: T.Group, s: number, articulated = false) {
   const ankles = [-1, 1].map((i) =>
     oval(s * i * 0.06, -0.008 - i * 0.015, 0.001, 0.021, 0.03, 0.031, sawo),
   )
+  if (guide) {
+    // An independent classroom model in the same mint palette as the
+    // head diagram. No exposed foot, skin shading or nails on the child.
+    const top = loft(
+      [
+        [-0.031, 0.079, 0.075, tone('#58bdb5')],
+        [0.018, 0.078, 0.073, tone('#83dace')],
+        [0.052, 0.074, 0.07, tone('#7dd6c9')],
+        [0.058, 0.075, 0.071, tone('#187b78')],
+        [0.068, 0.075, 0.071, tone('#187b78')],
+        [0.069, 0.072, 0.068, tone('#a1e9dd')],
+        [0.071, 0, 0, tone('#a1e9dd')],
+      ],
+      32,
+    )
+    shape(root, 'Batas_mata_kaki', [top])
+  }
+  if (covered || guide) {
+    for (const g of [heel, ...ankles]) {
+      const ink = g.getAttribute('color')
+      for (let i = 0; i < ink.count; i++) {
+        const c = guide
+          ? tone(g === heel ? '#75d7ca' : '#ffbd51')
+          : tone('#f7deef', 0.87 + 0.11 * ink.getX(i))
+        ink.setXYZ(i, c.r, c.g, c.b)
+      }
+    }
+  }
   // Bend a continuous forefoot around the ball. Intermediate rings distribute
   // the rotation from the metatarsals to the toes and keep the pad rounded.
   const pad = bind(
     root,
     'Tumit_dan_mata_kaki',
     mergeGeometries([heel, ...ankles]),
-    cloth('Telapak_kaki', 0.665),
+    cloth(guide ? (s < 0 ? 'Peraga_kanan' : 'Peraga_kiri') : 'Telapak_kaki', 0.665),
     [0, 0, 0, 0, 0],
     (_, z) => 4 * clamp((z - 0.194) / 0.078),
   )
   const toes: T.BufferGeometry[] = []
   const centers: number[] = []
   let offset = -0.115
-  for (let i = 0; i < 5; i++) {
+  if (covered) {
+    const knit = loft(
+      [
+        [-0.039, 0.105, 0.042, tone('#f7deef')],
+        [-0.007, 0.117, 0.044, tone('#f7deef')],
+        [0.022, 0.118, 0.044, tone('#f7deef')],
+        [0.058, 0.113, 0.042, tone('#f7deef'), -0.008 * s],
+        [0.076, 0.103, 0.041, tone('#dfb5d2'), -0.016 * s],
+        [0.082, 0.097, 0.04, tone('#edcee1'), -0.021 * s],
+        [0.101, 0.076, 0.037, tone('#f7deef'), -0.037 * s],
+        [0.113, 0.047, 0.024, tone('#f7deef'), -0.06 * s],
+        [0.118, 0.001, 0.001, tone('#f7deef'), -0.067 * s],
+      ],
+      32,
+    )
+      .rotateX(PI / 2)
+      .translate(0, -0.008, 0)
+    toes.push(knit)
+  }
+  for (let i = 0; i < (covered ? 0 : 5); i++) {
     const r = [0.032, 0.024, 0.021, 0.019, 0.016][i],
       len = [0.114, 0.105, 0.092, 0.074, 0.058][i]
     const x = (offset + r) * s
@@ -345,7 +400,12 @@ export function foot(parent: T.Group, s: number, articulated = false) {
     )
       .rotateX(PI / 2)
       .translate(x, y, 0)
-    toes.push(g, oval(x, y + r * 0.95, len * 0.732, r * 0.619, 0.004, r * 0.672, nail))
+    if (guide) {
+      const ink = g.getAttribute('color')
+      const c = tone(i % 2 === 0 ? '#51bdb7' : '#89ded0')
+      for (let j = 0; j < ink.count; j++) ink.setXYZ(j, c.r, c.g, c.b)
+      toes.push(g)
+    } else toes.push(g, oval(x, y + r * 0.95, len * 0.732, r * 0.619, 0.004, r * 0.672, nail))
     offset += 2 * r - 0.001
   }
   // Each toe pivots at its base during wudhu. The stationary prayer
@@ -358,14 +418,16 @@ export function foot(parent: T.Group, s: number, articulated = false) {
     for (const [i, x] of centers.entries()) {
       const digit = shape(
         front as T.Group,
-        'Jari_kaki_' + (i + 1),
-        toes.slice(2 * i, 2 * i + 2).map((g) => g.translate(-x, 0, 0)),
+        (guide ? 'Peraga_jari_' : 'Jari_kaki_') + (i + 1),
+        (guide ? [toes[i]] : toes.slice(2 * i, 2 * i + 2)).map((g) => g.translate(-x, 0, 0)),
       )
       digit.position.x = x
       digits.push(digit)
     }
   }
-  front.position.set(0, -0.083, ukuran.telapak)
+  const base = v(0, -0.083, ukuran.telapak)
+  const toeSurface = covered ? (front as T.Mesh).geometry.attributes.position : null
+  front.position.copy(base)
   return (a: Pose['leg'][number]) => {
     root.position.copy(a.ankle)
     root.rotation.set(a.pitch, a.yaw, a.roll ?? 0, 'YXZ')
@@ -374,7 +436,20 @@ export function foot(parent: T.Group, s: number, articulated = false) {
     for (let i = 1; i < pad.length; i++) {
       const bone = pad[i]
       bone.rotation.x = (a.toes * i) / (pad.length - 1)
-      bone.position.copy(front.position).negate().applyQuaternion(bone.quaternion).add(front.position)
+      bone.position.copy(base).negate().applyQuaternion(bone.quaternion).add(base)
+    }
+    if (toeSurface) {
+      // The extra knit over the little toe flattens against the mat when
+      // the foot rolls under the hip. Leave the metatarsal pivot in place.
+      const up = v(0, 1, 0).applyQuaternion(root.quaternion.clone().invert())
+      const normal = up.clone().applyQuaternion(front.quaternion.clone().invert())
+      const p = v(),
+        height = root.position.y + base.dot(up)
+      let low = 0
+      for (let i = 0; i < toeSurface.count; i++) {
+        low = Math.min(low, height + p.fromBufferAttribute(toeSurface, i).dot(normal))
+      }
+      front.position.copy(base).addScaledVector(up, -low)
     }
   }
 }

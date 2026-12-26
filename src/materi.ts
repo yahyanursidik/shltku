@@ -474,6 +474,10 @@ export const dhikr = {
   ],
 } as const
 export function sourceUrl(ref: string) {
+  if (ref === 'Wudhu perempuan')
+    return 'https://binbaz.org.sa/fatwas/21176/ما-كيفية-مسح-المراة-راسها-في-الوضوء'
+  if (ref === 'Gerakan shalat perempuan')
+    return 'https://binbaz.org.sa/fatwas/17736/هل-صلاة-المراة-تختلف-عن-صلاة-الرجل'
   if (ref === 'Letak kedua tangan di antara dua sujud')
     return 'https://qurangallery.com/maktabah/book/21816'
   if (ref === 'Bentuk tangan di antara dua sujud')
@@ -510,6 +514,7 @@ export function sourceUrl(ref: string) {
   const chapters: Record<string, string> = {
     'Al-Baqarah': '2',
     'Al-Ma’idah': '5',
+    'An-Nur': '24',
     'An-Nahl': '16',
     'Al-Fatihah': '1',
     'Al-Ikhlas': '112',

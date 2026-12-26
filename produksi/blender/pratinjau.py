@@ -5,6 +5,8 @@ import sys
 from mathutils import Vector
 from pathlib import Path
 folder=Path(__file__).resolve().parent
+akhwat='--akhwat' in sys.argv
+prefix='Akhwat-' if akhwat else ''
 b.ops.wm.read_factory_settings(use_empty=True)
 b.context.preferences.filepaths.save_version=0
 
@@ -89,7 +91,7 @@ def create(title,clips,first=False):
     scene.name=title
     b.context.window.scene=scene
     scene.render.fps=24
-    b.ops.import_scene.gltf(filepath=str(folder/(title+'.glb')))
+    b.ops.import_scene.gltf(filepath=str(folder/(prefix+title+'.glb')))
     start=1
     names=[title+'_'+item for item in clips.split()]
     for name in names:
@@ -241,6 +243,9 @@ for clip,label,offset in [
 ]:
     s.timeline_markers.new(label,frame=s.timeline_markers['Shalat_'+clip].frame+offset)
 def continuous_review(source,name,knees=False,direct=False,ears=False,fold=False,index='',after=False,clench=False,left_knee=False,right_knee=False,between=False,dua=False,move_dua=False,ring_dua=False,between_left=''):
+    if akhwat and name!='Latihan-Isya':
+        # Individual variants are all selectable in the main Shalat scene.
+        return
     # Reuse the imported action slots. Only the new scene has a continuous
     # NLA track, so individual clips and markers stay available in Shalat.
     b.context.window.scene=source
@@ -349,6 +354,62 @@ for side,offset in [('kanan',0),('kiri',324)]:
 start=wet.timeline_markers['Wudhu_usap'].frame
 for name,offset in [('Dahi',60),('Belakang kepala',119),('Kembali ke depan',173),('Daun telinga',238)]:
     wet.timeline_markers.new(name,frame=start+offset)
+if akhwat:
+    # Skin and nail details never appear on the feet of the dressed child.
+    # While teaching, switch cameras to the two independent, mint models.
+    feet=wet.timeline_markers['Wudhu_kaki'].frame
+    finish=wet.timeline_markers['Wudhu_tutup'].frame
+    left=feet+(finish-feet)//2
+    main_camera=wet.camera
+    def guide_camera(label,point,target,size):
+        cam=main_camera.copy()
+        cam.data=main_camera.data.copy()
+        wet.collection.objects.link(cam)
+        cam.name=label
+        cam.location=point
+        cam.data.ortho_scale=size
+        face(cam,target)
+        return cam
+    wet.timeline_markers['Wudhu_siap'].camera=main_camera
+    wet.timeline_markers['Wudhu_usap'].camera=guide_camera('Kamera usapan',(-4,-2.4,4.6),(0,-.53,2.04),2.44)
+    wet.timeline_markers['Wudhu_kaki'].camera=guide_camera('Kamera alat peraga kaki',(2.3,-4,2.84),(0,-1,.59),1.56)
+    wet.timeline_markers['Wudhu_tutup'].camera=main_camera
+    layers=[(1,'anak'),(start,'kepala'),(feet,'kanan'),(left,'kiri'),(finish,'anak')]
+    layers_by_object={}
+    for ob in list(wet.objects):
+        if ob.type!='MESH': continue
+        node=ob
+        ancestors=[]
+        while node:
+            ancestors.append(node.name)
+            node=node.parent
+        if any(x.startswith(('Wudhu_Telapak_kiri_', 'Wudhu_Telapak_kanan_')) for x in ancestors):
+            continue
+        # The shader outline is specific to WebGL.
+        if any(x.startswith('Wudhu_Garis_skema_') for x in ancestors):
+            ob.hide_viewport=ob.hide_render=True
+            continue
+        layer='kepala' if any(x.startswith('Wudhu_Skema_usap_') for x in ancestors) else 'anak'
+        for side in ('kanan','kiri'):
+            # Blender can move a skinned mesh out of its original parent.
+            key='Peraga_'+side
+            if any(key in x for x in ancestors) or key in getattr(ob.active_material,'name',''):
+                layer=side
+        layers_by_object[ob.name]=layer
+        for frame,show in layers:
+            ob.hide_viewport=ob.hide_render=show!=layer
+            ob.keyframe_insert(data_path='hide_viewport',frame=frame)
+            ob.keyframe_insert(data_path='hide_render',frame=frame)
+    for frame,expected in layers+[(1,'anak')]:
+        wet.frame_set(frame)
+        visible=[ob.name for ob in wet.objects if ob.type=='MESH' and not ob.hide_render]
+        shown=[name for name in visible if name in layers_by_object]
+        assert {layers_by_object[name] for name in shown}=={expected},shown
+        assert any('Kerudung' in name for name in visible)==(expected=='anak')
+        assert any('Skema_kepala' in name for name in visible)==(expected=='kepala')
+        if expected in ('kanan','kiri'):
+            assert len(shown)==7,shown
+        print('Peragaan',frame,expected,len(visible),'meshes',flush=True)
 create('Salam-serambi','sapa')
 b.context.window.scene=s
 for screen in b.data.screens:
@@ -360,7 +421,11 @@ for screen in b.data.screens:
             space.shading.color_type='VERTEX'
             space.shading.light='STUDIO'
 s.frame_set(s.timeline_markers['Tangan kiri memegang lutut'].frame)
-b.ops.wm.save_as_mainfile(filepath=str(folder/'Langkah Ibadahku.blend'),compress=True)
+output_file='Akhwat.blend' if akhwat else 'Langkah Ibadahku.blend'
+b.ops.wm.save_as_mainfile(filepath=str(folder/output_file),compress=True)
+if akhwat:
+    # Do not overwrite any of the existing Ikhwan renders.
+    sys.exit(0)
 for scene,key,offset,target in [
     (s,'Shalat_takbir_telinga',51,'takbir-telinga'),
     (s,'Shalat_itidal_sedekap',115,'itidal-sedekap'),

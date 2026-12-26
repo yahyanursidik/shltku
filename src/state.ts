@@ -1,6 +1,8 @@
 import { type Level, type Mode, type Lesson, type Surah, prayers } from './materi.ts'
 import type { MovementPreferences } from './variasi'
+export type Example = 'Ikhwan' | 'Akhwat'
 export interface Settings extends MovementPreferences {
+  example: Example
   level: Level
   mode: Mode
   sound: boolean
@@ -13,6 +15,7 @@ export interface Settings extends MovementPreferences {
   variations: boolean
 }
 export const defaults: Settings = {
+  example: 'Ikhwan',
   level: 'PAUD',
   mode: 'Ikuti',
   sound: true,

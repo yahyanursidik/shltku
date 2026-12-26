@@ -12,8 +12,10 @@ import { wipe } from './usap.ts'
 import { finger, bodyProgress } from './telunjuk.ts'
 import * as T from 'three'
 import { v, pose, cycle, between, type Motion, type Variant, wudu, ukuran } from './gerak'
+import type { Example } from './state'
 import { character } from './karakter'
 import { contact, room } from './panggung'
+import { prayerSocks } from './mukena'
 
 export interface Frame {
   motion: Motion
@@ -28,7 +30,12 @@ export interface Frame {
   gaze?: boolean
   angle?: boolean
 }
-export async function mount(canvas: HTMLCanvasElement, first: Motion, prayer: string) {
+export async function mount(
+  canvas: HTMLCanvasElement,
+  first: Motion,
+  prayer: string,
+  example: Example = 'Ikhwan',
+) {
   const home = first === 'sapa',
     wet = wudu.includes(first)
   const context = canvas.getContext('webgl2', {
@@ -63,7 +70,7 @@ export async function mount(canvas: HTMLCanvasElement, first: Motion, prayer: st
   rim.position.set(3, 3, -3)
   const fill = new T.HemisphereLight('#fffaff', '#ffddc5', home ? 1.54 : 1.61)
   scene.add(fill, main, rim)
-  const stream = home ? undefined : room(scene, wet, prayer)
+  const stream = home ? undefined : room(scene, wet, prayer, example === 'Akhwat')
   const greens = scene.children.filter((item) => item.name === 'Tanaman')
   const soft = contact(scene, home ? 2.21 : 1.85, 1.18, 0.37)
   const feet = [contact(scene, 0.558, 0.854, 0.62), contact(scene, 0.558, 0.854, 0.62)]
@@ -74,8 +81,15 @@ export async function mount(canvas: HTMLCanvasElement, first: Motion, prayer: st
     contact(scene, 0.4, 0.68, 0.55),
   ])
   const brow = contact(scene, 0.876, 0.8, 0.51)
-  const model = await character(scene, wet, home)
+  const washRoom = wet && example === 'Akhwat' ? new T.Group() : null
+  const backdrop = new T.Color('#e1f6ee')
+  if (washRoom) {
+    washRoom.add(...scene.children.filter((o) => !(o instanceof T.Light)))
+    scene.add(washRoom)
+  }
+  const model = await character(scene, wet, home, undefined, example)
   const head = scene.getObjectByName('Kepala')!
+  const socks = !wet && !home && example === 'Akhwat' ? prayerSocks(scene) : null
   let width = 0,
     height = 0
   function render({
@@ -99,11 +113,21 @@ export async function mount(canvas: HTMLCanvasElement, first: Motion, prayer: st
     }
     const aspect = width / height
     // The lifted sleeve casts a shadow at the front of the right kneecap.
-    fill.intensity = home ? 1.54 : rightHand && m === 'duduk' ? 2.18 : 1.61
+    fill.intensity = home
+      ? 1.54
+      : rightHand && m === 'duduk'
+        ? 2.18
+        : socks && close && m === 'ruku'
+          ? 2.53
+          : 1.61
     const p = bodyProgress(m, progress, variant)
     const c = cycle(m, progress)
     const b = pose(m, progress, previous, time, variant)
     const joints = model(b, m, c.side, c.t)
+    const study = !!(socks && footView)
+    socks?.(b, study)
+    soft.visible = !study
+    if (seatedHip) seatedHip.visible = !study
     feet.forEach((f, i) => {
       const l = b.leg[i],
         a = b.arm[i],
@@ -124,10 +148,10 @@ export async function mount(canvas: HTMLCanvasElement, first: Motion, prayer: st
         f.material.opacity = 0.62 - 0.49 * between(heel.y, 0.134, 0.334)
       }
       const [knee, palm] = contacts[i]
-      knee.visible = l.knee.y < 0.47
+      knee.visible = !study && l.knee.y < 0.47
       knee.position.set(l.knee.x, 0.006, l.knee.z)
       knee.material.opacity = 0.55 * Math.min(1, (0.47 - l.knee.y) * 3.1)
-      palm.visible = a.wrist.y < 0.315
+      palm.visible = !study && a.wrist.y < 0.315
       palm.position.set(a.wrist.x, 0.007, a.wrist.z + 0.128)
       palm.material.opacity = 0.64 * Math.min(1, (0.315 - a.wrist.y) * 4)
     })
@@ -135,7 +159,7 @@ export async function mount(canvas: HTMLCanvasElement, first: Motion, prayer: st
       seatedHip.position.set(b.hip.x + 0.104, 0.002, b.hip.z)
       seatedHip.material.opacity = 0.73 * (1 - between(b.hip.y, 0.302, 0.548))
     }
-    brow.visible = b.bend > 1.66
+    brow.visible = !study && b.bend > 1.66
     brow.position.set(0, 0.006, b.hip.z + 1.51)
     brow.material.opacity = 0.51 * Math.min(1, (b.bend - 1.66) * 3.2)
     soft.position.set(0.048, 0.004, wet ? 0.43 : b.hip.z + 0.086)
@@ -150,7 +174,7 @@ export async function mount(canvas: HTMLCanvasElement, first: Motion, prayer: st
       span = 2.53
     } else if (wet) {
       center = v(0, 1.437, 0.649)
-      eye = v(-1, 0.241, 0.282)
+      eye = washRoom ? v(-1, 0.263, 0.097) : v(-1, 0.241, 0.282)
       size = 3.639
       span = 3.31
       if (m === 'kaki') {
@@ -325,7 +349,9 @@ export async function mount(canvas: HTMLCanvasElement, first: Motion, prayer: st
       const bow = between(p, 0.294, 0.828)
       center = v(0, raised ? 2.663 : 2.418, 0.312).lerp(v(0, 0.878, 0.159), bow)
       center.z += 0.412 * Math.sin(Math.PI * bow)
+      if (socks) center.y -= 0.06 * bow
       eye = angle ? v(-1, 0.0856, 0.54) : v(-0.136, 0.11, 1)
+      if (socks) eye.lerp(angle ? v(-1, 0.042, 0.77) : v(-0.095, 0.049, 1), bow)
       size = 1.996 - 1.017 * bow + 0.541 * Math.sin(Math.PI * bow)
       span = 1.921 - 0.77 * bow
     }
@@ -418,6 +444,14 @@ export async function mount(canvas: HTMLCanvasElement, first: Motion, prayer: st
       center = v(0.013, 0.278 + 0.045 * folded, 0.135 + 0.267 * floor + 0.091 * folded)
       size = 0.81 + 0.182 * folded + 0.169 * (1 - floor)
       span = 1.21 + 0.261 * folded
+      if (study) {
+        center = b.leg[0].ankle.clone().lerp(b.leg[1].ankle, 0.5)
+        center.y = 0.215
+        center.z += 0.094
+        size = 0.83
+        span = 1.19
+        eye = behind ? v(-0.18, 0.514, -1) : v(-1, 0.658, 0.576)
+      }
     }
     if (m === 'usap') {
       const focus = between(p, 0.038, wipe.front) - between(p, wipe.release, 1)
@@ -426,6 +460,11 @@ export async function mount(canvas: HTMLCanvasElement, first: Motion, prayer: st
       size = 2.147 - 0.26 * ear
       span = 2.176 - 0.14 * ear
       eye = angle ? v(0.795, 0.7, -0.667) : v(-1, 0.424, 0.427).lerp(v(-0.73, 1.38, 0.17), ear)
+      if (washRoom) {
+        center.lerp(v(0, 2.294, 0.41), focus)
+        size -= 0.545 * focus
+        span -= 0.382 * focus
+      }
       if (close) {
         const side = angle ? 1 : -1
         center = v(0, 1.861, 0.617)
@@ -434,8 +473,20 @@ export async function mount(canvas: HTMLCanvasElement, first: Motion, prayer: st
         size = 1.553 - 0.314 * focus - 0.686 * ear
         span = 1.723 - 0.194 * focus - 0.898 * ear
         eye = angle ? v(0.82, 0.863, -0.817) : v(-1, 0.729, 0.462)
+        if (washRoom) {
+          size += 0.098 * ear
+          span += 0.088 * ear
+        }
         eye.lerp(angle ? v(0.742, 1.716, 0.266) : v(-0.733, 1.067, -0.84), ear)
       }
+    }
+    if (washRoom && m === 'kaki') {
+      const ankle = b.leg[c.side < 0 ? 0 : 1].ankle
+      const raised = between(ankle.y, 0.14, 0.58)
+      center = ankle.clone().add(v(0, 0.455 - 0.424 * raised, 0.166))
+      size = (close ? 1.33 : 1.58) - raised * (close ? 0.69 : 0.65)
+      span = (close ? 1.42 : 1.65) - raised * (close ? 0.59 : 0.51)
+      eye = angle ? v(c.side, 0.56, 0.62) : v(-c.side, 0.55, 0.955)
     }
     if (wet && (m === 'tangan' || m === 'kaki')) {
       const foot = m === 'kaki'
@@ -518,7 +569,9 @@ export async function mount(canvas: HTMLCanvasElement, first: Motion, prayer: st
         span = 0.965 - 0.3 * settling
       } else {
         eye = angle
-          ? v(-0.52, 1, -0.48)
+          ? socks
+            ? v(-0.218, 1, 0.69)
+            : v(-0.52, 1, -0.48)
           : forwardLeft && !tawarruk
             ? v(-1, 0.95, 0.08)
             : v(-1, 0.596, 0.27)
@@ -554,6 +607,10 @@ export async function mount(canvas: HTMLCanvasElement, first: Motion, prayer: st
       }
     for (const plant of greens) plant.visible = plant.position.clone().sub(center).dot(eye) < 1.3
     stream?.(b, time, camera, m, (m === 'tangan' || m === 'kaki') && (close || eye.z > 0.31))
+    if (washRoom) {
+      washRoom.visible = m !== 'usap' && m !== 'kaki'
+      scene.background = washRoom.visible ? null : backdrop
+    }
     renderer.render(scene, camera)
   }
   return {

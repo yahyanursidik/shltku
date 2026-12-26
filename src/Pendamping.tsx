@@ -12,12 +12,14 @@ import {
 } from 'lucide-react'
 import type { Settings, Edit, Note } from './state'
 import { notes, save } from './state'
-import { Head, Modal, LevelChoice } from './Komponen'
+import { Head, Modal, LevelChoice, ExampleChoice } from './Komponen'
 import { chapters, steps, titleSurah, sourceUrl, type Surah } from './materi'
 import { readings } from './bacaan'
-import { asset, portable } from './aset'
+import { poseImage } from './contoh'
+import { portable } from './aset'
 import { stillFile } from './Pemain'
 import PilihanGerak from './PilihanGerak'
+import { WashExplanation, washReferences } from './InfoWudhu'
 import { withGrip } from './variasi'
 
 const ratings = ['Belum diamati', 'Dengan contoh', 'Dengan pengingat', 'Mandiri']
@@ -167,7 +169,8 @@ export default function Pendamping({
             Pengaturan belajar
           </h2>
           <LevelChoice edit={edit} level={settings.level} />
-          <p>Contoh ikhwan tersedia sekarang. Pilihan akhwat menyusul.</p>
+          <ExampleChoice settings={settings} edit={edit} />
+          <p>Karakter yang dipilih akan menemani latihan wudhu dan shalat di perangkat ini.</p>
           {choices.map(([id, label]) => (
             <button
               key={id}
@@ -215,22 +218,21 @@ export default function Pendamping({
                 >
                   <img
                     alt=""
-                    src={asset(
-                      '/pose/' +
-                        stillFile({
-                          motion: seat === 'Iftirasy' ? 'tasyahud' : 'akhir',
-                          previous: 'sujud',
-                          variant: withGrip(
-                            settings.clenchHand,
-                            undefined,
-                            settings.leftKnee,
-                            settings.rightKnee,
-                          ),
-                          progress: 1,
-                          time: 7,
-                          feet: true,
-                        }) +
-                        '.webp',
+                    src={poseImage(
+                      settings.example,
+                      stillFile({
+                        motion: seat === 'Iftirasy' ? 'tasyahud' : 'akhir',
+                        previous: 'sujud',
+                        variant: withGrip(
+                          settings.clenchHand,
+                          undefined,
+                          settings.leftKnee,
+                          settings.rightKnee,
+                        ),
+                        progress: 1,
+                        time: 7,
+                        feet: true,
+                      }),
                     )}
                   />
                   <span>
@@ -340,9 +342,42 @@ export default function Pendamping({
           </p>
           <p>
             Peragakan dahulu tanpa air. Sebelum praktik, simpan perangkat di tempat kering. Pastikan
-            badan, pakaian, dan tempat shalat bersih. Sajadah dan peci hanya perlengkapan contoh. Suasana
-            cahaya tidak menunjukkan waktu atau arah kiblat setempat.
+            badan, pakaian, dan tempat shalat bersih. Sajadah, peci, dan model mukena di sini hanya
+            contoh. Suasana cahaya tidak menunjukkan waktu atau arah kiblat setempat.
           </p>
+          <details>
+            <summary>
+              Wudhu dan shalat akhwat <ChevronDown />
+            </summary>
+            <WashExplanation />
+            <p>
+              Jilbab akhwat menjulur menutupi dada sebagaimana disebutkan dalam Surah An-Nur ayat 31.
+              Tombol <b>Info simulasi</b> dapat dibuka sebelum dan selama latihan wudhu.
+            </p>
+            <p>
+              Mukena shalat menjuntai lebar melewati lutut dan tetap menutup pinggul saat rukuk dan
+              sujud. Ketuk <b>Lihat kaki</b> untuk mempelajari tumpuan dengan peraga kaus kaki. Ketuk{' '}
+              <b>Lihat utuh</b> untuk kembali ke contoh lengkap.
+            </p>
+            <p>
+              Hadis Abu Dawud 641 membahas penutup kepala bagi perempuan yang sudah balig. Anak memakai
+              mukena untuk berlatih. Model dan panjang kain di sini adalah contoh pakaian.
+            </p>
+            <p>
+              Kedua karakter memperagakan gerakan dasar yang sama, mengikuti penjelasan Syekh Ibnu Baz
+              tentang hadis Al-Bukhari 631. Ulama berbeda pendapat mengenai sebagian rincian postur.
+              Pilih contoh bersama guru dan biarkan anak bergerak sesuai kemampuannya.
+            </p>
+            <div className="references">
+              {[...washReferences, 'Al-Bukhari 631', 'Abu Dawud 641', 'Gerakan shalat perempuan'].map(
+                (s) => (
+                  <a key={s} href={sourceUrl(s)} target="_blank" rel="noreferrer">
+                    {s}
+                  </a>
+                ),
+              )}
+            </div>
+          </details>
           <details>
             <summary>
               Takbir dan tangan saat i’tidal <ChevronDown />

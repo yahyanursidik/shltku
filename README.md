@@ -1,6 +1,6 @@
 # Langkah Ibadahku
 
-Aplikasi latihan wudhu dan shalat sendiri untuk PAUD dan SD. Versi uji ini memakai contoh ikhwan. Model akhwat dan rekaman bacaan guru belum tersedia.
+Aplikasi latihan wudhu dan shalat sendiri untuk PAUD dan SD. Pilih **Ikhwan** atau **Akhwat** untuk melihat peragaan tanpa mata. Petunjuk dan bacaan ditampilkan sebagai teks.
 
 Jika mengunduh kode dari GitHub, ikuti [petunjuk menjalankan proyek](#proyek-pengembang). Model siap pakai dan gambar latihan sudah tersedia di folder `public`. Bandingkan [bentuk tangan kanan](tes/hasil/Bentuk-Tangan-Antara-Dua-Sujud.png) dan [gerak telunjuk](tes/hasil/Gerak-Telunjuk-Antara-Dua-Sujud.png) atau unduh [video latihan 26 detik](tes/hasil/Gerak-Telunjuk-Antara-Dua-Sujud.mp4).
 
@@ -16,6 +16,7 @@ Beri kesempatan anak memperhatikan satu gerakan. Bacakan petunjuk yang tertera. 
 | --- | --- |
 | Belajar Wudhu | Ketuk keran atau tombol biru. Pilih jenjang dan cara belajar. |
 | Belajar Shalat | Ketuk sajadah atau tombol hijau. Pilih salah satu dari lima shalat fardhu. |
+| Pilih karakter | Pilih Ikhwan atau Akhwat sebelum mulai latihan. Pilihan yang sama berlaku untuk kedua latihan dan tersimpan di perangkat. |
 | Ikuti | Contoh berhenti setelah satu gerakan. Tekan Ulangi atau Lanjut setelah anak siap. |
 | Lihat | Gerakan berpindah otomatis. Gunakan jeda jika perlu. |
 | Coba sendiri | Ajak anak memperagakan langkah berikutnya. Ketuk Lihat petunjuk jika perlu bantuan. |
@@ -23,6 +24,18 @@ Beri kesempatan anak memperhatikan satu gerakan. Bacakan petunjuk yang tertera. 
 | Pendamping | Ganti jenjang, pilih surah, kurangi gerakan, atur suara, buka rujukan atau catat perkembangan. |
 
 PAUD mendapat kalimat pendek dan kontrol sederhana. SD kelas 1–3 mendapat pengingat untuk meniru setelah demonstrasi. SD kelas 4–6 juga dapat melihat rujukan di panel gerakan. Tahapan ibadah tetap sama. Tombol daftar di bagian atas dapat langsung membuka langkah tertentu. Misalnya, pilih langkah kelima wudhu dan tekan **Lihat dekat** untuk mengamati siku kanan lalu kiri. Penanda kanan dan kiri selalu mengikuti tubuh anak.
+
+### Contoh akhwat
+
+Pilih **Belajar Wudhu** atau buka **Belajar Shalat** dan pilih salah satu shalat. Ketuk gambar **Akhwat** lalu **Mulai latihan**. Untuk mengganti contoh, buka lagi pengaturan sebelum latihan atau pilih **Pendamping → Pengaturan belajar**. Jenjang, bacaan, dan pilihan gerakan tetap tersimpan.
+
+- **Pakaian.** Sejak beranda, akhwat memakai jilbab lebar yang menjulur menutupi dada hingga melewati pinggang. Bahu, lengan sampai pergelangan, dan kaki tetap tertutup selama simulasi. [An-Nur 31](https://quran.com/24/31) menyebutkan menutup dada dengan kerudung. Panjang, warna, dan potongan kain yang ditampilkan merupakan pilihan ilustrasi.
+- **Info simulasi.** Buka sebelum mulai atau selama wudhu. Animasi berhenti saat Info terbuka. Pada langkah siku, kepala dan telinga, atau kaki, petunjuk langsung menampilkan bagian yang dipelajari. Semua penjelasan juga tersedia di **Pendamping → Wudhu dan shalat akhwat**. Saat praktik, pilih tempat tertutup. Pada contoh basuhan biasa ini, air harus mengenai kulit hingga siku dan mata kaki sesuai [Al-Ma’idah 6](https://quran.com/5/6). Membasahi lengan baju saja tidak cukup.
+- **Wudhu.** Lingkaran kuning mengikuti basuhan dari tangan hingga siku. Pada langkah keenam, garis titik di alat peraga hijau menunjukkan gerakan tangan dari depan kepala ke belakang lalu kembali, mengikuti [Al-Bukhari 185](https://sunnah.com/bukhari:185) dan [penjelasan tentang wudhu perempuan](https://binbaz.org.sa/fatwas/21176/ما-كيفية-مسح-المراة-راسها-في-الوضوء). Ketuk **Lihat telinga** untuk melihat posisi telunjuk dan ibu jari menurut [Ibnu Majah 439](https://sunnah.com/ibnmajah:439). Pada langkah ketujuh, pilih **Lihat sela jari** untuk memeriksa gerak kelingking pada alat peraga kaki sesuai [Abu Dawud 148](https://sunnah.com/abudawud:148).
+- **Mukena shalat.** Saat berdiri, tepi mukena menjulur hingga di bawah lutut. Saat rukuk dan sujud, kain jatuh menutupi sisi dan belakang pinggul. Saat duduk, bagian depan terlipat di pangkuan agar tangan dan telunjuk terlihat. Ketuk **Lihat kaki** untuk mengamati tumpuan pada peraga kaus kaki di sajadah, lalu **Lihat utuh** untuk kembali ke karakter. [Lihat delapan posisi mukena](tes/hasil/Mukena-Shalat.png).
+- **Gerakan shalat.** Gerakan dasar kedua karakter mengikuti [Al-Bukhari 631](https://sunnah.com/bukhari:631) menurut [penjelasan Ibnu Baz](https://binbaz.org.sa/fatwas/17736/هل-صلاة-المراة-تختلف-عن-صلاة-الرجل). Ada perbedaan pendapat mengenai rincian postur. [Abu Dawud 641](https://sunnah.com/abudawud:641) membahas penutup kepala bagi perempuan yang sudah balig. Pakaian anak di sini merupakan contoh untuk berlatih.
+
+[Lihat delapan pose akhwat](tes/hasil/Akhwat-Wudhu-Shalat.png) atau [putar cuplikan gerak](tes/hasil/Akhwat-Wudhu-Shalat.mp4). Cuplikan memperlihatkan sebagian langkah dengan waktu dipersingkat. Gunakan aplikasi untuk latihan lengkap.
 
 ### Membersihkan sela jari saat wudhu
 
@@ -230,6 +243,7 @@ Rujukan kerja tersedia di bagian Pendamping dan di tiap kartu. Kartu takbir meru
 - [Video tangan kiri](tes/hasil/Tangan-Kiri-Tasyahud.mp4) dan [lembar pembanding](tes/hasil/Tangan-Kiri-Tasyahud.png) menampilkan kedua posisi saat duduk iftirasy dan tawarruk.
 - [Video dua bentuk tangan kanan](tes/hasil/Tangan-Tasyahud.mp4) dan [lembar pembanding](tes/hasil/Tangan-Tasyahud.png) menampilkan lingkaran serta genggaman pada tasyahud awal dan akhir.
 - [Video telunjuk](tes/hasil/Telunjuk-Tasyahud.mp4) dan [lembar pembanding](tes/hasil/Telunjuk-Tasyahud.png) menunjukkan tiga pilihan dan waktu menurunkan telunjuk saat menuju rakaat ketiga.
+- **produksi/blender/Akhwat.blend** berisi adegan Shalat, Latihan-Isya, Wudhu, dan Salam-serambi. Penanda Wudhu_usap dan Wudhu_kaki mengalihkan kamera ke alat peraga kepala dan kaki. Anak terlihat kembali pada Wudhu_tutup.
 - **produksi/blender/Ikhwan.blend** menyimpan salinan kerja model sumber dan bagian tubuh untuk dipakai aplikasi. File bapakanak.blend asli tidak diubah.
 - **produksi/blender/*.glb** menyimpan versi animasi yang sudah disampel. Berkas web yang lebih kecil di public/model memakai perhitungan posisi sendi saat berjalan. Lingkungan, sudut kamera, tanda basuhan dan partikel air dibuat oleh aplikasi.
 - [Video gerak ikhwan](tes/hasil/Gerak-Ikhwan.mp4) memperlihatkan cuplikan shalat dan wudhu selama 23 detik. Video tanpa suara ini dipercepat untuk pemeriksaan visual. Gunakan aplikasi untuk urutan, durasi dan pengulangan latihan.
@@ -265,7 +279,7 @@ npm run preview -- --port 4184
 
 Ketika server pratinjau aktif, jalankan skrip Playwright di folder tes. Skrip pose memerlukan server pengembangan pada port 5184. Skrip lain yang menguji PWA memakai pratinjau di port 4184. File portabel bisa dites tanpa server.
 
-Data setiap langkah dan pembentuk urutan ada di src/materi.ts. Teks kartu tersimpan di src/bacaan.ts. Pisahkan materi dan aset ketika menambah contoh akhwat. Siapkan pakaian dan ruang privat sesuai kebutuhan, uji seluruh sudut pandang, lalu tambahkan pemilih contoh ketika aset siap.
+Data setiap langkah dan pembentuk urutan ada di src/materi.ts. Teks kartu tersimpan di src/bacaan.ts. Kedua karakter menggunakan data dan lintasan sendi yang sama. `src/mukena.ts` mengatur jatuhnya mukena shalat dan menampilkan peraga kaus kaki sesuai posisi pergelangan dan jari kaki pada setiap langkah. `src/akhwat.ts` membentuk kerudung mengikuti kontur pipi, mengatur jilbab beranda dan wudhu, serta menggerakkan rok dengan 56 tulang yang mengikuti panggul, lutut, dan pergelangan kaki. `src/contoh.ts` memilih gambar sesuai karakter untuk perangkat tanpa WebGL dan tombol pilihan gerakan.
 
 ### Gerak dan bentuk tubuh
 
@@ -292,6 +306,15 @@ Dengan Blender 5.3 terpasang, gunakan perintah ini dari folder proyek. Perintah 
 node produksi/blender/klip.mjs
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python produksi/blender/pratinjau.py
 node tes/pose.mjs
+```
+
+Untuk membangun ulang karakter akhwat, gunakan model dasar yang sama dan daftar gambar ikhwan di `public/pose`. Dua perintah terakhir memerlukan server pengembangan di port 5184.
+
+```sh
+node produksi/blender/klip.mjs --akhwat
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python produksi/blender/pratinjau.py -- --akhwat
+node tes/akhwat-pose.mjs
+node tes/akhwat-video.mjs
 ```
 
 Setelah mengubah aset, jalankan kembali perintah pengemasan. Ekspor setiap GLB dan file pemeriksaan akan menimpa hasil produksi sebelumnya di folder proyek.

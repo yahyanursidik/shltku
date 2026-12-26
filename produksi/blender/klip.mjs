@@ -1,6 +1,6 @@
 // Sample the same IK and poses as the interactive player for Blender review.
 import { readFile, writeFile } from 'node:fs/promises'
-import { Scene, AnimationClip, VectorKeyframeTrack, QuaternionKeyframeTrack } from 'three'
+import { Scene, AnimationClip, VectorKeyframeTrack, QuaternionKeyframeTrack, Quaternion } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { character } from '../../src/karakter.ts'
@@ -17,6 +17,50 @@ globalThis.FileReader = class {
     })
   }
 }
+// Retain the start and end of every clip. Interior samples of the outer
+// mukena can be dropped only if glTF interpolation reproduces every original
+// sample within 0.00025 model units (translation) or 0.0001 quaternion distance.
+function simplifyPanels(track) {
+  const { times, values } = track
+  const last = times.length - 1
+  if (last < 2) return
+  const size = track.getValueSize()
+  const rotation = size === 4
+  const sample = new Float64Array(size)
+  const keep = [0]
+  const split = (a, b) => {
+    let error = (rotation ? 0.0001 : 0.00025) ** 2,
+      index = -1
+    for (let i = a + 1; i < b; i++) {
+      const t = (times[i] - times[a]) / (times[b] - times[a])
+      if (rotation) Quaternion.slerpFlat(sample, 0, values, a * size, values, b * size, t)
+      let distance = 0
+      for (let j = 0; j < size; j++) {
+        const at = rotation ? sample[j] : values[a * size + j] * (1 - t) + values[b * size + j] * t
+        distance += (at - values[i * size + j]) ** 2
+      }
+      if (distance > error) {
+        index = i
+        error = distance
+      }
+    }
+    if (index < 0) return
+    split(a, index)
+    keep.push(index)
+    split(index, b)
+  }
+  split(0, last)
+  keep.push(last)
+  if (keep.length === times.length) return
+  track.times = Float32Array.from(keep, (i) => times[i])
+  track.values = new Float32Array(keep.length * size)
+  for (let k = 0; k < keep.length; k++) {
+    for (let j = 0; j < size; j++) track.values[k * size + j] = values[keep[k] * size + j]
+  }
+}
+
+const akhwat = process.argv.includes('--akhwat')
+const prefix = akhwat ? 'Akhwat-' : ''
 const raw = await readFile('public/model/ikhwan.glb')
 const path = new URL('./', import.meta.url)
 const seq = sequences.flat()
@@ -44,7 +88,7 @@ const isya = steps('Isya').map((step, i, list) => ({
   clip: 'Shalat_' + clipId(step.motion, list[i - 1]?.motion),
   label: step.id + ' ' + step.label,
 }))
-await writeFile(new URL('isya.json', path), JSON.stringify(isya, null, 2) + '\n')
+if (!akhwat) await writeFile(new URL('isya.json', path), JSON.stringify(isya, null, 2) + '\n')
 const cases = [
   ['Salam-serambi', [{ motion: 'sapa', seconds: 4.5, id: 'Salam' }]],
   ['Wudhu', steps('Wudhu')],
@@ -56,7 +100,14 @@ for (const [name, ss] of cases) {
     raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength),
     '',
   )
-  const rig = await character(scene, name === 'Wudhu', name === 'Salam-serambi', gltf.scene)
+  const rig = await character(
+    scene,
+    name === 'Wudhu',
+    name === 'Salam-serambi',
+    gltf.scene,
+    akhwat ? 'Akhwat' : 'Ikhwan',
+  )
+  const guides = ['Skema_usap', 'Skema_kaki'].map((key) => scene.getObjectByName(key)).filter(Boolean)
   const nodes = []
   scene.children[0].traverse((o) => {
     o.name = (name + '_' + (o.name || o.material?.name || o.type) + '_' + nodes.length).replace(
@@ -102,11 +153,12 @@ for (const [name, ss] of cases) {
     }
     const tracks = []
     for (const [k, fields] of values.entries()) {
-      if (nodes[k].material?.transparent || nodes[k].parent.visible === false) continue
+      if (nodes[k].material?.transparent || (!akhwat && nodes[k].parent.visible === false)) continue
       for (const [field, data] of Object.entries(fields)) {
         const ctor = field === 'quaternion' ? QuaternionKeyframeTrack : VectorKeyframeTrack
         const track = new ctor(nodes[k].name + '.' + field, times, data)
         track.optimize()
+        if (nodes[k].name.includes('_Mukena_panel_') && field !== 'scale') simplifyPanels(track)
         tracks.push(track)
       }
     }
@@ -125,8 +177,11 @@ for (const [name, ss] of cases) {
       if (track.values.some((v, j) => Math.abs(v - ref[j % n]) > 1e-7)) changing.add(track.name)
     }
   for (const clip of clips) clip.tracks = clip.tracks.filter((t) => changing.has(t.name))
+  // Separate hands-on teaching aids for W06 and W07 are keyed during Blender import.
+  // glTF cannot animate visibility. Export the diagram as a separate branch.
+  for (const guide of guides) guide.visible = true
   scene.updateMatrixWorld(true)
   const glb = await new GLTFExporter().parseAsync(scene, { binary: true, animations: clips, trs: true })
-  await writeFile(new URL(name + '.glb', path), new Uint8Array(glb))
+  await writeFile(new URL(prefix + name + '.glb', path), new Uint8Array(glb))
   console.log(name, clips.length, 'klip', glb.byteLength, 'byte')
 }

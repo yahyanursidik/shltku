@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { v, clamp, mix, rotX, ukuran } from './gerak.ts'
+import { v, clamp, mix, rotX, ukuran, between } from './gerak.ts'
 type V = T.Vector3
 const { sin, cos, abs, PI } = Math
 export const dy = v(0, 1),
@@ -282,14 +282,56 @@ function clothSupport(g: T.BufferGeometry, bones: T.Bone[], heights: number[]) {
   }
 }
 
-export function limb(root: T.Group, s: number, leg: boolean, wet: boolean) {
+export function limb(
+  root: T.Group,
+  s: number,
+  leg: boolean,
+  wet: boolean,
+  akhwat = false,
+  prayerDress = false,
+) {
   const a = leg ? ukuran.paha : ukuran.lengan,
     h = a + (leg ? ukuran.betis : ukuran.hasta)
-  const profile = leg ? trousers() : sleeve(wet)
-  const name = (leg ? 'Celana' : wet ? 'Lengan_gulung' : 'Lengan') + (s < 0 ? '_kanan' : '_kiri')
+  // The girl's sleeves stay fastened at the wrists, even in the
+  // private wudhu room. Match the cuff width to the palm contact path.
+  const rolled = wet && !akhwat
+  const profile = leg ? trousers() : sleeve(rolled)
+  if (akhwat) {
+    for (const ring of profile) {
+      const [y] = ring
+      if (leg) {
+        // Tuck the lining inside the outer folds but retain ankle volume.
+        if (y < h - 0.127) {
+          ring[1] *= prayerDress ? 0.595 : 0.733
+          ring[2] *= prayerDress ? 0.577 : 0.731
+        }
+        if (y >= h - 0.127) {
+          ring[3] = tone('#f7deef', 0.91)
+        } else {
+          ring[3] = tone(wet ? '#5d597e' : '#784a86', y < h - 0.166 ? 1 : 0.95)
+        }
+      } else if (y < h - 0.002) {
+        const trim = y >= h - 0.087
+        const edge = (y >= h - 0.079 && y <= h - 0.07) || (y >= h - 0.032 && y <= h - 0.018)
+        if (wet) {
+          const fit = 1 - 0.186 * between(y, a - 0.22, a + 0.08)
+          ring[1] *= fit
+          ring[2] *= fit
+        }
+        ring[3] = tone(
+          trim ? (edge ? '#ffedbf' : '#a44678') : wet ? '#7e568a' : prayerDress ? '#df77a4' : '#b15389',
+        )
+        if (!trim && y > 0.135) {
+          ring[1] *= 1.038
+          ring[2] *= 1.038
+        }
+      }
+    }
+  }
+  const name = (leg ? 'Celana' : rolled ? 'Lengan_gulung' : 'Lengan') + (s < 0 ? '_kanan' : '_kiri')
   const g = loft(profile, 32, (p, c, b) => {
     const y = p.y,
-      end = leg ? h - 0.19 : wet ? 0.332 : h - 0.099
+      end = leg ? h - 0.19 : rolled ? 0.332 : h - 0.099
     const strength = clamp((y + 0.055) / 0.15) * clamp((end - y) / 0.082)
     const phase = 5 * b + 2 * y + s
     const fold =
@@ -299,9 +341,10 @@ export function limb(root: T.Group, s: number, leg: boolean, wet: boolean) {
     p.y += strength * (0.019 * sin(2 * b + y * 6) + 0.018 * sin(b + 13 * y))
     c.multiplyScalar(1 + 1.35 * fold)
     if (y > 0 && y < end && cos(b) * s > 0.996) c.multiplyScalar(0.88)
-    if (!leg && y > h - 0.065 && y < h - 0.035 && !wet && cos(12 * b) > 0.25) c.lerp(tone(sulam), 0.62)
+    if (!leg && y > h - 0.065 && y < h - 0.035 && !rolled && cos(12 * b) > 0.25)
+      c.lerp(tone(sulam), 0.62)
   })
-  const width = leg ? 0.136 : wet ? 0.075 : 0.105
+  const width = leg ? 0.136 : rolled ? 0.075 : 0.105
   const offset = leg ? 2 : 0
   const heights = leg ? [0, 0, 0, a, a, a, a, a, h] : [0, a, a, a, a]
   const bones = bind(root, name, g, cloth(name), heights, (y) => {
@@ -320,7 +363,7 @@ export function limb(root: T.Group, s: number, leg: boolean, wet: boolean) {
   const support = leg && !wet ? clothSupport(g, bones, heights) : undefined
   return (hip: V, hinge: V, end: V, resting = 0, tucked = 0) => {
     // Compress loose sleeve fabric at the wrist as the hand settles on the thigh.
-    if (!leg && !wet) bones[4].scale.set(1 - 0.199 * resting, 1, 1 - 0.199 * resting)
+    if (!leg && !rolled) bones[4].scale.set(1 - 0.199 * resting, 1, 1 - 0.199 * resting)
     const upper = hinge.clone().sub(hip).normalize(),
       lower = end.clone().sub(hinge).normalize()
     const q0 = new T.Quaternion().setFromUnitVectors(v(0, -1), upper).multiply(rotX(PI))

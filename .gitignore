@@ -4,6 +4,9 @@ dist/
 .DS_Store
 produksi/suara/
 tes/hasil/*
+!tes/hasil/Mukena-Shalat.png
+!tes/hasil/Akhwat-Wudhu-Shalat.png
+!tes/hasil/Akhwat-Wudhu-Shalat.mp4
 !tes/hasil/Gerak-Telunjuk-Antara-Dua-Sujud.png
 !tes/hasil/Gerak-Telunjuk-Antara-Dua-Sujud.mp4
 !tes/hasil/Bentuk-Tangan-Antara-Dua-Sujud.png

@@ -9,6 +9,7 @@ import {
   Footprints,
   Hand,
   House,
+  Info,
   Lightbulb,
   ListOrdered,
   Pause,
@@ -56,6 +57,7 @@ import { Modal, Head } from './Komponen'
 import { Kartu } from './Perpustakaan'
 import { ambience } from './audio'
 import Pemain from './Pemain'
+import { InfoWudhu } from './InfoWudhu'
 import { asset } from './aset'
 type Props = {
   initial: Progress
@@ -116,7 +118,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
   // Selections last for this practice, including the next rak'ah.
   const [selected, choose] = useState<Record<string, string>>({})
   const [help, setHelp] = useState(false)
-  const [dialog, open] = useState<'baca' | 'pilih' | null>(null)
+  const [dialog, open] = useState<'baca' | 'pilih' | 'simulasi' | null>(null)
   const [focus, zoom] = useState<'full' | 'detail' | 'feet' | 'gaze' | 'left' | 'right'>('full')
   const showLeft = focus === 'left'
   const showRight = focus === 'right'
@@ -170,6 +172,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
   const playing = phase === 'main' && !dialog && !hidden
   const label = wet ? 'Wudhu' : 'Shalat ' + lesson
   const isReading = dialog === 'baca'
+  const simulation = wet && settings.example === 'Akhwat'
   function go(n: number, repeat = false) {
     if (n < 0) return
     const next = Math.min(n, list.length)
@@ -534,6 +537,16 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
         )
     : ''
   const cue =
+    (settings.example === 'Akhwat' &&
+      motion === 'siap' &&
+      (paud
+        ? 'Di tempat tertutup, niatkan wudhu. Baca Bismillāh.'
+        : 'Pilih tempat tertutup. Niatkan wudhu karena Allah, baca Bismillāh, lalu buka sedikit kerannya.')) ||
+    (settings.example === 'Akhwat' &&
+      step.id === 'S00' &&
+      (paud
+        ? 'Rapikan mukena. Hadap kiblat dan niatkan shalat dalam hati.'
+        : 'Pastikan sudah masuk waktu dan sudah bersuci. Rapikan mukena hingga kaki tertutup. Hadap kiblat dan niatkan shalat dalam hati.')) ||
     (duringDua && near && indexPart !== null && duaClipCue(indexPart, step.variant, paud)) ||
     (showLeft &&
       (motion === 'duduk' ? betweenLeftCue(step.variant, paud) : leftCue(settings.leftKnee, paud))) ||
@@ -580,6 +593,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
         <div
           className="stage"
           data-motion={motion}
+          data-simulation={simulation ? '' : undefined}
           data-hands={hands || motion === 'tangan' || motion === 'kaki' ? '' : undefined}
           data-feet={feet ? '' : undefined}
           data-gaze={showGaze ? '' : undefined}
@@ -587,7 +601,9 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
           <div className="stage-img" hidden={hidden}>
             <Pemain
               frame={frame}
-              label={step.label + '. ' + cue}
+              key={settings.example}
+              example={settings.example}
+              label={settings.example + '. ' + step.label + '. ' + cue}
               onStill={setImages}
               prayer={lesson}
               onReady={setReady}
@@ -605,6 +621,12 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
           ) : (
             <>
               {counter && <div className="counter">{counter}</div>}
+              {simulation && (
+                <button className="simulation-info" onClick={() => open('simulasi')}>
+                  <Info aria-hidden="true" />
+                  Info simulasi
+                </button>
+              )}
               <div className="stage-nav">
                 <button
                   className="round raised"
@@ -826,6 +848,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
           </div>
         </section>
       </div>
+      {dialog === 'simulasi' && <InfoWudhu motion={motion} close={() => open(null)} />}
       {dialog === 'baca' && (
         <Modal title="Bacaan" close={() => open(null)} wide>
           <Kartu

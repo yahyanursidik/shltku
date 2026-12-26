@@ -4,6 +4,8 @@ import { type Pose, v, ukuran, clamp, socket, between } from './gerak.ts'
 import { asset } from './aset.ts'
 import { bind, cloth, limb, shade, tone, sawo, loft, type Ring } from './bentuk.ts'
 import { hand, foot } from './telapak.ts'
+import { outfit, wipeDiagram } from './akhwat.ts'
+import type { Example } from './state.ts'
 import { fitCap } from './kopiah.ts'
 
 export const mesh = (parent: T.Object3D, geometry: T.BufferGeometry, material: T.Material, at = v()) => {
@@ -50,12 +52,20 @@ function hair(parent: T.Group) {
   const crown = mesh(parent, g, cloth('Rambut', 0.716))
   crown.name = 'Rambut_atas'
 }
-export async function character(scene: T.Scene, wet: boolean, home: boolean, assets?: T.Group) {
+export async function character(
+  scene: T.Scene,
+  wet: boolean,
+  home: boolean,
+  assets?: T.Group,
+  example: Example = 'Ikhwan',
+) {
+  const girl = example === 'Akhwat'
+  const prayerDress = girl && !wet && !home
   const source = assets ?? (await new GLTFLoader().loadAsync(asset('/model/ikhwan.glb'))).scene
   const root = new T.Group(),
     chest = new T.Group(),
     head = new T.Group()
-  root.name = 'Ikhwan'
+  root.name = example
   chest.name = 'Dada'
   head.name = 'Kepala'
   scene.add(root)
@@ -91,26 +101,47 @@ export async function character(scene: T.Scene, wet: boolean, home: boolean, ass
       .lerp(tone('#fc8075'), 0.43 * blush)
       .multiplyScalar(ao)
   })
-  const nape = part('Rambut', head) as T.Mesh
-  nape.material = mat('#392326')
-  if (wet) hair(head)
-  else fitCap(head, cheeks, nape)
+  const drape = girl ? outfit(root, chest, head, cheeks, wet, home) : null
+  if (!girl) {
+    const nape = part('Rambut', head) as T.Mesh
+    nape.material = mat('#392326')
+    if (wet) hair(head)
+    else fitCap(head, cheeks, nape)
+  }
   if (home) part('Senyum', head)
   head.scale.setScalar(home ? 0.914 : 0.831)
   head.position.set(0, ukuran.leher, 0)
-  const neck = mesh(chest, new T.CapsuleGeometry(0.122, 0.159, 8, 24), skin, v(0, 1.178, 0))
+  const neck = mesh(
+    chest,
+    new T.CapsuleGeometry(0.122, 0.159, 8, 24),
+    girl ? mat('#a7497a') : skin,
+    v(0, 1.178, 0),
+  )
   neck.name = 'Leher'
-  const seat = ball(root, mat('#52313b'), 0, 0, 0, 0.343, 0.204, 0.213)
+  const seat = ball(
+    root,
+    mat(girl ? (wet ? '#5d597e' : '#784a86') : '#52313b'),
+    0,
+    0,
+    0,
+    0.343,
+    0.204,
+    0.213,
+  )
   seat.name = 'Pinggang'
   // Retain the source pattern, seams, pocket and buttons, and distribute the
   // hip bend over the lower portion of the fabric.
   const torso: T.Bone[][] = []
   source.getObjectByName('Baju')!.traverse((o) => {
+    if (girl && o.name !== 'Baju_2') return
     if (!(o instanceof T.Mesh) || o.name === 'Baju_1') return
     const g = o.geometry
     g.rotateY(-0.419)
-    const paint =
-      o.name === 'Baju_2'
+    const paint = girl
+      ? wet
+        ? '#7e568a'
+        : '#af5188'
+      : o.name === 'Baju_2'
         ? '#ffbe2d'
         : o.name === 'Baju_3'
           ? '#d88915'
@@ -123,6 +154,11 @@ export async function character(scene: T.Scene, wet: boolean, home: boolean, ass
       p.x = (p.x - 0.008) * (0.806 + 0.159 * clamp(0.74 - h) + ripple)
       p.y = h * 0.849 - 0.158 * clamp(1 - h / 1.154)
       p.z *= 0.824 + 0.081 * clamp(0.78 - h) + ripple
+      if (girl) {
+        const hem = 1 + 0.083 * clamp((0.32 - p.y) / 0.32)
+        p.x *= hem
+        p.z *= hem * (prayerDress ? 0.796 : 1)
+      }
       const underArm =
         clamp((Math.abs(p.x) - 0.218) * 8) * clamp((1.24 - h) * 3) * clamp((h - 0.371) * 2)
       return tone(paint, (1 - 0.161 * underArm - 0.116 * clamp((h - 1.25) * 4)) * (1 + 2.4 * ripple))
@@ -139,23 +175,30 @@ export async function character(scene: T.Scene, wet: boolean, home: boolean, ass
       ),
     )
   })
+  const footGuide = girl && wet ? new T.Group() : null
+  if (footGuide) {
+    footGuide.name = 'Skema_kaki'
+    root.add(footGuide)
+  }
   const limbs = [-1, 1].map((s, i) => {
-    const arm = limb(root, s, false, wet),
-      leg = limb(root, s, true, wet)
+    const arm = limb(root, s, false, wet, girl, prayerDress),
+      leg = limb(root, s, true, wet, girl, prayerDress)
     const palm = hand(root, s),
-      sole = foot(root, s, wet)
-    const film = wet
-      ? mesh(
-          root,
-          new T.CylinderGeometry(0.099, 0.069, 1, 22, 1, true),
-          new T.MeshPhongMaterial({
-            color: 0x66eeff,
-            transparent: true,
-            opacity: 0.39,
-            depthWrite: false,
-          }),
-        )
-      : null
+      sole = foot(root, s, girl ? 'sock' : wet ? 'rinse' : 'bare'),
+      guide = footGuide ? foot(footGuide, s, 'guide') : null
+    const film =
+      wet && !girl
+        ? mesh(
+            root,
+            new T.CylinderGeometry(0.099, 0.069, 1, 22, 1, true),
+            new T.MeshPhongMaterial({
+              color: 0x66eeff,
+              transparent: true,
+              opacity: 0.39,
+              depthWrite: false,
+            }),
+          )
+        : null
     if (film) film.castShadow = false
     return (b: Pose, motion: string, side: number, phase: number) => {
       const a = b.arm[i],
@@ -172,6 +215,7 @@ export async function character(scene: T.Scene, wet: boolean, home: boolean, ass
       )
       palm(a)
       sole(l)
+      guide?.(l)
       if (film) {
         const f = clamp((phase - 0.074) * 1.61)
         film.visible = motion === 'siku' && side === s && phase > 0.074
@@ -186,7 +230,13 @@ export async function character(scene: T.Scene, wet: boolean, home: boolean, ass
       return { elbow: a.elbow, wrist: a.wrist, ankle: l.ankle }
     }
   })
+  const diagram = girl && wet ? wipeDiagram(root, chest, head, face) : null
   return (b: Pose, motion: string, side: number, phase: number) => {
+    diagram?.(motion)
+    if (footGuide) {
+      footGuide.children[0].visible = motion !== 'kaki' || side < 0
+      footGuide.children[1].visible = motion !== 'kaki' || side > 0
+    }
     chest.position.copy(b.hip)
     chest.rotation.set(b.bend, 0, b.lean, 'ZXY')
     head.position.set(0, ukuran.leher + b.breath, 0)
@@ -221,6 +271,7 @@ export async function character(scene: T.Scene, wet: boolean, home: boolean, ass
       const pivot = v(0, 0.183 * (1 - between(b.bend, 0.707, 1.494)), 0)
       head.position.add(pivot).sub(pivot.applyQuaternion(head.quaternion))
     }
+    drape?.(b)
     const joints = limbs.map((fn) => fn(b, motion, side, phase))
     return joints
   }
