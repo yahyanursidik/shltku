@@ -282,14 +282,7 @@ function clothSupport(g: T.BufferGeometry, bones: T.Bone[], heights: number[]) {
   }
 }
 
-export function limb(
-  root: T.Group,
-  s: number,
-  leg: boolean,
-  wet: boolean,
-  akhwat = false,
-  prayerDress = false,
-) {
+export function limb(root: T.Group, s: number, leg: boolean, wet: boolean, akhwat = false) {
   const a = leg ? ukuran.paha : ukuran.lengan,
     h = a + (leg ? ukuran.betis : ukuran.hasta)
   // The girl's sleeves stay fastened at the wrists, even in the
@@ -302,8 +295,8 @@ export function limb(
       if (leg) {
         // Tuck the lining inside the outer folds but retain ankle volume.
         if (y < h - 0.127) {
-          ring[1] *= prayerDress ? 0.595 : 0.733
-          ring[2] *= prayerDress ? 0.577 : 0.731
+          ring[1] *= 0.733
+          ring[2] *= 0.731
         }
         if (y >= h - 0.127) {
           ring[3] = tone('#f7deef', 0.91)
@@ -318,9 +311,7 @@ export function limb(
           ring[1] *= fit
           ring[2] *= fit
         }
-        ring[3] = tone(
-          trim ? (edge ? '#ffedbf' : '#a44678') : wet ? '#7e568a' : prayerDress ? '#df77a4' : '#b15389',
-        )
+        ring[3] = tone(trim ? (edge ? '#ffedbf' : '#a44678') : wet ? '#7e568a' : '#b15389')
         if (!trim && y > 0.135) {
           ring[1] *= 1.038
           ring[2] *= 1.038

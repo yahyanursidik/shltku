@@ -4,10 +4,6 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 
-const transitions = process.argv.includes('--perpindahan')
-const arms = process.argv.includes('--lengan')
-const name =
-  'tes/hasil/' + (arms ? 'Lengan-Mukena' : transitions ? 'Perpindahan-Mukena' : 'Akhwat-Wudhu-Shalat')
 const fps = 24
 // Motion, preceding pose, seconds, interval, view, title, prompt, still for the guide.
 const sleeves = [
@@ -90,7 +86,7 @@ const transfers = [
     1,
     { close: true },
     'Duduk',
-    'Duduk tenang, letakkan tangan di paha.',
+    'Letakkan kedua tangan di atas paha, dekat lutut.',
     0.79,
   ],
   ['sujud', 'duduk', 5, 0, 1, {}, 'Sujud kedua', 'Kembali sujud dengan tenang.', 0.88],
@@ -148,6 +144,197 @@ const transfers = [
     'Rakaat ketiga',
     'Bertumpu, lalu berdiri untuk rakaat ketiga.',
     0.526,
+  ],
+]
+// Both cameras sample exactly the same body and cloth state. Play each
+// route at half speed to make the first folds above the heels visible.
+const rises = transfers.filter(([m, prev]) => m === 'bangkit' && prev === 'sujud')
+const stills = [
+  [
+    [0, 'Sujud'],
+    [0.145, 'Mulai duduk'],
+    [0.32, 'Duduk istirahat'],
+    [0.545, 'Bertumpu untuk berdiri'],
+  ],
+  [
+    [0.09, 'Bangkit langsung'],
+    [0.32, 'Tangan terangkat'],
+    [0.51, 'Lutut terangkat'],
+    [0.85, 'Kembali berdiri'],
+  ],
+]
+// Use the same instant for the full posture and an enlarged view of
+// the hem. Durations are the corresponding fractions of the lesson.
+const hemShots = [
+  ['ruku', 'sedekap', 5 * 0.6, 0.4, 1, {}, 'Rukuk'],
+  ['itidal', 'ruku', 5 * 0.42, 0, 0.42, {}, 'Bangkit dari rukuk'],
+  ['sujud', 'itidal', 5.8 * 0.76, 0.24, 1, {}, 'Sujud dengan tangan dahulu'],
+  ['duduk', 'sujud', 4.6 * 0.62, 0, 0.62, {}, 'Duduk di antara dua sujud'],
+  ['sujud', 'itidal', 5.8 * 0.76, 0.24, 1, { variant: 'knees' }, 'Sujud dengan lutut dahulu'],
+  ['bangkit', 'sujud', 5.8 * 0.65, 0, 0.65, { variant: 'direct' }, 'Bangkit langsung'],
+]
+const hemStills = [
+  [
+    [0.64, 'Menuju rukuk'],
+    [1, 'Rukuk'],
+  ],
+  [[0.14, 'Bangkit dari rukuk']],
+  [
+    [0.385, 'Tangan dahulu'],
+    [1, 'Sujud'],
+  ],
+  [[0.3, 'Menuju duduk']],
+  [[0.48, 'Lutut dahulu']],
+  [[0.17, 'Bangkit langsung']],
+]
+// Run the renderer again at fractional positions rather than repeating
+// stills. Keep the hand pass aligned with the 139 intervals of the export.
+const intervals = [
+  ['ruku', 'sedekap', 5 * 0.28, 0.61, 0.89, {}, 'Tangan mendekati lutut'],
+  ['sujud', 'itidal', 22 / fps, 0, 22 / 139, { variant: 'fold' }, 'Lepas sedekap · tangan dahulu'],
+  ['sujud', 'itidal', 22 / fps, 0, 22 / 139, { variant: 'fold-knees' }, 'Lepas sedekap · lutut dahulu'],
+  ['bangkit', 'sujud', 7.8 * 0.21, 0.35, 0.56, {}, 'Bangkit setelah duduk istirahat'],
+]
+const intervalStills = [
+  [
+    [0.68, 'Menuju rukuk'],
+    [0.84, 'Tumpuan tangan'],
+  ],
+  [
+    [0.018, 'Lepas sedekap'],
+    [7.5 / 139, 'Jari melewati kain'],
+  ],
+  [
+    [0.114, 'Mulai menunduk'],
+    [0.134, 'Lipatan samping'],
+  ],
+  [
+    [0.38, 'Duduk istirahat'],
+    [0.51, 'Bertumpu untuk berdiri'],
+  ],
+]
+const sitting = [
+  ['tasyahud', 'sujud', 6.5, 0, 0.62, {}, 'Tasyahud awal', 'Duduklah dengan tenang.', 0.53],
+  [
+    'tasyahud',
+    'sujud',
+    3,
+    0.25,
+    0.54,
+    { rightHand: true },
+    'Tangan di paha',
+    'Perhatikan letak pergelangan tangan kanan.',
+    0.38,
+  ],
+  [
+    'tasyahud',
+    'sujud',
+    2.7,
+    0.38,
+    0.64,
+    { close: true },
+    'Bentuk lingkaran',
+    'Pertemukan ujung ibu jari dan jari tengah.',
+    0.62,
+  ],
+  [
+    'tasyahud',
+    'sujud',
+    2.7,
+    0.38,
+    0.64,
+    { variant: 'fist', close: true, angle: true },
+    'Pilihan genggaman',
+    'Genggam jari lain. Angkat telunjuk kanan.',
+    0.62,
+  ],
+  [
+    'tasyahud',
+    'sujud',
+    3.5,
+    0.08,
+    0.42,
+    { feet: true, angle: true },
+    'Kaki saat iftirasy',
+    'Peraga kaus kaki menunjukkan posisi kaki kiri.',
+    0.418,
+  ],
+  [
+    'akhir',
+    'sujud',
+    5,
+    0,
+    0.48,
+    { angle: true },
+    'Menuju duduk akhir',
+    'Perhatikan perpindahan berat badan.',
+    0.287,
+  ],
+  [
+    'akhir',
+    'sujud',
+    4,
+    0.265,
+    0.65,
+    { variant: 'cup-right-knee' },
+    'Tasyahud akhir',
+    'Kedua tangan bertumpu di lutut.',
+    0.59,
+  ],
+  [
+    'akhir',
+    'sujud',
+    2.7,
+    0.32,
+    0.58,
+    { leftHand: true },
+    'Tangan kiri',
+    'Letakkan tangan kiri di paha dengan rileks.',
+    0.56,
+  ],
+  [
+    'akhir',
+    'sujud',
+    2.7,
+    0.38,
+    0.64,
+    { variant: 'cup-right-knee', close: true, angle: true },
+    'Telunjuk kanan',
+    'Tangan tetap bertumpu saat telunjuk naik.',
+    0.62,
+  ],
+  [
+    'akhir',
+    'sujud',
+    3.5,
+    0.08,
+    0.42,
+    { feet: true, angle: true },
+    'Kaki saat tawarruk',
+    'Perhatikan arah kaki kiri pada peraga.',
+    0.417,
+  ],
+  [
+    'salam',
+    'akhir',
+    3,
+    0,
+    0.48,
+    { angle: true, variant: 'cup-right-knee' },
+    'Salam ke kanan',
+    'Kedua tangan tetap di lutut.',
+    0.412,
+  ],
+  [
+    'salam',
+    'akhir',
+    3.25,
+    0.48,
+    1,
+    { variant: 'cup-right-knee' },
+    'Salam ke kiri',
+    'Menolehlah dengan tenang.',
+    0.91,
   ],
 ]
 const shots = [
@@ -217,6 +404,26 @@ const shots = [
   ['salam', 'tasyahud', 2.85, 0, 1, { angle: true }, 'Salam', 'Menoleh ke kanan, lalu ke kiri.'],
 ]
 await mkdir('tes/hasil', { recursive: true })
+const clips = {
+  '--selang': ['Lipatan-Mukena', 'Lipatan kain saat berpindah gerakan', intervals, intervalStills],
+  '--kelim': ['Kelim-Mukena', 'Tepi mukena saat rukuk dan sujud', hemShots, hemStills],
+  '--bangkit': ['Bangkit-Mukena', 'Bangkit dari sujud', rises, stills],
+  '--tasyahud': ['Tasyahud-Mukena', 'Tasyahud dan salam', sitting],
+  '--lengan': ['Lengan-Mukena', 'Takbir, sedekap, dan rukuk', sleeves],
+  '--perpindahan': ['Perpindahan-Mukena', 'Sujud, duduk, dan bangkit', transfers],
+}
+const option = Object.keys(clips).find((flag) => process.argv.includes(flag))
+const [clip, label, sequence, pairedStills] = clips[option] ?? [
+  'Akhwat-Wudhu-Shalat',
+  'Simulasi wudhu dan shalat',
+  shots,
+]
+const name = 'tes/hasil/' + clip
+const heading = 'Akhwat  ·  ' + label
+const pair = Boolean(pairedStills)
+const hem = sequence === hemShots
+const slow = sequence === intervals
+const seated = sequence === sitting
 const browser = await openBrowser()
 const encoder = spawn(
   'ffmpeg',
@@ -252,108 +459,140 @@ try {
   const page = await browser.newPage({ viewport: { width: 1120, height: 850 } })
   await page.routeWebSocket('**/*', () => {})
   await page.goto(new URL('/tes/pose.html', url).href)
-  const heading = arms
-    ? 'Akhwat  ·  Takbir, sedekap, dan rukuk'
-    : transitions
-      ? 'Akhwat  ·  Sujud, duduk, dan bangkit'
-      : 'Akhwat  ·  Simulasi wudhu dan shalat'
-  await page.evaluate(async (heading) => {
-    const { mount } = await import('/src/dunia.ts')
-    const addFont = async (family, path, weight) => {
-      const f = new FontFace(family, 'url(' + path + ')', { weight })
-      await f.load()
-      document.fonts.add(f)
-    }
-    await addFont(
-      'Baloo',
-      '/node_modules/@fontsource-variable/baloo-2/files/baloo-2-latin-wght-normal.woff2',
-      '400 800',
-    )
-    await addFont(
-      'Nunito',
-      '/node_modules/@fontsource-variable/nunito-sans/files/nunito-sans-latin-wght-normal.woff2',
-      '200 1000',
-    )
-    const logo = new Image()
-    logo.src = '/logo-terang.svg'
-    await logo.decode()
-    const sheet = document.createElement('canvas')
-    sheet.width = 2088
-    sheet.height = 1110
-    const paper = sheet.getContext('2d')
-    window.startSheet = (title) => {
-      paper.fillStyle = '#fff9ef'
-      paper.fillRect(0, 0, sheet.width, sheet.height)
-      paper.drawImage(logo, 53, 40, 388, 65)
-      paper.font = '800 53px Baloo'
-      paper.fillStyle = '#075653'
-      paper.textAlign = 'right'
-      paper.fillText(title, sheet.width - 52, 92)
-    }
-    window.startSheet(heading)
-    const card = document.createElement('canvas')
-    card.width = 1000
-    card.height = 902
-    const ctx = card.getContext('2d')
-    let world, player, mode
-    window.renderShot = async (m, previous, progress, time, flags, title, cue, section, index) => {
-      if (mode !== section) {
-        world?.dispose()
-        mode = section
-        player = document.createElement('canvas')
-        player.style.cssText = 'width:1000px;height:786px;display:block'
-        document.body.replaceChildren(player)
-        world = await mount(player, m, 'Subuh', 'Akhwat')
+  await page.evaluate(
+    async ({ heading, pair, seated, hem, slow }) => {
+      const { mount } = await import('/src/dunia.ts')
+      const addFont = async (family, path, weight) => {
+        const f = new FontFace(family, 'url(' + path + ')', { weight })
+        await f.load()
+        document.fonts.add(f)
       }
-      world.render({ motion: m, previous, progress, time, ...flags })
-      if (index !== null) {
-        const x = 48 + (index % 4) * 504,
-          y = 143 + Math.floor(index / 4) * 475
-        paper.save()
-        paper.beginPath()
-        paper.roundRect(x, y, 480, 444, 28)
-        paper.clip()
-        paper.fillStyle = '#fff'
-        paper.fillRect(x, y, 480, 444)
-        paper.drawImage(player, x, y, 480, 378)
-        paper.fillStyle = '#104c4b'
-        paper.font = '750 33px Baloo'
-        paper.textAlign = 'left'
-        paper.fillText(title, x + 23, y + 422)
-        paper.restore()
-        return
+      await addFont(
+        'Baloo',
+        '/node_modules/@fontsource-variable/baloo-2/files/baloo-2-latin-wght-normal.woff2',
+        '400 800',
+      )
+      await addFont(
+        'Nunito',
+        '/node_modules/@fontsource-variable/nunito-sans/files/nunito-sans-latin-wght-normal.woff2',
+        '200 1000',
+      )
+      const logo = new Image()
+      logo.src = '/logo-terang.svg'
+      await logo.decode()
+      const sheet = document.createElement('canvas')
+      sheet.width = 2088
+      sheet.height = seated ? 1585 : 1110
+      const paper = sheet.getContext('2d')
+      window.startSheet = (title) => {
+        paper.fillStyle = '#fff9ef'
+        paper.fillRect(0, 0, sheet.width, sheet.height)
+        paper.drawImage(logo, 53, 40, 388, 65)
+        paper.font = '800 53px Baloo'
+        paper.fillStyle = '#075653'
+        paper.textAlign = 'right'
+        paper.fillText(title, sheet.width - 52, 92)
       }
-      ctx.drawImage(player, 0, 0)
-      ctx.fillStyle = '#fff9ef'
-      ctx.fillRect(0, 786, 1000, 116)
-      ctx.drawImage(logo, 793, 25, 187, 32)
-      ctx.fillStyle = '#09625b'
-      ctx.font = '800 34px Baloo'
-      ctx.fillText(title, 27, 856, 257)
-      ctx.fillStyle = '#17394e'
-      ctx.font = '750 28px Nunito'
-      ctx.fillText(cue, 310, 854, 658)
-      return card.toDataURL('image/jpeg', 0.955)
-    }
-    window.sheet = () => sheet.toDataURL()
-  }, heading)
-  let index = 0,
-    section = arms || transitions ? 'Shalat' : 'Wudhu'
-  for (const [m, prev, dur, a, b, flags, title, cue, still] of arms
-    ? sleeves
-    : transitions
-      ? transfers
-      : shots) {
+      window.startSheet(heading)
+      const card = document.createElement('canvas')
+      card.width = pair ? 1600 : 1000
+      card.height = pair ? 736 : 902
+      const ctx = card.getContext('2d')
+      let world, player, mode
+      window.renderShot = async (m, previous, progress, time, flags, title, cue, section, index) => {
+        if (mode !== section) {
+          world?.dispose()
+          mode = section
+          player = document.createElement('canvas')
+          player.style.cssText =
+            hem || slow
+              ? 'width:1250px;height:983px;display:block'
+              : 'width:1000px;height:786px;display:block'
+          document.body.replaceChildren(player)
+          world = await mount(player, m, 'Subuh', 'Akhwat')
+        }
+        world.render({ motion: m, previous, progress, time, ...flags })
+        const detail = (context, x, y, width, height) => {
+          const close = slow && m !== 'bangkit'
+          world.render({ motion: m, previous, progress, time, ...flags, angle: !close, close })
+          const { width: w, height: h } = player
+          if (slow && m === 'sujud')
+            context.drawImage(player, w * 0.224, h * 0.224, w * 0.552, h * 0.552, x, y, width, height)
+          else if (hem)
+            context.drawImage(player, w * 0.06, h * 0.316, w * 0.64, h * 0.64, x, y, width, height)
+          else context.drawImage(player, x, y, width, height)
+        }
+        if (index !== null) {
+          const x = 48 + (index % 4) * 504,
+            y = 143 + Math.floor(index / 4) * 475
+          paper.save()
+          paper.beginPath()
+          paper.roundRect(x, y, 480, 444, 28)
+          paper.clip()
+          paper.fillStyle = '#fff'
+          paper.fillRect(x, y, 480, 444)
+          if ((hem || slow) && index % 2) {
+            detail(paper, x, y, 480, 378)
+          } else paper.drawImage(player, x, y, 480, 378)
+          paper.fillStyle = '#104c4b'
+          paper.font = '750 33px Baloo'
+          paper.textAlign = 'left'
+          paper.fillText(title, x + 23, y + 422)
+          paper.restore()
+          return
+        }
+        if (pair) {
+          ctx.drawImage(player, 0, 0, 800, 628)
+          detail(ctx, 800, 0, 800, 628)
+          ctx.fillStyle = '#fff9ef'
+          ctx.fillRect(0, 628, 1600, 108)
+          ctx.fillRect(798, 0, 4, 628)
+          ctx.drawImage(logo, 37, 663, 242, 41)
+          ctx.textAlign = 'center'
+          ctx.font = '800 40px Baloo'
+          ctx.fillStyle = '#075653'
+          ctx.fillText(
+            slow || hem || flags.variant === 'direct' ? title : 'Bangkit dengan duduk istirahat',
+            800,
+            696,
+          )
+          ctx.font = '800 28px Nunito'
+          ctx.fillStyle = '#17394e'
+          ctx.fillText(slow ? 'Gerak lambat  ·  0,25×' : 'Gerak lambat  ·  0,5×', 1418, 692)
+          return card.toDataURL('image/jpeg', 0.955)
+        }
+        ctx.drawImage(player, 0, 0)
+        ctx.fillStyle = '#fff9ef'
+        ctx.fillRect(0, 786, 1000, 116)
+        ctx.drawImage(logo, 793, 25, 187, 32)
+        ctx.fillStyle = '#09625b'
+        ctx.font = '800 34px Baloo'
+        ctx.fillText(title, 27, 856, 257)
+        ctx.fillStyle = '#17394e'
+        ctx.font = '750 28px Nunito'
+        ctx.fillText(cue, 310, 854, 658)
+        return card.toDataURL('image/jpeg', 0.955)
+      }
+      window.sheet = () => sheet.toDataURL()
+    },
+    { heading, pair, seated, hem, slow },
+  )
+  let index = 0
+  let section = sequence === shots ? 'Wudhu' : 'Shalat'
+  for (const [step, [m, prev, dur, a, b, flags, title, cue, still]] of sequence.entries()) {
     if (m === 'takbir') section = 'Shalat'
-    const n = Math.round(fps * dur)
-    const render = (p, t, id = null) =>
+    const speed = slow ? 0.25 : pair ? 0.5 : 1
+    const n = Math.round((fps * dur) / speed) + (slow ? 1 : 0)
+    const render = (p, t, id = null, caption = title) =>
       page.evaluate(
         (args) => window.renderShot(...args),
-        [m, prev, p, t, flags, title, cue, section, id],
+        [m, prev, p, t, flags, caption, cue, section, id],
       )
-    if (still !== undefined) await render(still, 1.5, index++)
+    if (pair) {
+      for (const [at, label] of pairedStills[step]) await render(at, 1.5, index++, label)
+    } else if (still !== undefined) await render(still, 1.5, index++)
     for (let i = 0; i < n; i++) {
-      const data = await render(a + ((b - a) * i) / (n - 1), i / fps)
+      const data = await render(a + ((b - a) * i) / (n - 1), (i * speed) / fps)
       const buf = Buffer.from(data.split(',')[1], 'base64')
       if (!encoder.stdin.write(buf)) await once(encoder.stdin, 'drain')
     }
@@ -363,7 +602,7 @@ try {
     name + '.png',
     Buffer.from((await page.evaluate(() => window.sheet())).split(',')[1], 'base64'),
   )
-  if (!transitions && !arms) {
+  if (sequence === shots) {
     const preview = await page.evaluate(async () => {
       window.startSheet('Akhwat  ·  Mukena shalat')
       const views = [

@@ -207,7 +207,8 @@ test('Letak kedua tangan di antara dua sujud sesuai petunjuk, sumber dan gambar 
               assert.equal(right.key.endsWith('-genggam'), betweenIndex && !betweenRing)
               assert.equal(
                 betweenRightCue(v, true),
-                'Letakkan tangan kanan di atas ' + (rightKnee ? 'lutut' : 'paha') + ' kanan.',
+                'Letakkan tangan kanan di atas ' +
+                  (rightKnee ? 'lutut kanan.' : 'paha kanan, dekat lutut.'),
               )
               const left = betweenLeftCue(v, true)
               assert.ok(
@@ -254,7 +255,7 @@ test('Kedua tangan di antara dua sujud mengikuti pilihan hingga dilepas. Rujukan
       seat.cue,
       ...['short', 'cue'].map((k) => parts('duduk', 'sujud', seat.variant).at(-1)[k]),
     ])
-      assert.ok(s.includes('di atas ' + surface), s)
+      assert.ok(s.includes(betweenKnees ? 'di atas lutut' : 'di atas paha, dekat lutut'), s)
     assert.ok(parts('sujud', 'duduk', next.variant)[0].cue.includes('dari ' + surface))
     assert.ok(seat.refs.includes('Al-Bukhari 757') && seat.refs.includes('Ibnu Baz 23669'))
     assert.ok(!seat.refs.some((ref) => ref.startsWith('Muslim 58')))

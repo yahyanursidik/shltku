@@ -58,8 +58,12 @@ try {
       if (!webgl) {
         await page.waitForTimeout(190)
         const src = await page.locator('.stage-img img').evaluate(async (img) => {
-          await img.decode()
-          return img.src.slice(0, 75)
+          // The player may advance while decode() is pending. Decode the
+          // exact frame we saw instead of a changing image element.
+          const frame = new Image()
+          frame.src = img.src
+          await frame.decode()
+          return frame.src.slice(0, 75)
         })
         assert.match(src, local ? /^data:image\/webp/ : label === 'Akhwat' ? /\/akhwat\// : /\/pose\//)
       }
@@ -82,10 +86,20 @@ try {
       await page.screenshot({ path: output + name + '-' + width + '.png', animations: 'disabled' })
       await fit()
     }
-    const step = async (i) => {
+    const step = async (i, example = 'Akhwat') => {
       await click('Daftar langkah')
       await page.locator('.select-step button').nth(i).click()
-      await stage()
+      await stage(example)
+    }
+    const relaxedHands = async (example) => {
+      await click('Mulai latihan')
+      await stage(example)
+      await step(6, example)
+      await click('Lihat tangan')
+      await btn('Putar').waitFor()
+      await stage(example)
+      assert.match(await page.locator('.cue').innerText(), /di atas paha, dekat lutut/)
+      await shot('duduk-' + example)
     }
     try {
       await page.goto(
@@ -184,6 +198,10 @@ try {
       await click(/^Subuh/)
       await checked('Akhwat')
       await shot('pilih-shalat')
+      await relaxedHands('Akhwat')
+      await click('Kembali')
+      await click('Belajar Shalat')
+      await click(/^Subuh/)
       assert.equal(await btn('Info simulasi').count(), 0)
       await page.locator('.move-setup summary').click()
       await click('Sejajar telinga')
@@ -238,8 +256,11 @@ try {
       await click('Belajar Shalat')
       await click(/^Isya/)
       await checked('Ikhwan')
-      await click('Mulai latihan')
-      await stage('Ikhwan')
+      await page.locator('.move-setup summary').click()
+      await click('Di atas paha')
+      await click('Tidak diangkat')
+      await page.locator('.move-setup summary').click()
+      await relaxedHands('Ikhwan')
       assert.deepEqual(errors, [])
       console.log('OK', width, level, webgl ? '3D' : 'gambar', local ? 'HTML' : 'web')
     } catch (e) {

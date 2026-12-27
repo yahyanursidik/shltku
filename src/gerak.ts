@@ -108,12 +108,13 @@ function arm(
     thigh: 0,
     cup: 0,
     reachKnee: 0,
+    nearKnee: 0,
     point: 0,
     indexBend: 0,
   }
 }
 type Target = ReturnType<typeof arm>
-type Arm = Target & { shoulder: Vector3; elbow: Vector3; clench?: boolean }
+type Arm = Target & { shoulder: Vector3; elbow: Vector3; clench?: boolean; tasyahud?: boolean }
 type Leg = {
   knee: Vector3
   ankle: Vector3
@@ -197,6 +198,7 @@ function tween(a: Target, b: Target, t: number) {
     thigh: mix(a.thigh, b.thigh, t),
     cup: mix(a.cup, b.cup, t),
     reachKnee: mix(a.reachKnee, b.reachKnee, t),
+    nearKnee: mix(a.nearKnee, b.nearKnee, t),
     point: mix(a.point, b.point, t),
     indexBend: mix(a.indexBend, b.indexBend, t),
   }
@@ -274,6 +276,7 @@ function reach(b: Plan, s: number, a: Target): Arm {
   if (a.cup && s > 0) shoulder.addScaledVector(v(-0.01, -0.038, 0.061), a.cup)
   if (a.reachKnee)
     shoulder.addScaledVector(s < 0 ? v(0.019, -0.057, 0.084) : v(-0.01, -0.038, 0.061), a.reachKnee)
+  if (a.nearKnee) shoulder.addScaledVector(v(-s * 0.012, -0.039, 0.042), a.nearKnee)
   if (s < 0 && a.point) shoulder.y -= 0.039 * a.point
   const { mid: elbow, end: wrist } = solve(shoulder, a.wrist, a.pole, lengan, hasta, 0.032)
   // Ease into the wrist limit instead of folding the hand back on itself.
@@ -461,6 +464,24 @@ function openKneeHand(b: Plan, side: number) {
   )
   a.lap = 1
   a.reachKnee = 1
+  return a
+}
+// Between prostrations the relaxed palm rests on the distal thigh.
+// Support the heel of the hand behind the knee and let the middle
+// finger end just short of it. Each thigh slopes differently in iftirasy.
+function openThighHand(b: Plan, s: number) {
+  const right = s < 0
+  const { knee } = b.leg[right ? 0 : 1]
+  const a = arm(
+    knee.clone().add(right ? v(0.0273, 0.3867, -0.2826) : v(0.0089, 0.3876, -0.2839)),
+    right ? v(-0.061, -0.549, 1) : v(-0.068, -0.537, 1),
+    v(-s, right ? 0.075 : -0.039, 0),
+    v(s * 0.085, -0.32, -1),
+    right ? 0.186 : 0.22,
+    right ? 0.1 : 0.09,
+  )
+  a.thigh = 1
+  a.nearKnee = 1
   return a
 }
 // Work from the toe pads up. The shins roll forward around the ankles,
@@ -708,9 +729,13 @@ function floorToSeat(
   if (hands && 'between' in hands) {
     const knee = betweenSurface(hands.between) === 'lutut'
     const left = betweenLeftPose(hands.between)
-    b.arm[0] = knee ? openKneeHand(b, -1) : rightSeatHand(b, false, false, false)
-    b.arm[1] = left === 'open' ? openKneeHand(b, 1) : leftSeatHand(b, false, left === 'cup')
-    if (!knee) b.arm[0].curl = 0.186
+    b.arm[0] = knee ? openKneeHand(b, -1) : openThighHand(b, -1)
+    b.arm[1] =
+      left === 'open'
+        ? openKneeHand(b, 1)
+        : left === 'cup'
+          ? leftSeatHand(b, false, true)
+          : openThighHand(b, 1)
     // Clear the sloping thigh until the pelvis has settled. The cupped
     // palm follows the left kneecap, independent of the right wrist.
     for (const a of b.arm) if (a.thigh) a.wrist.y += 0.002 * (1 - between(t, 0.927, 1))
@@ -1382,6 +1407,11 @@ export function pose(m: Motion, p: number, prev: Motion = 'tegak', time = 0, var
   const b = wudu.includes(m) ? wash(m, p) : pray(m, p, prev, time, variant)
   b.breath = m === 'sapa' ? 0.008 * sin(time * 2.16) : breathing(p, b.bend)
   const arm = b.arm.map((a, i) => reach(b, sides[i], a))
+  if (
+    arm[0].point &&
+    (m === 'tasyahud' || m === 'akhir' || m === 'salam' || (prev === 'tasyahud' && m === 'bangkit'))
+  )
+    arm[0].tasyahud = true
   if (arm[0].point && (hasFist(variant) || (pointsBetween(variant) && !ringBetween(variant))))
     arm[0].clench = true
   return { ...b, arm, motion: m, progress: p, previous: prev, variant }

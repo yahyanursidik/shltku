@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { between, clamp, mix, v, type Pose } from './gerak.ts'
 import { cloth, tone } from './bentuk.ts'
+import { seatedLoad } from './kainDuduk.ts'
 
 const { cos, sin, PI } = Math
 const forward = v(0, 0, 1)
@@ -183,17 +184,19 @@ export function sewSleeves(parent: T.Group, cape: T.SkinnedMesh, columns: number
       const outerHip = between(-b.pelvisRoll, 0.045, 0.29)
       const drape = between(lap, 0, 0.56 + 0.21 * outerHip) * (1 - between(b.bend, 0.25, 0.8))
       const onKnee = between(wrist.z - b.hip.z, 0.366, 0.615)
-      const end = axis
-        .clone()
-        .lerp(
-          v(
-            -(0.15 + 0.19 * outerHip) * side,
-            -0.82 - 0.06 * outerHip,
-            -0.56 + 0.23 * outerHip + 0.84 * onKnee,
-          ),
-          drape,
-        )
-        .normalize()
+      // Let the upper sleeve settle into the hollow of the bent elbow
+      // while the cuff remains fastened to the hand's support point.
+      const support = seatedLoad(b) * drape
+      const drag = (past.turn * past.greeting - b.turn * b.greeting) * support
+      const raised = support * (0.5 + 0.5 * onKnee)
+      // Follow the forearm into the heel of the hand. A cuff directed
+      // back towards the hips makes the wrist look reversed in profile.
+      const outlet = axis.clone().lerp(v(1).applyQuaternion(a.q), 0.45)
+      if (drape) {
+        outlet.y -= 0.195 + 0.46 * onKnee + 0.81 * a.point - support * (0.25 * onKnee + 0.48 * a.point)
+        outlet.normalize()
+      }
+      const end = axis.clone().lerp(outlet, drape).normalize()
       const cuff = wrist.clone().addScaledVector(end, -0.087)
       const down = turn.clone().premultiply(new T.Quaternion().setFromUnitVectors(axis, end))
       const loose = 1 - between(wrist.z - b.hip.z, 0.124, 0.414)
@@ -233,6 +236,52 @@ export function sewSleeves(parent: T.Group, cape: T.SkinnedMesh, columns: number
           Math.max(showing, seated),
       )
       centre.z -= press * 0.04
+      centre.x += side * 0.024 * support + 0.033 * drag
+      centre.y += 0.063 * raised + 0.008 * side * drag
+      centre.z += 0.044 * raised - 0.041 * side * drag
+      // Keep the sewn opening outside the chest as the elbow drops.
+      // A reach over the kneecap draws the loose fabric farther forward.
+      if (drape) {
+        centre.x = mix(centre.x, wrist.x + side * 0.086, drape)
+        centre.y = mix(centre.y, wrist.y + 0.272 - 0.027 * a.nearKnee + 0.061 * onKnee, drape)
+        centre.z = mix(
+          centre.z,
+          b.hip.z + 0.401 - 0.072 * a.nearKnee + 0.069 * onKnee + 0.114 * between(b.bend, 0.1, 0.35),
+          drape,
+        )
+      }
+      if (support) {
+        centre.z = mix(
+          centre.z,
+          wrist.z +
+            0.027 +
+            (i === 0 ? 0.043 * a.thigh + 0.066 * a.thigh * a.point : 0) -
+            0.135 * onKnee -
+            0.059 * outerHip * (1 - onKnee),
+          support,
+        )
+        centre.y += support * (0.016 - 0.072 * onKnee)
+        centre.x += side * support * (0.019 + 0.016 * (1 - onKnee))
+      }
+      // Give the inside seam room as the elbows leave the sides.
+      const transfer = b.motion === 'sujud' || b.motion === 'bangkit'
+      const sweep = !transfer
+        ? 0
+        : between(wrist.z - b.hip.z, 0.17, 0.34) *
+          between(b.bend, 0.065, 0.176) *
+          (1 - between(b.bend, 0.57, 0.86)) *
+          between(b.hip.y, 0.86, 1.13) *
+          (1 - a.cover)
+      const reach =
+        (1 - between(b.hip.y, 0.68, 0.84)) *
+        between(b.bend, 0.18, 0.33) *
+        (1 - between(b.bend, 0.53, 0.72)) *
+        (1 - drape)
+      centre.x +=
+        side * (0.102 * reach + 0.014 * sweep + 0.084 * bow + 0.026 * support * outerHip * a.thigh)
+      centre.z += 0.045 * reach + 0.146 * sweep + 0.067 * bow
+      // The fold rises with the loaded elbow as the palms press on the mat.
+      if (b.motion === 'bangkit') centre.y += 0.061 * prop * (1 - between(b.bend, 1.29, 1.46))
       // The outer fold follows the elbow with a little inertia. Let that
       // motion die away at the fixed cuff so the palm never detaches.
       const lag = before.elbow.clone().sub(elbow).clampLength(0, 0.105)
@@ -254,14 +303,18 @@ export function sewSleeves(parent: T.Group, cape: T.SkinnedMesh, columns: number
       // the armhole towards the mat keeps its inner lip off the sleeve.
       const prone = between(b.bend, 1.57, 1.87)
       seamTurn.slerp(new T.Quaternion().setFromAxisAngle(v(1), 0.89), 0.76 * prone)
+      seamTurn.multiply(new T.Quaternion().setFromAxisAngle(v(0, side), 0.18 * prone))
       if (drape > 0) {
         const tangent = cuff.clone().sub(centre).normalize()
-        const outlet = new T.Quaternion().setFromUnitVectors(normal, tangent).multiply(chest)
-        seamTurn.slerp(outlet, (0.66 + 0.18 * outerHip) * drape)
+        const opening = new T.Quaternion().setFromUnitVectors(normal, tangent).multiply(chest)
+        seamTurn.slerp(opening, (0.66 + 0.18 * outerHip) * drape)
         seamTurn.slerp(
           new T.Quaternion().setFromAxisAngle(v(1), 1.14),
           0.57 * outerHip * drape * (1 - onKnee),
         )
+        const slope = mix(1.26, 0.865, onKnee)
+        seamTurn.slerp(new T.Quaternion().setFromAxisAngle(v(1), slope), 0.55 * support)
+        seamTurn.slerp(new T.Quaternion().setFromAxisAngle(v(1), 1.23), 0.81 * drape)
       }
       for (const [j, t] of [0, 0.25, 0.51, 0.73, 0.83, 0.897, 0.957, 1].entries()) {
         const bone = bones[j]
@@ -271,17 +324,28 @@ export function sewSleeves(parent: T.Group, cape: T.SkinnedMesh, columns: number
           .lerp(cuff, t)
           .addScaledVector(swing, free * 0.105 * room)
         bone.position.y +=
-          free * ((0.074 - 0.036 * outerHip * drape) * seated - 0.019 * (1 - rest) - 0.029 * drape)
+          free * ((0.074 - 0.036 * outerHip * drape) * seated - 0.019 * (1 - rest) - 0.058 * drape)
         bone.position.x += side * (0.039 * free + 0.019 * t) * hanging
+        // Allow extra cloth at the outside of the elbow and take in the
+        // inside of the fold. Both ends remain exactly on their seams.
+        bone.position.x += free * (side * 0.018 * support + drag * 0.021)
+        bone.position.y -= free * (0.018 * raised + 0.009 * support - 0.036 * support * outerHip)
         bone.position.addScaledVector(
           normal,
           free *
             (0.054 * showing * room +
               (0.075 - 0.046 * outerHip * drape) * seated -
               (0.032 - 0.024 * between(b.hip.y, 0.31, 0.44)) * drape -
-              0.091 * press) -
+              0.091 * press -
+              (0.078 - 0.011 * a.nearKnee) * drape +
+              0.062 * support * outerHip +
+              0.004 * support) -
             0.017 * t * press,
         )
+        // Round the last fold into the cuff without moving the seam.
+        const follow = a.nearKnee * free * between(t, 0.14, 0.75)
+        bone.position.z -= 0.036 * follow
+        bone.position.x -= side * 0.019 * follow
         bone.quaternion.slerpQuaternions(
           seamTurn,
           down,
@@ -294,7 +358,18 @@ export function sewSleeves(parent: T.Group, cape: T.SkinnedMesh, columns: number
           1 - 0.22 * rest - 0.22 * hanging - 0.18 * a.cover - 0.3 * a.knee,
           between(t, 0.73, 1),
         )
-        bone.scale.set(size * (1 - 0.167 * hanging - 0.336 * press * between(t, 0, 0.59)), size, 1)
+        // Let the bottom of the cuff yield against the top of the knee
+        // as the fingers wrap around it, without lifting the wrist.
+        const contact = a.cup * support * between(t, 0.79, 1)
+        bone.scale.set(
+          size * (1 - 0.167 * hanging - 0.336 * press * between(t, 0, 0.59) + 0.096 * free * support),
+          size *
+            (1 -
+              0.146 * free * support -
+              0.023 * contact -
+              (0.16 + 0.13 * a.point + 0.048 * a.nearKnee + 0.058 * a.cup) * drape),
+          1,
+        )
       }
       // Copy the entire frame, including the cross-sectional compression.
       anchor.position.copy(bones[0].position)

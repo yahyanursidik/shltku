@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { prayerCape, trailingPose } from './mukena.ts'
+import { prayerSkirt } from './kainDuduk.ts'
 import { v, between, clamp, mix, rotX, socket, type Pose } from './gerak.ts'
 import { loft, cloth, tone, type Ring } from './bentuk.ts'
 
@@ -230,7 +231,7 @@ function yoke(chest: T.Group, wet: boolean) {
 
 // A single continuous skirt. Two independently driven cross sections per
 // ring let the cloth span the legs through iftirasy, tawarruk and kneeling.
-// The outer panels track the shin. The middle panel blends the two supports.
+// The middle panel blends the two supports without twisting around either foot.
 function skirt(root: T.Group, wet: boolean, prayer: boolean) {
   const rows = [
     [-0.24, 0.125, 0.14],
@@ -311,8 +312,14 @@ function skirt(root: T.Group, wet: boolean, prayer: boolean) {
   return (b: Pose, past: Pose) => {
     for (let j = 0; j < 2; j++) {
       const { knee, ankle } = b.leg[j]
-      const swing = past.leg[j].knee.clone().sub(knee).clampLength(0, 0.128)
-      const hip = socket(b, j === 0 ? -1 : 1)
+      const side = j === 0 ? -1 : 1
+      const hip = socket(b, side)
+      if (prayer) {
+        const drape = prayerSkirt(b, past, side, hip)
+        for (const [i, [, x, z]] of rows.entries()) drape(bones[2 * i + j], i, x, z)
+        continue
+      }
+      // The shorter skirt for the greeting and wudhu follows the shin.
       const upper = knee.clone().sub(hip).normalize(),
         lower = ankle.clone().sub(knee).normalize()
       // A hem crosses both legs. Keep its transverse axis level while the
@@ -329,59 +336,12 @@ function skirt(root: T.Group, wet: boolean, prayer: boolean) {
         const hinge = t < 1 ? 0 : t > 1 ? 1 : (i - 9) / 4
         bone.position.copy(t <= 1 ? hip : knee).lerp(t <= 1 ? knee : ankle, t <= 1 ? t : t - 1)
         bone.quaternion.copy(rotX(PI + pitch + arc * hinge))
-        // Ease fullness away from the hand supports at the knees and the
-        // tucked foot. The mat limits the vertical extent of each fold.
         const lowerPanel = between(t, 1, 1.64)
-        // Ease the sides of the skirt inward under the resting palms.
-        const waist = prayer
-          ? between(b.hip.y, 0.97, 1.42) *
-            (1 - between(b.bend, 0.55, 0.86)) *
-            between(t, -0.18, 0.04) *
-            (1 - between(t, 0.64, 0.95))
-          : 0
-        // Draw the sides in as the fingers pass the knees. The centre
-        // section still bridges the gap between the thighs.
-        const drawn = prayer
-          ? between(knee.z - hip.z, 0.09, 0.25) *
-            between(b.hip.y, 0.62, 0.83) *
-            (1 - between(b.bend, 0.96, 1.4)) *
-            (1 - between(t, 1.18, 1.59)) *
-            between(t, -0.29, 0.06)
-          : 0
-        const wide =
-          1 -
-          (1 - rest) * 0.104 -
-          (1 - tuck) * lowerPanel * 0.16 -
-          Math.max(0.355 * waist, 0.414 * drawn)
-        const ease = prayer ? between(t, 0.99, 1.91) * rest : 0
-        const kneeLoad = prayer
-          ? between(b.bend, 1, 1.48) *
-            between(b.hip.y, 1.28, 1.53) *
-            between(t, 0.38, 0.64) *
-            (1 - between(t, 0.87, 1))
-          : 0
-        // Limit the depth under each palm in the local thigh frame.
-        // The tilted hip also compresses the returning layer over the shin.
-        const onLap = prayer
-          ? (1 - between(b.hip.y, 0.525, 0.74)) * (1 - between(b.bend, 0.21, 0.48))
-          : 0
-        const load = onLap * between(t, 0.05, 0.3) * (1 - between(t, 1, 1.32))
-        const rolled = between(-b.pelvisRoll, 0.09, 0.49)
-        const radius =
-          0.13 - rolled * (j === 0 ? 0.036 + 0.022 * (1 - between(b.arm[j].point, 0.01, 0.41)) : 0.013)
-        const depth =
-          1.08 - 0.215 * kneeLoad - (1 - rest) * 0.113 - (1 - tuck) * lowerPanel * 0.13 + 0.186 * ease
-        const deep =
-          depth -
-          load * Math.max(0, depth - radius / z) -
-          0.235 * onLap * rolled * between(t, 1.08, 1.29) * (1 - between(t, 1.47, 1.74))
+        const wide = 1 - (1 - rest) * 0.104 - (1 - tuck) * lowerPanel * 0.16
+        const deep = 1.08 - (1 - rest) * 0.113 - (1 - tuck) * lowerPanel * 0.13
         const height = Math.abs(z * deep * sin(pitch + arc * hinge)) * 1.066
         const fit = height > 0 ? clamp((bone.position.y - 0.002) / height) : 1
-        // Below the knee, leave the planted ankle and the contact fold fixed.
-        // The free span trails the shin, with room to spare over the lining.
-        const loose = between(t, 1, 1.54) * between(bone.position.y - height, 0.015, 0.34)
-        bone.position.z += swing.z * loose * 0.28
-        bone.scale.set(wide + 0.37 * ease, 1, deep * fit)
+        bone.scale.set(wide, 1, deep * fit)
       }
     }
   }

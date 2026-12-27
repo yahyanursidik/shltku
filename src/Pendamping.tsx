@@ -399,7 +399,8 @@ export default function Pendamping({
             </summary>
             <p>
               Nabi ﷺ mengajarkan agar kita duduk dengan tenang setelah bangun dari sujud (Al-Bukhari
-              757). Tunggu sampai tubuh tenang sebelum sujud lagi.
+              757). Tunggu sampai tubuh tenang sebelum sujud lagi. Pada contoh tangan di paha, telapak
+              berada dekat lutut dan jari mengarah ke depan.
             </p>
             <p>
               <b>Tangan kanan.</b> Letakkan telapak di paha kanan atau di bagian atas lutut kanan.

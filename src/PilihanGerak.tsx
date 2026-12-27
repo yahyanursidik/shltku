@@ -4,7 +4,7 @@ import type { Edit, Settings } from './state'
 import { stillFile } from './Pemain'
 import { poseImage } from './contoh'
 import { handDetail, parts } from './isyarat'
-import { finger, liftPhrase, repeatedDua, duaGripCue, betweenLeftCue } from './telunjuk'
+import { finger, liftPhrase, repeatedDua, duaGripCue, betweenLeftCue, betweenRightCue } from './telunjuk'
 import { betweenLeftPose, betweenSelection, betweenSurface, betweenLeftKey, withGrip } from './variasi'
 
 type Props = { settings: Settings; edit: Edit; compact?: boolean }
@@ -170,7 +170,7 @@ function BetweenHandChoices({ settings, edit }: Props) {
               {right
                 ? knee
                   ? 'Letakkan telapak di bagian atas lutut kanan. Rilekskan pergelangan.'
-                  : 'Letakkan telapak di paha kanan. Ujung jari mengarah ke lutut.'
+                  : betweenRightCue(current, true) + ' Rilekskan pergelangan.'
                 : betweenLeftCue(current)}
             </p>
           </fieldset>
