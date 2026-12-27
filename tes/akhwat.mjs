@@ -142,14 +142,25 @@ try {
             return !!a && (!b || a.right < b.left)
           }),
         )
+        if (i === 6) {
+          assert.match(await page.locator('.cue').innerText(), /Kaus kaki hanya untuk simulasi/)
+          await shot('rok-kaki')
+        }
         if (i === 1 || i === 6) await click('Lihat sela jari')
-        if (i === 4 || i === 5 || i === 6) {
+        if (i >= 1 && i <= 6) {
           await click('Info simulasi')
           await info.waitFor()
           const focused = info.locator('li[data-current] strong')
           assert.equal(
             await focused.innerText(),
-            ['Tangan sampai siku', 'Kepala dan telinga', 'Kaki sampai mata kaki'][i - 4],
+            [
+              'Kedua tangan',
+              'Mulut dan hidung',
+              'Wajah',
+              'Tangan sampai siku',
+              'Kepala dan telinga',
+              'Kaki sampai mata kaki',
+            ][i - 1],
           )
           assert.equal(await info.locator('.wash-explanation li').count(), 1)
           assert.ok(
@@ -166,7 +177,10 @@ try {
               .locator('.stage .pemain')
               .evaluate((e) => e.querySelector('img')?.currentSrc || e.querySelector('canvas').frames)
           let paused
-          if (i === 6) await shot('info-kaki')
+          if (i === 6) {
+            assert.match(await info.innerText(), /Kaus kaki hanya untuk simulasi/)
+            await shot('info-kaki')
+          }
           if (i === 4) {
             await shot('info-siku')
             paused = await stageFrame()
@@ -178,16 +192,79 @@ try {
           await click('Kembali ke latihan')
           await info.waitFor({ state: 'detached' })
           await stage()
-          if (i === 6) await shot('peraga-kaki')
+          if (i === 6) {
+            const demo = page.locator('.stage .pemain[aria-label*="Alat peraga kaki"]')
+            await demo.waitFor()
+            await shot('peraga-kaki')
+            await click('Sela jari kiri')
+            await stage()
+            await shot('peraga-kiri')
+            assert.match(await page.locator('.counter').innerText(), /Kiri/)
+            await click('Lihat utuh')
+            await stage()
+            await demo.waitFor({ state: 'detached' })
+            await shot('rok-kiri')
+            await click('Lihat dekat')
+            await demo.waitFor()
+            await click('Sela jari kanan')
+            await stage()
+            assert.match(await page.locator('.counter').innerText(), /Kanan/)
+            await click('Lihat utuh')
+            await stage()
+            await shot('rok-kanan')
+          }
           if (i === 4) {
             await shot('baju-siku')
             if (webgl) assert.ok((await stageFrame()) > paused)
           }
+          if (i >= 1 && i <= 4) {
+            const stepName = ['tangan', 'mulut', 'wajah', 'siku'][i - 1]
+            if (i !== 1) await click('Lihat dekat')
+            await btn('Lihat utuh').waitFor()
+            await stage()
+            await shot(stepName + '-dekat')
+            if (level !== 'PAUD') {
+              const view = 'Ganti sudut pandang'
+              await click(view)
+              await checked(view)
+              await stage()
+              if (!webgl && i !== 1) {
+                const alternate = await page.locator('.stage-img img').evaluate((el) => {
+                  const assets = globalThis.langkahAssets
+                  if (!assets) return el.currentSrc.includes('/akhwat/samping-')
+                  return Object.keys(assets).some(
+                    (key) => key.startsWith('/akhwat/samping-') && assets[key] === el.currentSrc,
+                  )
+                })
+                assert.ok(alternate, 'Tampilan dari samping harus tersedia dalam mode gambar')
+              }
+              await shot(stepName + '-samping')
+              await click(view)
+            }
+            await click('Lihat utuh')
+            await stage()
+          }
         }
         if (i === 5) {
+          await shot('jilbab-utuh')
+          await click('Lihat dekat')
+          await btn('Lihat utuh').waitFor()
+          await stage()
+          await shot('peraga-kepala')
+          await click('Lihat utuh')
           await click('Lihat telinga')
           await page.waitForTimeout(390)
+          const inFrame = () =>
+            page.locator('.stage-img').evaluate((e) => {
+              const view = e.getBoundingClientRect()
+              return view.top >= -1 && view.bottom <= innerHeight + 1
+            })
+          assert.ok(await inFrame(), 'Alat peraga telinga harus terlihat setelah menggulir')
           await shot('telinga')
+          await click('Lihat utuh')
+          await stage()
+          assert.ok(await inFrame(), 'Jilbab dan kedua tangan harus terlihat setelah kembali')
+          await shot('jilbab-telinga')
         }
         await fit()
       }

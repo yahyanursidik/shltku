@@ -193,13 +193,15 @@ export function room(scene: T.Scene, wet: boolean, prayer: string, privateWash =
     Math.PI / 2
   for (let i = -2; i < 3; i++) box(backsplash, green, i * 0.248, 1.184, 1.477, 0.008, 2.29, 0.01, 0)
   for (let i = 0; i < 9; i++) box(backsplash, green, 0, 0.326 + i * 0.246, 1.477, 1.29, 0.008, 0.01, 0)
-  pipe(sink, gold, v(0, 1.955, 1.51), v(0, 1.955, 1.396), 0.158)
-  pipe(sink, gold, v(0, 1.955, 1.43), v(0, 1.955, 1.05), 0.066)
-  pipe(sink, gold, v(0, 1.95, 1.05), v(0, 1.826, 1.05), 0.068)
-  ball(sink, gold, 0, 1.955, 1.05, 0.07)
-  pipe(sink, gold, v(0, 1.97, 1.17), v(0, 2.118, 1.17), 0.047)
-  pipe(sink, gold, v(-0.137, 2.118, 1.17), v(0.137, 2.118, 1.17), 0.044)
-  for (const s of [-1, 1]) ball(sink, gold, 0.137 * s, 2.118, 1.17, 0.058)
+  const tap = new T.Group()
+  sink.add(tap)
+  pipe(tap, gold, v(0, 1.955, 1.51), v(0, 1.955, 1.396), 0.158)
+  pipe(tap, gold, v(0, 1.955, 1.43), v(0, 1.955, 1.05), 0.066)
+  pipe(tap, gold, v(0, 1.95, 1.05), v(0, 1.826, 1.05), 0.068)
+  ball(tap, gold, 0, 1.955, 1.05, 0.07)
+  pipe(tap, gold, v(0, 1.97, 1.17), v(0, 2.118, 1.17), 0.047)
+  pipe(tap, gold, v(-0.137, 2.118, 1.17), v(0.137, 2.118, 1.17), 0.044)
+  for (const s of [-1, 1]) ball(tap, gold, 0.137 * s, 2.118, 1.17, 0.058)
   box(sink, green, 0, -0.038, 1.087, 1.526, 0.073, 1.145)
   box(sink, deep, 0, 0.001, 1.058, 0.41, 0.01, 0.235)
   for (let j = -3; j <= 3; j++) box(sink, paint, j * 0.048, 0.007, 1.058, 0.019, 0.006, 0.201, 0)
@@ -215,12 +217,20 @@ export function room(scene: T.Scene, wet: boolean, prayer: string, privateWash =
     ball(sink, i % 3 ? water : shine, 0, 0, 0, 0.014, 0.029, 0.014),
   )
   const ring = mesh(
-    sink,
+    scene,
     new T.TorusGeometry(0.165, 0.013, 8, 48),
     new T.MeshBasicMaterial({ color: 0xffed86, depthTest: false }),
   )
   ring.renderOrder = 99
   return (b: Pose, t: number, camera: T.Camera, m: Motion, detailView = false) => {
+    // Keep the yellow guide visible when looking back from the tap.
+    sink.visible = !(
+      privateWash &&
+      (m === 'siku' ||
+        m === 'kaki' ||
+        ((m === 'wajah' || m === 'mulut') && detailView) ||
+        (m === 'usap' && camera.position.z > 1.5))
+    )
     backsplash.visible = !detailView
     const limit = m === 'kaki' ? 0.038 + b.splash * 4.72 : 0.038 + 1.483 * b.splash
     // The yellow guide tracks the area to wash. In a dry, clothed
@@ -230,8 +240,11 @@ export function room(scene: T.Scene, wet: boolean, prayer: string, privateWash =
     const detail = m === 'kaki' ? b.arm[1].pinky : m === 'tangan' ? 0.72 : 0
     const width = b.water * (1 - 0.438 * detail)
     water.opacity = 0.76 - 0.312 * detail
-    stream.scale.set(width, (1.824 - limit) / 1.724, width)
-    stream.position.y = (1.824 + limit) / 2
+    // Looking back through the tap, keep only the falling water in frame.
+    tap.visible = !(privateWash && m === 'tangan' && detailView)
+    const source = tap.visible ? 1.824 : 3.2
+    stream.scale.set(width, (source - limit) / 1.724, width)
+    stream.position.y = (source + limit) / 2
     ring.visible = !!b.mark
     if (b.mark) {
       ring.position.copy(b.mark)

@@ -37,6 +37,8 @@ function clothMotion(m, p, previous, variant) {
 
 const preview = process.argv.includes('--lihat')
 const seatedOnly = process.argv.includes('--tasyahud')
+const washOnly = process.argv.includes('--wudhu')
+const partial = seatedOnly || washOnly
 const where = preview ? 'tes/hasil/akhwat-pose' : 'public/akhwat'
 await mkdir(where, { recursive: true })
 const browser = await openBrowser()
@@ -221,7 +223,7 @@ try {
           ({
             sapa: [0],
             siku: [0.05, 0.292, 0.79],
-            mulut: [0.05, 0.179, 0.867],
+            mulut: [0.034, 0.48, 0.896],
             wajah: [0.05, 0.481, 0.893],
             usap: wipeViews,
           }[m] || [0.075, 0.46, 1])
@@ -258,18 +260,28 @@ try {
       }
       return unique
     })
-    if (seatedOnly) {
+    if (partial) {
       // A partial render is safe only with the exact same still identifiers.
       const current = await readFile('src/poseAkhwat.json', 'utf8')
       if (current.trim() !== JSON.stringify(map))
         throw new Error('Buat ulang semua pose akhwat terlebih dahulu.')
       for (const [i, group] of jobs.entries()) {
-        jobs[i] = group.filter(
-          ({ frame: { motion, progress, previous, variant } }) =>
-            i === 2 && seatedLoad(pose(motion, progress, previous, 1.5, variant)) > 0,
+        jobs[i] = group.filter(({ frame: { motion, progress, previous, variant } }) =>
+          washOnly ? i === 1 : i === 2 && seatedLoad(pose(motion, progress, previous, 1.5, variant)) > 0,
         )
       }
     }
+    // These alternate cameras are specific to the dressed character.
+    // Keep the shared pose indices stable, even for a partial export.
+    const views = jobs[1].filter(
+      ({ frame }) => frame.motion === 'mulut' || frame.motion === 'wajah' || frame.motion === 'siku',
+    )
+    jobs[1].push(
+      ...views.map(({ file, frame }) => ({
+        file: 'samping-' + file,
+        frame: { ...frame, angle: true },
+      })),
+    )
     console.log(
       jobs.map((j) => j.length),
       'gambar unik',
@@ -295,10 +307,10 @@ try {
           console.log('Pose', batch[0].file, Math.round((Date.now() - time) / 1000) + ' s')
       }
     }
-    if (!seatedOnly) await writeFile('src/poseAkhwat.json', JSON.stringify(map) + '\n')
+    if (!partial) await writeFile('src/poseAkhwat.json', JSON.stringify(map) + '\n')
   }
   if (!preview) {
-    if (!seatedOnly) await greeting()
+    if (!partial) await greeting()
     if (!process.argv.includes('--sapa')) await allFrames()
   }
 } finally {

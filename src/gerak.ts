@@ -216,7 +216,7 @@ function path(t: number, ...keys: [number, Target][]) {
   return keys.at(-1)![1]
 }
 // Shape-preserving Hermite interpolation. Non-extreme waypoints keep moving.
-function curve(t: number, ...keys: [number, number][]) {
+export function curve(t: number, ...keys: [number, number][]) {
   const i = keys.findIndex(([k]) => k >= t)
   if (i < 1) return keys[i === 0 ? 0 : keys.length - 1][1]
   const slope = (j: number) => (keys[j + 1][1] - keys[j][1]) / (keys[j + 1][0] - keys[j][0])
@@ -233,7 +233,7 @@ function curve(t: number, ...keys: [number, number][]) {
 }
 // Two-link IK. Keep a small bend near extension and soften the last bit of
 // reach instead of allowing the elbow to snap straight or the arm to grow.
-function solve(a: Vector3, goal: Vector3, pole: Vector3, l1: number, l2: number, ease = 0.003) {
+export function solve(a: Vector3, goal: Vector3, pole: Vector3, l1: number, l2: number, ease = 0.003) {
   const axis = goal.clone().sub(a),
     d = axis.length()
   axis.normalize()
@@ -1031,9 +1031,21 @@ function headFrame(b: Plan, p: number) {
   const pitch = rotX(b.bend + b.look)
   return { pitch, onHead: (pt: Vector3) => pt.applyQuaternion(pitch).add(neck) }
 }
+// Keep the body, fabric and teaching aids on the same part of each stroke.
+export function headStroke(t: number) {
+  const travel = between(t, wipe.front, wipe.back) - between(t, wipe.return, wipe.frontAgain)
+  return { travel, theta: 0.52 + 2.693 * travel }
+}
+export function faceStroke(t: number) {
+  const lift = between(t, 0.103, 0.416) - between(t, 0.765, 1)
+  const wipe = between(t, 0.424, 0.782)
+  const draw = between(t, 0.476, 0.65) - between(t, 0.712, 0.875)
+  return { lift, wipe, cheek: sin(PI * wipe), draw }
+}
+
 function wipeHead(b: Plan, t: number, scoop: (s: number) => Target, rest: (s: number) => Target) {
   const lift = between(t, 0.035, wipe.front)
-  const travel = between(t, wipe.front, wipe.back) - between(t, wipe.return, wipe.frontAgain)
+  const { travel, theta } = headStroke(t)
   const ears = between(t, wipe.toEars, wipe.ears)
   const stroke = between(t, 0.746, wipe.finish)
   const lower = between(t, wipe.release, 1)
@@ -1046,7 +1058,6 @@ function wipeHead(b: Plan, t: number, scoop: (s: number) => Target, rest: (s: nu
   b.arm = sides.map((s) => {
     // Fit a tangent to the hair at the ball of the palm. The fingers
     // follow the curve, and the thumbs stay on the outside of the pair.
-    const theta = 0.52 + 2.693 * travel
     const u = 0.12 + 0.07 * between(travel, 0.05, 0.885)
     const rx = 0.348,
       ry = 0.381,
@@ -1154,13 +1165,49 @@ function wipeHead(b: Plan, t: number, scoop: (s: number) => Target, rest: (s: nu
 const breathing = (p: number, bend: number) =>
   0.009 * sin(4 * PI * p) * sin(PI * p) ** 2 * (1 - clamp(bend))
 
+// Both the dressed demonstration and the articulated teaching model use
+// the same order, timing and release for the four spaces on each foot.
+export function toeStroke(p: number, hold = 0) {
+  const { t, side, idx } = cycle('kaki', p)
+  const local = ((idx % 3) + t) / 3
+  const time = local / 2
+  const visits = toeContacts.map((at) => 1 - between(Math.abs(time - at), 0.003, 0.0165))
+  const index = (i: number) => (side < 0 ? 3 - i : i)
+  const order = (values: number[]) =>
+    curve(
+      time,
+      ...toeContacts.flatMap((at, i): [number, number][] => {
+        const value = values[index(i)]
+        return hold
+          ? [
+              [at - hold, value],
+              [at + hold, value],
+            ]
+          : [[at, value]]
+      }),
+    )
+  return {
+    side,
+    local,
+    t,
+    cleaning: between(local, 0.241, 0.366) - between(local, 0.631, 0.757),
+    press: Math.max(...visits),
+    x: side * order([-0.051, -0.004, 0.037, 0.074]),
+    z: order([0.352, 0.345, 0.333, 0.319]),
+    fan: [0, 1, 2, 3, 4].map((i) =>
+      visits.reduce((sum, w, j) => sum + w * (i <= index(j) ? -1 : 1) * 0.237, 0),
+    ),
+  }
+}
+
 function wash(m: Motion, p: number): Plan {
   const { t, side, idx } = cycle(m, p)
   const hip = v(0, 0.848, -0.015)
   const foot = m === 'kaki'
   const local = ((idx % 3) + t) / 3
   const high = foot ? between(local, 0, 0.143) - between(local, 0.883, 1) : 0
-  const cleaning = foot ? between(local, 0.241, 0.366) - between(local, 0.631, 0.757) : 0
+  const stroke = foot ? toeStroke(p) : null
+  const cleaning = stroke?.cleaning ?? 0
   const heel = between(t, 0.057, 0.675) - between(t, 0.746, 0.998)
   const legs: Leg[] = sides.map((s) => {
     const f = side === s ? high : 0
@@ -1257,13 +1304,10 @@ function wash(m: Motion, p: number): Plan {
   }
   if (m === 'wajah' || m === 'mulut') {
     const both = m === 'wajah'
-    const lift = between(t, 0.103, 0.416) - between(t, 0.765, 1)
-    const wipe = between(t, 0.424, 0.782)
-    const draw = between(t, 0.476, 0.65) - between(t, 0.712, 0.875)
+    const { lift, wipe, cheek, draw } = faceStroke(t)
     b.bend += 0.059 * lift
     b.look += both ? 0.059 * lift : 0.087 * lift - 0.162 * draw
     const { pitch, onHead } = headFrame(b, p)
-    const cheek = sin(PI * wipe)
     b.arm = sides.map((s) => {
       const start = scoop(s)
       if (!both && s === 1) return tween(start, rest(s), between(p, 0, 0.124) - between(p, 0.884, 1))
@@ -1304,7 +1348,7 @@ function wash(m: Motion, p: number): Plan {
   }
   if (m === 'siku') {
     const f = between(t, 0.085, 0.713) - between(t, 0.795, 1)
-    const move = between(local, 0.0, 0.063) - between(local, 0.923, 1)
+    const move = between(local, 0, 0.063) - between(local, 0.923, 1)
     b.turn = side * 0.163 * move
     const steady = arm(
       v(side * 0.127, 1.496 + 0.088 * f, 0.885 - 0.064 * f),
@@ -1355,25 +1399,10 @@ function wash(m: Motion, p: number): Plan {
       )
       return tween(rest(s), a, high)
     })
-    if (cleaning > 0) {
-      // Open a single gap at a time. Lift the little finger clear of
-      // the nail before moving across to the neighbouring gap.
-      const time = local / 2
-      const visits = toeContacts.map((at) => 1 - between(Math.abs(time - at), 0.003, 0.0165))
-      const index = (i: number) => (side < 0 ? 3 - i : i)
-      const separation = [-0.051, -0.004, 0.037, 0.074]
-      const reachZ = [0.352, 0.345, 0.333, 0.319]
-      const order = (values: number[]) =>
-        curve(time, ...toeContacts.map((at, i): [number, number] => [at, values[index(i)]]))
-      const press = Math.max(...visits)
-      leg.fan = [0, 1, 2, 3, 4].map((i) =>
-        visits.reduce((sum, w, j) => sum + w * (i <= index(j) ? -1 : 1) * 0.237, 0),
-      )
-      const tip = v(
-        side * order(separation),
-        mix(0.001, -0.111, press),
-        order(reachZ) + 0.007 * (1 - press),
-      )
+    if (stroke && cleaning > 0) {
+      const { press, x, z, fan } = stroke
+      leg.fan = fan
+      const tip = v(x, mix(0.001, -0.111, press), z + 0.007 * (1 - press))
         .applyAxisAngle(X, leg.pitch)
         .add(leg.ankle)
       const active = arm(

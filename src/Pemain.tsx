@@ -134,13 +134,18 @@ export default function Pemain({
   }, [frame, home, prayer, reduced, example])
   useEffect(() => {
     if (home || status !== 'failed') return
-    const timer = setInterval(() => setStill(stillFile(frame.current)), 120)
+    const timer = setInterval(() => {
+      const f = frame.current
+      setStill(stillFile(f) + (f.angle ? '-samping' : ''))
+    }, 120)
     return () => clearInterval(timer)
   }, [home, frame, status])
   return (
     <div className={'pemain ' + status} role="img" aria-label={label}>
       <canvas ref={canvas} aria-hidden="true" />
-      {status !== 'ready' && <img alt="" src={poseImage(example, stillFile(frame.current))} />}
+      {status !== 'ready' && (
+        <img alt="" src={poseImage(example, stillFile(frame.current), frame.current.angle)} />
+      )}
       {status === 'failed' && !home && <small>Mode gambar</small>}
     </div>
   )

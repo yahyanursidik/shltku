@@ -346,7 +346,22 @@ for label, knee, placement in [('Pegang-Paha',False,'_pegang'), ('Pegang-Lutut',
     continuous_review(s,'Isya-Isyarat-Doa-Lingkaran-Kiri-'+label,between=knee,between_left=placement,move_dua=True,ring_dua=True)
 continuous_review(s,'Isya-Antara-Kanan-Paha-Kiri-Terbuka',between_left='_terbuka')
 continuous_review(s,'Isya-Isyarat-Doa-Lingkaran-Kanan-Paha-Kiri-Terbuka',between_left='_terbuka',move_dua=True,ring_dua=True)
-wet=create('Wudhu','siap tangan mulut wajah siku usap kaki tutup')
+wet=create('Wudhu','siap tangan mulut wajah siku usap kaki tutup' + (' usap_detail kaki_detail' if akhwat else ''))
+if akhwat:
+    palms=wet.timeline_markers['Wudhu_tangan'].frame
+    rinse=wet.timeline_markers['Wudhu_mulut'].frame
+    for label,offset in [('Pertemuan telapak',28),('Putaran pergelangan',73)]:
+        wet.timeline_markers.new(label,frame=palms+offset)
+    for label,offset in [('Menadah air',8),('Berkumur',42),('Membersihkan hidung',65),('Menurunkan tangan',85)]:
+        wet.timeline_markers.new(label,frame=rinse+offset)
+    brow=wet.timeline_markers['Wudhu_wajah'].frame
+    arms=wet.timeline_markers['Wudhu_siku'].frame
+    for label,offset in [('Dahi',34),('Pipi',48),('Dagu',61)]:
+        wet.timeline_markers.new(label,frame=brow+offset)
+    for side,offset in [('kanan',0),('kiri',252)]:
+        wet.timeline_markers.new('Pergelangan '+side,frame=arms+offset+31)
+        wet.timeline_markers.new('Siku '+side,frame=arms+offset+62)
+    wet.timeline_markers.new('Ganti tangan',frame=arms+252)
 wet.timeline_markers.new('Sela jari tangan',frame=wet.timeline_markers['Wudhu_tangan'].frame+144)
 for side,offset in [('kanan',0),('kiri',324)]:
     for n,t in enumerate((.2,1.4/6,1.6/6,.3),1):
@@ -358,8 +373,15 @@ if akhwat:
     # Skin and nail details never appear on the feet of the dressed child.
     # While teaching, switch cameras to the two independent, mint models.
     feet=wet.timeline_markers['Wudhu_kaki'].frame
+    diagram=wet.timeline_markers['Wudhu_usap_detail'].frame
     finish=wet.timeline_markers['Wudhu_tutup'].frame
-    left=feet+(finish-feet)//2
+    teaching=wet.timeline_markers['Wudhu_kaki_detail'].frame
+    left=teaching+(finish-feet)//2
+    for side,offset in [('kanan',0),('kiri',324)]:
+        wet.timeline_markers.new('Mata kaki '+side,frame=feet+offset+74)
+        for n,t in enumerate((.2,1.4/6,1.6/6,.3),1):
+            wet.timeline_markers.new(f'Peraga sela {side} {n}',frame=teaching+offset+round(648*t))
+    wet.timeline_markers.new('Ganti kaki',frame=feet+324)
     main_camera=wet.camera
     def guide_camera(label,point,target,size):
         cam=main_camera.copy()
@@ -371,10 +393,12 @@ if akhwat:
         face(cam,target)
         return cam
     wet.timeline_markers['Wudhu_siap'].camera=main_camera
-    wet.timeline_markers['Wudhu_usap'].camera=guide_camera('Kamera usapan',(-4,-2.4,4.6),(0,-.53,2.04),2.44)
-    wet.timeline_markers['Wudhu_kaki'].camera=guide_camera('Kamera alat peraga kaki',(2.3,-4,2.84),(0,-1,.59),1.56)
+    wet.timeline_markers['Wudhu_usap'].camera=guide_camera('Kamera jilbab',(-4,-2.2,3.67),(0,-.42,2.04),3.12)
+    wet.timeline_markers['Wudhu_usap_detail'].camera=guide_camera('Kamera usapan',(-4,-2.4,4.6),(0,-.53,2.04),2.44)
+    wet.timeline_markers['Wudhu_kaki'].camera=guide_camera('Kamera rok dan lengan',(-3.5,-4.6,3.12),(0,-.67,1.42),3.86)
+    wet.timeline_markers['Wudhu_kaki_detail'].camera=guide_camera('Kamera alat peraga kaki',(2.3,-4,2.84),(0,-1,.59),1.56)
     wet.timeline_markers['Wudhu_tutup'].camera=main_camera
-    layers=[(1,'anak'),(start,'kepala'),(feet,'kanan'),(left,'kiri'),(finish,'anak')]
+    layers=[(1,'anak'),(start,'anak'),(feet,'anak'),(finish,'anak'),(diagram,'kepala'),(teaching,'kanan'),(left,'kiri')]
     layers_by_object={}
     for ob in list(wet.objects):
         if ob.type!='MESH': continue
@@ -397,7 +421,7 @@ if akhwat:
                 layer=side
         layers_by_object[ob.name]=layer
         for frame,show in layers:
-            ob.hide_viewport=ob.hide_render=show!=layer
+            ob.hide_viewport=ob.hide_render=show!=layer or (frame==feet and ob.name.startswith(('Keran','Ujung keran','Dinding keran')))
             ob.keyframe_insert(data_path='hide_viewport',frame=frame)
             ob.keyframe_insert(data_path='hide_render',frame=frame)
     for frame,expected in layers+[(1,'anak')]:
@@ -405,7 +429,9 @@ if akhwat:
         visible=[ob.name for ob in wet.objects if ob.type=='MESH' and not ob.hide_render]
         shown=[name for name in visible if name in layers_by_object]
         assert {layers_by_object[name] for name in shown}=={expected},shown
-        assert any('Kerudung' in name for name in visible)==(expected=='anak')
+        # The moving hood is now skinned. glTF gives its name to the armature.
+        assert any(getattr(wet.objects[name].active_material, 'name', '').split('.')[0] == 'Kerudung'
+                   for name in visible)==(expected=='anak')
         assert any('Skema_kepala' in name for name in visible)==(expected=='kepala')
         if expected in ('kanan','kiri'):
             assert len(shown)==7,shown
@@ -431,8 +457,8 @@ for scene,key,offset,target in [
     (s,'Shalat_itidal_sedekap',115,'itidal-sedekap'),
     (s,'Shalat_itidal',115,'itidal-samping'),
     (wet,'Wudhu_tangan',144,'sela-tangan'),
-    (wet,'Wudhu_kaki',151,'sela-kanan'),
-    (wet,'Wudhu_kaki',497,'sela-kiri'),
+    (wet,'Wudhu_kaki_detail' if akhwat else 'Wudhu_kaki',151,'sela-kanan'),
+    (wet,'Wudhu_kaki_detail' if akhwat else 'Wudhu_kaki',497,'sela-kiri'),
     (s,'Shalat_ruku',110,'cek'),
     (s,'Shalat_sujud_lutut',76,'lutut-dahulu'),
     (s,'Shalat_sujud_lutut',101,'tangan-menyusul'),

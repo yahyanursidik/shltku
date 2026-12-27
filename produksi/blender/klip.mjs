@@ -96,6 +96,11 @@ const cases = [
   ['Shalat', seq],
 ]
 for (const [name, ss] of cases) {
+  if (process.argv.includes('--wudhu') && name !== 'Wudhu') continue
+  // Append teaching diagrams after all eight dressed demonstrations.
+  const detail =
+    akhwat && name === 'Wudhu' ? ss.filter((s) => s.motion === 'usap' || s.motion === 'kaki') : []
+  const motions = [...ss, ...detail]
   const scene = new Scene()
   const gltf = await new GLTFLoader().parseAsync(
     raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength),
@@ -120,10 +125,13 @@ for (const [name, ss] of cases) {
   const seen = new Set(),
     clips = []
   const fps = 24
-  for (let index = 0; index < ss.length; index++) {
-    const { motion, seconds, variant } = ss[index]
-    const prev = ss[index - 1]?.motion
-    const id = clipId(motion, prev, variant)
+  for (let index = 0; index < motions.length; index++) {
+    const { motion, seconds, variant } = motions[index]
+    const guide = index >= ss.length
+    const prev = guide
+      ? ss[ss.findIndex((s) => s.motion === motion) - 1].motion
+      : motions[index - 1]?.motion
+    const id = guide ? motion + '_detail' : clipId(motion, prev, variant)
     if (seen.has(id)) continue
     seen.add(id)
     const values = nodes.map(() => ({ position: [], quaternion: [], scale: [] }))
@@ -135,13 +143,15 @@ for (const [name, ss] of cases) {
       const p = frame / f
       const c = cycle(motion, p)
       const body = pose(motion, p, prev, (seconds * frame) / f, variant)
-      rig(body, motion, c.side, c.t)
+      rig(body, motion, c.side, c.t, guide)
       return body
     }
+    // Keep half-frame keys for the short insertions on the teaching foot.
+    const rate = guide && motion === 'kaki' ? 2 : 1
     const frames =
-      akhwat && name === 'Shalat'
+      akhwat && (name === 'Shalat' || (name === 'Wudhu' && !guide))
         ? clothFrames(nodes, f, applyPose)
-        : Array.from({ length: f + 1 }, (_, i) => i)
+        : Array.from({ length: f * rate + 1 }, (_, i) => i / rate)
     for (const i of frames) {
       applyPose(i)
       times.push(i / fps)

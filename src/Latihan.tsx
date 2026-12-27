@@ -139,6 +139,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
   const paud = settings.level === 'PAUD',
     auto = settings.mode === 'Lihat'
   const hidden = settings.mode === 'Coba sendiri' && !help
+  const stageImage = useRef<HTMLDivElement>(null)
   const frame = useRef<Frame>({
     motion: step?.motion || 'tegak',
     previous,
@@ -320,6 +321,9 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     restart((r) => r + 1)
   }
   function excerpt(start: number, stop: number) {
+    // On a short screen the ear button can sit below the whole player.
+    if (motion === 'usap' || (simulation && motion === 'kaki'))
+      stageImage.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
     zoom('detail')
     elapsed.current = start * step.seconds * 1000
     Object.assign(frame.current, { progress: start, time: elapsed.current / 1000, close: true })
@@ -556,7 +560,24 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     footText ||
     stageText ||
     indexText ||
+    (simulation &&
+      motion === 'kaki' &&
+      !near &&
+      count % 3 === 0 &&
+      'Kaus kaki hanya untuk simulasi. Basuh kulit kaki ' +
+        (count < 3 ? 'kanan' : 'kiri') +
+        ' sampai mata kaki.') ||
     (phase !== 'diam' && rinseText) ||
+    (settings.example === 'Akhwat' &&
+      motion === 'usap' &&
+      !near &&
+      count === 0 &&
+      'Basahi kedua telapak tangan. Ini simulasi berjilbab.') ||
+    (settings.example === 'Akhwat' &&
+      motion === 'usap' &&
+      !near &&
+      count === 1 &&
+      'Usap kepala langsung dari depan ke belakang. Coba Lihat dekat.') ||
     (motion === 'usap'
       ? wipeCue(count, paud)
       : ((near || phase !== 'diam') && handCue(step.motion, count, paud, step.variant)) ||
@@ -594,16 +615,30 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
           className="stage"
           data-motion={motion}
           data-simulation={simulation ? '' : undefined}
-          data-hands={hands || motion === 'tangan' || motion === 'kaki' ? '' : undefined}
+          data-hands={
+            hands ||
+            motion === 'tangan' ||
+            motion === 'kaki' ||
+            (simulation && (motion === 'mulut' || motion === 'wajah' || motion === 'siku'))
+              ? ''
+              : undefined
+          }
           data-feet={feet ? '' : undefined}
           data-gaze={showGaze ? '' : undefined}
         >
-          <div className="stage-img" hidden={hidden}>
+          <div ref={stageImage} className="stage-img" hidden={hidden}>
             <Pemain
               frame={frame}
               key={settings.example}
               example={settings.example}
-              label={settings.example + '. ' + step.label + '. ' + cue}
+              label={
+                settings.example +
+                '. ' +
+                step.label +
+                '. ' +
+                (simulation && motion === 'kaki' && near ? 'Alat peraga kaki. ' : '') +
+                cue
+              }
               onStill={setImages}
               prayer={lesson}
               onReady={setReady}

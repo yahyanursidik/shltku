@@ -27,7 +27,7 @@ function oval(x: number, y: number, z: number, w: number, h: number, d: number, 
   return g.scale(w, h, d).translate(x, y, z)
 }
 const nail = '#ffc29e'
-export function hand(parent: T.Group, s: number) {
+export function hand(parent: T.Group, s: number, longCuffs = false) {
   const root = new T.Group()
   root.name = s < 0 ? 'Telapak_kanan' : 'Telapak_kiri'
   parent.add(root)
@@ -164,18 +164,26 @@ export function hand(parent: T.Group, s: number) {
     }: Pose['arm'][number]) => {
       const c = curl * (0.823 + i * 0.12)
       const rest = i === 0 ? clamp((indexBend - 0.3) / 0.7) ** 2 : 0
-      const angles = paired ? [0.478, 0.158, -0.162, -0.525] : [0.187, 0.027, -0.103, -0.299]
+      const relaxed = [0.187, 0.027, -0.103, -0.299][i]
+      // Blend into the wider fan as the long cuffs meet. Interlacing
+      // is driven mainly by the middle joints once the gaps are open.
+      const fan = longCuffs
+        ? mix(relaxed, [0.662, 0.213, -0.223, -0.68][i], paired)
+        : paired
+          ? [0.478, 0.158, -0.162, -0.525][i]
+          : relaxed
       const q = new T.Quaternion().setFromAxisAngle(
         dz,
         -PI / 2 +
           mix(
-            angles[i] * spread * (i === 0 ? 1 - ear : 1),
+            fan * spread * (i === 0 ? 1 - ear : 1),
             i === 0 ? (tasyahud ? 0.21 - 0.11 * indexBend : 0.246 - 0.146 * indexBend) : 0,
             point,
           ),
       )
       const p = v(x, y, s * (i === 3 ? 0.011 : 0.002))
-      // Seat the knuckle in the web of the hand as the fingers gather.
+      // Let the knuckles fan slightly with the web of the hand.
+      if (longCuffs && paired) p.y += [0.016, 0.005, -0.007, -0.017][i] * paired * spread
       if (tasyahud && i === 0) p.x -= 0.004 * point
       for (let j = 0; j < 3; j++) {
         // +Y rotates to +Z on a positive X rotation in finger space.
@@ -183,12 +191,19 @@ export function hand(parent: T.Group, s: number) {
         if (weave)
           angle = mix(
             angle,
-            [
-              [0.526, 0.083, 0.039],
-              [0.482, 0.078, 0.035],
-              [0.517, 0.08, 0.042],
-              [0.6, 0.087, 0.055],
-            ][i][j],
+            longCuffs
+              ? [
+                  [0.046, 0.616, 0.259],
+                  [0.054, 0.652, 0.256],
+                  [0.056, 0.663, 0.259],
+                  [0.063, 0.754, 0.289],
+                ][i][j]
+              : [
+                  [0.526, 0.083, 0.039],
+                  [0.482, 0.078, 0.035],
+                  [0.517, 0.08, 0.042],
+                  [0.6, 0.087, 0.055],
+                ][i][j],
             weave,
           )
         if (pinky)
@@ -248,10 +263,11 @@ export function hand(parent: T.Group, s: number) {
     root.position.copy(a.wrist)
     root.quaternion.copy(a.q)
     let flex = mix(mix(mix(0.22 + 0.39 * a.curl, 0.103, a.scalp), 0.418, a.ear), -0.017, a.paired)
+    if (longCuffs) flex -= 0.246 * a.paired
     let swing = mix(mix(-1.049 + 0.345 * a.spread, -0.872, a.scalp), -0.604, a.ear)
     // Local thumb flexion and abduction are independent of wrist roll.
     for (const [weight, bend, angle] of [
-      [a.weave, 0.119, -0.66],
+      [a.weave, longCuffs ? -0.12 : 0.119, -0.66],
       [a.pinky, 0.25, -0.92],
       [a.open, 0.062, -0.895],
       [a.cover, s < 0 ? 0.295 : 0.019, s < 0 ? -0.961 : -1.103],

@@ -5,6 +5,8 @@ import { asset } from './aset.ts'
 import { bind, cloth, limb, shade, tone, sawo, loft, type Ring } from './bentuk.ts'
 import { hand, foot } from './telapak.ts'
 import { outfit, wipeDiagram } from './akhwat.ts'
+import { guideFoot } from './kakiWudhu.ts'
+import { coveredWash } from './jilbabWudhu.ts'
 import { lining } from './lapisanMukena.ts'
 import type { Example } from './state.ts'
 import { fitCap } from './kopiah.ts'
@@ -153,6 +155,13 @@ export async function character(
         const hem = 1 + 0.083 * clamp((0.32 - p.y) / 0.32)
         p.x *= hem
         p.z *= hem
+        if (wet) {
+          // The seated lining ends at the waistband. The long outer
+          // shawl falls over both layers when the child bends forward.
+          p.x *= 0.8
+          p.y = 0.293 + 0.542 * (p.y + 0.411)
+          p.z *= 0.647
+        }
       }
       const underArm =
         clamp((Math.abs(p.x) - 0.218) * 8) * clamp((1.24 - h) * 3) * clamp((h - 0.371) * 2)
@@ -160,13 +169,10 @@ export async function character(
     })
     const material = cloth(o.name, o.name === 'Baju_5' ? 0.365 : 0.8)
     torso.push(
-      bind(
-        root,
-        o.name,
-        g,
-        material,
-        [0, 0, 0, 0, 0],
-        (y, z) => 4 * clamp((0.462 - y) / 0.584) * (0.965 - 0.578 * clamp(z * 4)),
+      bind(root, o.name, g, material, [0, 0, 0, 0, 0], (y, z) =>
+        girl && wet
+          ? 4 * clamp((1.055 - y) / 0.74)
+          : 4 * clamp((0.462 - y) / 0.584) * (0.965 - 0.578 * clamp(z * 4)),
       ),
     )
   })
@@ -176,9 +182,9 @@ export async function character(
     root.add(footGuide)
   }
   const limbs = [-1, 1].map((s, i) => {
-    const arm = prayerDress ? null : limb(root, s, false, wet, girl),
+    const arm = girl && !home ? null : limb(root, s, false, wet, girl),
       leg = prayerDress ? null : limb(root, s, true, wet, girl)
-    const palm = hand(root, s),
+    const palm = hand(root, s, wet && girl),
       sole = foot(root, s, prayerDress ? 'stocking' : girl ? 'sock' : wet ? 'rinse' : 'bare'),
       guide = footGuide ? foot(footGuide, s, 'guide') : null
     const film =
@@ -226,8 +232,11 @@ export async function character(
     }
   })
   const diagram = girl && wet ? wipeDiagram(root, chest, head, face) : null
-  return (b: Pose, motion: string, side: number, phase: number) => {
-    diagram?.(motion)
+  return (b: Pose, motion: string, side: number, phase: number, detail = false) => {
+    const guide = detail && (motion === 'kaki' || motion === 'usap')
+    diagram?.(guide ? motion : '')
+    if (diagram && !guide) b = coveredWash(b)
+    if (diagram && guide && motion === 'kaki') b = guideFoot(b)
     if (footGuide) {
       footGuide.children[0].visible = motion !== 'kaki' || side < 0
       footGuide.children[1].visible = motion !== 'kaki' || side > 0
@@ -243,6 +252,13 @@ export async function character(
       parts.forEach((bone, i) => {
         const f = i / 4
         bone.position.copy(b.hip)
+        if (girl && wet) {
+          const fold = between(b.bend, 0.25, 0.829)
+          bone.position.y += (0.125 * f + 0.095 * sin(PI * f)) * fold
+          bone.scale.set(1 - 0.102 * fold, 1, 1 - 0.147 * fold)
+          bone.rotation.set(b.bend * (1 - 0.862 * f * f), 0, b.lean * (1 - f), 'ZXY')
+          return
+        }
         bone.position.y += 0.126 * onFloor * f
         bone.rotation.set(
           b.bend + (hipAngle - b.bend) * (0.821 - 0.514 * onFloor) * f,

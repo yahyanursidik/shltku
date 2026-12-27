@@ -4,9 +4,11 @@ import frameTable from './poseAkhwat.json'
 
 // The keys are shared by live playback, the movement picker and offline mode.
 const frames: Record<string, (number | null)[]> = frameTable
-export function poseImage(example: Example, file: string) {
+export function poseImage(example: Example, file: string, angle = false) {
   if (example !== 'Akhwat') return asset('/pose/' + file + '.webp')
   const end = file.lastIndexOf('-')
-  const id = frames[file.slice(0, end)]?.[Number(file.slice(end + 1))]
-  return asset('/akhwat/' + (id ?? 0) + '.webp')
+  const key = file.slice(0, end)
+  const id = frames[key]?.[Number(file.slice(end + 1))]
+  const side = angle && (key === 'mulut' || key === 'wajah' || key === 'siku') && id != null
+  return asset('/akhwat/' + (side ? 'samping-' : '') + (id ?? 0) + '.webp')
 }

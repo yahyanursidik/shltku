@@ -6,7 +6,9 @@ import { prayerSocks } from '../src/mukena.ts'
 import { clothFrames } from '../produksi/blender/selang.mjs'
 import { surface, crosses, sweep, sweptContact } from './perpotongan.mjs'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { pose, v, cycle, ukuran } from '../src/gerak.ts'
+import { toeContacts } from '../src/sela.ts'
+import { coveredWash } from '../src/jilbabWudhu.ts'
+import { pose, v, cycle, ukuran, socket } from '../src/gerak.ts'
 import { character } from '../src/karakter.ts'
 import { steps, sourceUrl } from '../src/materi.ts'
 import { withGrip } from '../src/variasi.ts'
@@ -22,9 +24,9 @@ async function model(wet = false, home = false, example = 'Akhwat') {
   const scene = new Scene()
   const update = await character(scene, wet, home, gltf.scene, example)
   const find = (n) => scene.getObjectByName(n)
-  const draw = (m, p, previous, variant) => {
+  const draw = (m, p, previous, variant, detail = false) => {
     const c = cycle(m, p)
-    const joints = update(pose(m, p, previous, 1.5, variant), m, c.side, c.t)
+    const joints = update(pose(m, p, previous, 1.5, variant), m, c.side, c.t, detail)
     scene.updateMatrixWorld(true)
     const visible = []
     scene.traverseVisible((o) => {
@@ -69,7 +71,7 @@ test('Akhwat tanpa mata atau rambut terbuka di serambi, wudhu dan shalat', async
 test('Skema kepala dan alat peraga kaki terpisah dari karakter akhwat yang berpakaian lengkap', async () => {
   const { draw, find } = await model(true)
   for (const p of [0, 0.208, 0.305, 0.397, 0.6, 0.79, 0.865, 1]) {
-    const { visible } = draw('usap', p, 'siku')
+    const { visible } = draw('usap', p, 'siku', undefined, true)
     assert.ok(find('Skema_usap').visible)
     const allowed = ['Telapak_kanan', 'Telapak_kiri', 'Skema_usap'].map(find)
     for (const mesh of visible)
@@ -81,7 +83,7 @@ test('Skema kepala dan alat peraga kaki terpisah dari karakter akhwat yang berpa
     assert.equal(visible.filter((o) => o.name.startsWith('Jejak_air_')).length, 16)
   }
   for (const p of [0, 0.2, 0.24, 0.33, 0.48, 0.5, 0.7, 0.88, 1]) {
-    const { visible } = draw('kaki', p, 'usap')
+    const { visible } = draw('kaki', p, 'usap', undefined, true)
     const side = p < 0.5 ? 'kanan' : 'kiri'
     const allowed = [find('Peraga_' + side), find('Telapak_kanan'), find('Telapak_kiri')]
     assert.ok(find('Skema_kaki').visible)
@@ -98,7 +100,7 @@ test('Skema kepala dan alat peraga kaki terpisah dari karakter akhwat yang berpa
       for (let i = 0; i < color.count; i++) assert.ok(color.getX(i) < color.getY(i))
     }
   }
-  for (const m of ['tutup', 'siku', 'wajah', 'tangan', 'mulut', 'siap']) {
+  for (const m of ['tutup', 'kaki', 'siku', 'wajah', 'tangan', 'mulut', 'siap']) {
     const { visible } = draw(m, 0.23)
     assert.equal(find('Skema_usap').visible, false)
     assert.ok(visible.includes(find('Kerudung')))
@@ -857,7 +859,7 @@ test('Lihat kaki mengikuti kedua tumpuan asli dan kembali ke mukena lengkap', as
 
 test('Peragaan wudhu menutup kedua lengan hingga pergelangan dan kaki hingga ujungnya', async () => {
   const { find, draw } = await model(true)
-  for (const m of ['siap', 'tangan', 'mulut', 'wajah', 'siku', 'tutup']) {
+  for (const m of ['siap', 'tangan', 'mulut', 'wajah', 'siku', 'usap', 'kaki', 'tutup']) {
     for (let j = 0; j <= 8; j++) {
       const { visible } = draw(m, j / 8)
       assert.ok(visible.includes(find('Rok_wudhu')))
@@ -915,7 +917,7 @@ test('Rok, kerudung dan penutup kaki akhwat tetap di atas sajadah sepanjang perp
     }
   }
 })
-test('Pergantian karakter mempertahankan titik tumpu, jari dan arah kepala pada dua latihan', async () => {
+test('Pergantian karakter mempertahankan tumpuan, arah kepala dan peragaan telinga', async () => {
   for (const wet of [false, true]) {
     const a = await model(wet),
       b = await model(wet, false, 'Ikhwan')
@@ -930,16 +932,30 @@ test('Pergantian karakter mempertahankan titik tumpu, jari dan arah kepala pada 
     for (const [i, { motion, variant }] of seq.entries()) {
       for (const p of [0.15, 0.41, 0.77, 1]) {
         const args = [motion, p, seq[i - 1]?.motion, variant]
-        assert.deepEqual(a.draw(...args).joints, b.draw(...args).joints)
-        for (const name of [
-          'Telapak_kanan',
-          'Telapak_kiri',
-          'Kepala',
-          'Kaki_kanan',
-          'Kaki_kiri',
-          'Telunjuk',
-          'Kelingking',
-        ]) {
+        // The teaching foot follows the original ankle. The hands and
+        // toes have independent paths to clear the spaces between toes.
+        const girl = a.draw(...args, motion === 'kaki').joints
+        const boy = b.draw(...args).joints
+        for (const name of ['Kepala', 'Kaki_kanan', 'Kaki_kiri']) {
+          assert.ok(a.find(name).matrixWorld.equals(b.find(name).matrixWorld), name)
+        }
+        // The clothed arms need a wider path. The independent W06 teaching
+        // model still shows the original contacts with scalp and ears.
+        if (wet) {
+          for (const [j, side] of sides.entries()) {
+            assert.deepEqual(girl[j].ankle, boy[j].ankle)
+            if (motion === 'kaki')
+              assert.ok(a.find('Peraga_' + side).matrixWorld.equals(b.find('Kaki_' + side).matrixWorld))
+            const palm = a.find('Telapak_' + side)
+            assert.ok(palm.getWorldPosition(v()).distanceTo(girl[j].wrist) < 1e-6)
+            if (motion === 'usap' && p === 0.77)
+              assert.ok(Math.abs(girl[j].wrist.x) > Math.abs(boy[j].wrist.x))
+            if (motion === 'tangan') assert.ok(girl[j].wrist.distanceTo(boy[j].wrist) < 1e-6)
+          }
+          if (motion !== 'usap') continue
+          assert.deepEqual(a.draw(...args, true).joints, boy)
+        } else assert.deepEqual(girl, boy)
+        for (const name of ['Telapak_kanan', 'Telapak_kiri', 'Telunjuk', 'Kelingking', 'Ibu_jari']) {
           assert.ok(a.find(name).matrixWorld.equals(b.find(name).matrixWorld), name)
         }
       }
@@ -956,9 +972,381 @@ test('Mode gambar akhwat tersedia untuk setiap gambar langkah, pilihan, dan sudu
     const file = table[key]?.[Number(i)] + '.webp'
     assert.ok(files.has(file), id + ' → ' + file)
     used.add(file)
+    if (key === 'mulut' || key === 'wajah' || key === 'siku') {
+      const alternate = 'samping-' + file
+      assert.ok(files.has(alternate), alternate)
+      assert.ok(
+        !(await readFile('public/akhwat/' + file)).equals(await readFile('public/akhwat/' + alternate)),
+        alternate,
+      )
+      used.add(alternate)
+    }
   }
   assert.equal(files.size, used.size)
   assert.equal(new Set(table.usap).size, 28)
   assert.match(sourceUrl('Wudhu perempuan'), /21176/)
   assert.match(sourceUrl('Gerakan shalat perempuan'), /17736/)
+})
+
+test('Jilbab wudhu tetap menutup kepala dan jahitan lengan tidak membuka saat bergerak', async () => {
+  const { draw, find } = await model(true)
+  const cape = find('Khimar_sulam')
+  const ids = cape.geometry.attributes.skinIndex
+  const hood = find('Kerudung')
+  const ear = surface(find('Wajah_2'))
+  const shell = surface(hood)
+  const top = surface(cape)
+  const body = ['Baju_2', 'Rok_wudhu', 'Pinggang'].map((n) => surface(find(n)))
+  const sleeves = sides.map((side, i) => {
+    const ob = find('Lengan_' + side)
+    const join = cape.skeleton.bones.indexOf(find('Jahitan_wudhu_' + i))
+    const seam = []
+    for (let j = 0; j < ids.count; j++) if (ids.getX(j) === join) seam.push(j)
+    assert.equal(seam.length, 44)
+    const hands = []
+    find('Telapak_' + side).traverse((o) => {
+      if (o.isMesh) hands.push(surface(o))
+    })
+    return { ob, seam, cloth: surface(ob), hand: () => hands.flatMap((f) => f()) }
+  })
+  const a = v(),
+    b = v()
+  for (const { motion, seconds } of steps('Wudhu')) {
+    const n = seconds * (['usap', 'tangan', 'mulut', 'kaki'].includes(motion) ? 24 : 6)
+    for (let j = 0; j <= n; j++) {
+      const label = motion + ' ' + j + '/' + n
+      const { joints, visible } = draw(motion, j / n)
+      assert.ok(visible.includes(hood) && visible.includes(cape))
+      assert.ok(!find('Skema_usap').visible)
+      const shawl = top(),
+        kerchief = shell()
+      assert.ok(!crosses(kerchief)(ear()), label + ' telinga')
+      const cloth = crosses(shawl, neighbors)
+      const triangles = sleeves.reduce((sum, { seam }) => sum + 2 * seam.length, 0)
+      assert.ok(!cloth(shawl.slice(-triangles)), label + ' sambungan bahu')
+      const layers = body.map((f) => f())
+      const inner = layers.flat()
+      assert.ok(!cloth(inner), label + ' kain dalam')
+      if (motion === 'kaki') {
+        const skirt = layers[1]
+        assert.ok(!crosses(skirt, neighbors)(skirt), label + ' lipatan rok')
+        assert.ok(!cloth(shawl), label + ' lipatan jilbab')
+      }
+      const panels = sleeves.map((s) => s.cloth()),
+        hands = sleeves.map((s) => s.hand())
+      for (const [i, { ob, seam }] of sleeves.entries()) {
+        const where = label + ' ' + ob.name
+        const arm = panels[i]
+        const check = crosses(arm, neighbors)
+        assert.ok(!check(arm), where + ' lipatan siku')
+        // The middle section must follow the anatomical elbow even when
+        // a tight bend would pull a simple circular fillet away from it.
+        const elbow = ob.skeleton.bones[11].position
+        assert.ok(elbow.distanceTo(joints[i].elbow) < 1e-5, where + ' pusat siku')
+        assert.ok(!check(inner), where + ' tubuh')
+        assert.ok(!cloth(arm), where + ' jilbab')
+        assert.ok(!check(hands[1 - i]), where + ' tangan lain')
+        if (!i) assert.ok(!check(panels[1]), where + ' lengan lain')
+        assert.ok(!cloth(hands[i]), where + ' telapak')
+        for (const [k, id] of seam.entries()) {
+          cape.getVertexPosition(id, a).applyMatrix4(cape.matrixWorld)
+          ob.getVertexPosition(k, b).applyMatrix4(ob.matrixWorld)
+          assert.ok(a.distanceTo(b) < 1e-5, where + ' jahitan ' + k)
+        }
+        ob.getVertexPosition(ob.geometry.attributes.position.count - 1, a).applyMatrix4(ob.matrixWorld)
+        assert.ok(a.distanceTo(joints[i].wrist) < 0.011, where + ' manset')
+        assert.ok(
+          Math.abs(joints[i].wrist.distanceTo(joints[i].elbow) - ukuran.hasta) < 1e-6,
+          where + ' hasta',
+        )
+      }
+    }
+  }
+})
+function sweepGroup(find, names) {
+  const meshes = []
+  for (const name of names)
+    find(name).traverse((o) => {
+      if (o.isMesh) meshes.push(sweep(o))
+    })
+  return () => meshes.flatMap((g) => g())
+}
+test('Sapuan jilbab wudhu di antara bingkai menjaga jarak dari kedua lengan dan jari', async () => {
+  const { draw, find } = await model(true)
+  const upper = sweepGroup(find, ['Kerudung', 'Sulam_melati', 'Wajah'])
+  const arm = sweepGroup(
+    find,
+    sides.flatMap((s) => ['Telapak_' + s, 'Lengan_' + s]),
+  )
+  const hood = find('Kerudung')
+  const offsets = () => hood.skeleton.bones.map((b) => b.position.length())
+  const n = steps('Wudhu').find((s) => s.motion === 'usap').seconds * 48
+  for (let i = 0; i <= n; i++) {
+    draw('usap', i / n, 'siku')
+    assert.ok(!sweptContact(arm(), upper(), 0.0005), 'W06 ' + i + '/' + n)
+    if (!i || i === n) assert.equal(Math.max(...offsets()), 0)
+    if (i === 180 || i === 475) assert.ok(Math.max(...offsets()) > 0.003)
+  }
+  draw('usap', 0.81, 'siku')
+  const before = offsets()
+  draw('usap', 0.81, 'siku', undefined, true)
+  draw('usap', 0.28, 'siku')
+  draw('usap', 0.81, 'siku')
+  assert.deepEqual(offsets(), before)
+})
+test('W02 akhwat menyelipkan delapan jari berselang-seling dalam tiga basuhan', async () => {
+  const { draw, find } = await model(true)
+  const palms = sides.map((side) => find('Telapak_' + side))
+  for (let pass = 0; pass < 3; pass++) {
+    const { joints } = draw('tangan', (pass + 0.5) / 3)
+    const center = joints[0].wrist.clone().lerp(joints[1].wrist, 0.5)
+    const local = palms[0].quaternion.clone().slerp(palms[1].quaternion, 0.5).invert()
+    const tips = []
+    for (const [hand, palm] of palms.entries()) {
+      const connected = crosses(surface(palm.getObjectByName('Tangan'))())
+      for (const name of ['Telunjuk', 'Tengah', 'Manis', 'Kelingking']) {
+        const mesh = palm.getObjectByName(name)
+        assert.ok(connected(surface(mesh)()), name + ' bertemu telapak')
+        // Centre of the fourteen vertices around the distal pad.
+        const tip = v()
+        for (let j = 196; j < 210; j++) tip.add(mesh.getVertexPosition(j, v()))
+        tip.divideScalar(14).applyMatrix4(mesh.matrixWorld).sub(center).applyQuaternion(local)
+        assert.ok((hand ? 1 : -1) * tip.z > 0.018, name)
+        tips.push({ hand, y: tip.y })
+      }
+    }
+    tips.sort((a, b) => a.y - b.y)
+    for (let i = 1; i < tips.length; i++) {
+      assert.notEqual(tips[i].hand, tips[i - 1].hand)
+      assert.ok(tips[i].y - tips[i - 1].y > 0.024)
+    }
+  }
+})
+
+test('Lipatan jilbab dan manset wudhu kembali ke bentuk yang sama setelah gerakan diulang', async () => {
+  const { draw, find } = await model(true)
+  const scarf = find('Kerudung').skeleton.bones
+  function folds(motion, p) {
+    draw(motion, p)
+    for (const bone of scarf.slice(0, 16)) assert.equal(bone.position.length(), 0)
+    return ['Kerudung', 'Khimar_sulam', 'Lengan_kanan', 'Lengan_kiri'].map((name) =>
+      find(name).skeleton.bones.map((b) => b.matrix.toArray()),
+    )
+  }
+  for (const [motion, p] of [
+    ['tangan', 0.5],
+    ['mulut', 0.225],
+    ['kaki', 0.2],
+    ['kaki', 0.8],
+  ]) {
+    const target = folds(motion, p)
+    assert.ok(scarf.some((b) => b.position.length() > 0.003))
+    folds('usap', 0.8)
+    assert.deepEqual(folds(motion, p), target)
+    folds(motion, 1)
+    assert.ok(scarf.every((b) => b.position.length() === 0))
+  }
+})
+
+for (const motion of ['tangan', 'mulut', 'wajah', 'siku']) {
+  test('Wudhu akhwat tanpa perpotongan di sela bingkai saat membasuh ' + motion, async () => {
+    const { draw, find } = await model(true)
+    const upper = sweepGroup(find, ['Kerudung', 'Sulam_melati', 'Wajah', 'Baju_2', 'Rok_wudhu'])
+    const cheek = surface(find('Wajah_1'))
+    const cape = sweep(find('Khimar_sulam'))
+    const checkSleeves = motion === 'tangan' || motion === 'mulut'
+    const covered = checkSleeves ? sweepGroup(find, ['Baju_2', 'Rok_wudhu', 'Pinggang']) : null
+    const arms = sides.map((side) => ({
+      hand: sweepGroup(find, ['Telapak_' + side]),
+      cloth: sweep(find('Lengan_' + side)),
+      root: find('Telapak_' + side),
+    }))
+    const frames = steps('Wudhu').find((s) => s.motion === motion).seconds * 48
+    for (let i = 0; i <= frames; i++) {
+      const label = motion + ' ' + i + '/' + frames
+      const { joints } = draw(motion, i / frames)
+      const layers = arms.map(({ hand, cloth, root }, k) => {
+        const { wrist, elbow } = joints[k]
+        const axis = v(1).applyQuaternion(root.quaternion)
+        assert.ok(axis.angleTo(wrist.clone().sub(elbow)) < 1.21, label + ' tekukan pergelangan')
+        return { hand: hand(), cloth: cloth() }
+      })
+      const [right, left] = layers.map(({ hand, cloth }) => hand.concat(cloth))
+      // The tap outlet is a vertical cylinder at z = 1.05. Keep the
+      // fingertips clear while the two cupped hands rise and rotate.
+      for (const { hand } of layers) {
+        for (const {
+          end: { a },
+        } of hand) {
+          if (a.y > 1.816 && a.z > 0.97 && Math.abs(a.x) < 0.08)
+            assert.ok(a.x ** 2 + (a.z - 1.05) ** 2 > 0.071 ** 2, label + ' keran')
+        }
+      }
+      assert.ok(!sweptContact(right, left, 0.0005), label + ' tangan bersilang')
+      assert.ok(!sweptContact(right.concat(left), upper(), 0.0005), label + ' kepala dan tubuh')
+      // The first row is the shared shoulder seam. The full seam, including
+      // the triangles next to each shared vertex, is tested separately.
+      const loose = layers.flatMap(({ hand, cloth }) => hand.concat(cloth.slice(2 * 44)))
+      const panel = cape()
+      assert.ok(!sweptContact(loose, panel, 0.0005), label + ' jilbab')
+      if (covered) {
+        assert.ok(!sweptContact(panel, covered(), 0.0001), label + ' lapisan dalam')
+        // The hand is joined at the cuff. Its heel may touch the band,
+        // but it must stay outside all 26 sections above that band.
+        for (const { hand, cloth } of layers)
+          assert.ok(
+            !sweptContact(cloth.slice(0, 26 * 2 * 44), hand, 0.0001),
+            label + ' kain di atas manset',
+          )
+      }
+      // Separation alone can pass with a hand floating far away. Check
+      // both hands on the forehead, cheek and chin, then all six rubs.
+      if (motion === 'mulut' && [85, 131].includes(i % 192)) {
+        const skin = cheek().map(({ tri, bounds }) => ({ start: tri, end: tri, bounds }))
+        assert.ok(sweptContact(layers[0].hand, skin, 0.024), label + ' jarak ke mulut dan hidung')
+      }
+      if (motion === 'wajah' && [69, 94, 121].includes(i % 160)) {
+        const skin = cheek().map(({ tri, bounds }) => ({ start: tri, end: tri, bounds }))
+        for (const { hand } of layers)
+          assert.ok(sweptContact(hand, skin, 0.023), label + ' jarak ke wajah')
+      }
+      if (motion === 'siku' && i % 168 === 124) {
+        const held = i < frames / 2 ? 0 : 1
+        assert.ok(
+          sweptContact(layers[1 - held].hand, layers[held].cloth, 0.023),
+          label + ' jarak ke siku',
+        )
+      }
+    }
+  })
+}
+function tipCenter(left) {
+  const tip = v()
+  for (let i = 196; i < 210; i++) tip.add(left.getVertexPosition(i, v()))
+  return tip.divideScalar(14).applyMatrix4(left.matrixWorld)
+}
+
+test('W07 alat peraga memisahkan jari kaki sebelum kelingking masuk ke delapan sela', async () => {
+  const { find, draw } = await model(true)
+  const left = find('Telapak_kiri').getObjectByName('Kelingking')
+  const detail = (p) => draw('kaki', p, 'usap', undefined, true)
+  const hands = sides.map((s) => sweepGroup(find, ['Telapak_' + s]))
+  const frames = steps('Wudhu').find((s) => s.motion === 'kaki').seconds * 48
+  for (const [i, side] of sides.entries()) {
+    const foot = find('Peraga_' + side)
+    for (const [j, t] of toeContacts.entries()) {
+      const p = i / 2 + t
+      detail(p)
+      const tip = tipCenter(left)
+      const gap = i ? j : 3 - j
+      const label = side + ' sela ' + j
+      // Only the two adjacent toes should be close to the inserted tip.
+      for (let k = 0; k < 5; k++) {
+        const toe = foot.getObjectByName('Peraga_jari_' + (k + 1))
+        let d = Infinity
+        for (let l = 0; l < toe.geometry.attributes.position.count; l++)
+          d = Math.min(d, toe.getVertexPosition(l, v()).applyMatrix4(toe.matrixWorld).distanceTo(tip))
+        assert.equal(d < 0.036, k === gap || k === gap + 1, label)
+      }
+      assert.ok(foot.worldToLocal(tip).y < -0.097, label)
+      if (j < 3) {
+        detail(p + 1 / 60)
+        assert.ok(foot.worldToLocal(tipCenter(left)).y > 0, label + ' lepas')
+      }
+    }
+  }
+  const feet = sides.map((s) => sweepGroup(find, ['Peraga_' + s]))
+  for (let i = 0; i <= frames; i++) {
+    const p = i / frames
+    const { visible } = detail(p)
+    assert.ok(visible.includes(left))
+    const [rightHand, leftHand] = hands.map((read) => read())
+    const current = feet[p < 0.5 ? 0 : 1]()
+    assert.ok(!sweptContact(rightHand, leftHand, 0.0005), 'tangan ' + i)
+    assert.ok(!sweptContact(rightHand.concat(leftHand), current, 0.0005), 'alat peraga ' + i)
+  }
+})
+
+test('W07 akhwat menumpu pada satu kaki dan mengarahkan kelingking ke delapan sela di atas kaus kaki', async () => {
+  const { find, draw } = await model(true)
+  const left = find('Telapak_kiri').getObjectByName('Kelingking')
+  const frame = (p) => {
+    draw('kaki', p, 'usap')
+    const foot = find(p < 0.5 ? 'Kaki_kanan' : 'Kaki_kiri')
+    return foot.worldToLocal(tipCenter(left))
+  }
+  const geometry = () =>
+    ['Rok_wudhu', 'Khimar_sulam', 'Kerudung', 'Lengan_kanan', 'Lengan_kiri'].flatMap((n) =>
+      find(n).skeleton.bones.map((b) => b.matrix.clone()),
+    )
+  for (const [m, t, p] of [
+    ['usap', 1, 0],
+    ['tutup', 0, 1],
+  ]) {
+    draw(m, t)
+    const before = geometry()
+    frame(p)
+    for (const [i, b] of geometry().entries())
+      assert.ok(
+        b.elements.every((x, j) => Math.abs(x - before[i].elements[j]) < 1e-6),
+        m + ' jahitan ' + i,
+      )
+  }
+  for (const [i, side] of sides.entries()) {
+    const offset = i / 2
+    const positions = [-0.051, -0.004, 0.037, 0.074]
+    const other = find('Kaki_' + sides[1 - i])
+    for (const [j, t] of toeContacts.entries()) {
+      const tip = frame(t + offset)
+      assert.ok(Math.abs(tip.x - (i ? positions[j] : -positions[3 - j])) < 0.006, side + ' sela ' + j)
+      assert.ok(tip.z > 0.31 && tip.z < 0.36 && tip.y < -0.03, side + ' ujung jari')
+      assert.ok(low(other.getObjectByName('Jari_kaki')) < 0.006, side + ' tumpuan')
+      if (j < 3) assert.ok(frame(t + offset + 1 / 60).y > tip.y + 0.065, side + ' angkat kelingking')
+    }
+    for (let k = 0; k <= 162; k++) {
+      const b = coveredWash(pose('kaki', offset + k / 324, 'usap'))
+      for (const [j, leg] of b.leg.entries()) {
+        assert.ok(Math.abs(leg.knee.distanceTo(socket(b, j ? 1 : -1)) - ukuran.paha) < 1e-6)
+        assert.ok(Math.abs(leg.knee.distanceTo(leg.ankle) - ukuran.betis) < 1e-6)
+        const a = b.arm[j]
+        assert.ok(Math.abs(a.shoulder.distanceTo(a.elbow) - ukuran.lengan) < 1e-6)
+        assert.ok(v(1).applyQuaternion(a.q).angleTo(a.wrist.clone().sub(a.elbow)) < 1.15)
+      }
+    }
+  }
+})
+
+test('W07 akhwat menjaga jarak jilbab, rok, manset, kedua tangan dan kaki di antara bingkai', async () => {
+  const { find, draw } = await model(true)
+  const read = (...names) => sweepGroup(find, names)
+  const skirt = read('Rok_wudhu')
+  const shawl = read('Khimar_sulam')
+  const lining = read('Pinggang', 'Baju_2', 'Celana_kanan', 'Celana_kiri')
+  const upper = read('Kerudung', 'Sulam_melati', 'Wajah')
+  const legs = read('Kaki_kanan', 'Kaki_kiri')
+  const hands = sides.map((n) => read('Telapak_' + n))
+  const sleeves = sides.map((n) => read('Lengan_' + n))
+  const frames = steps('Wudhu').find((s) => s.motion === 'kaki').seconds * 48
+  for (let i = 0; i <= frames; i++) {
+    const label = 'W07 ' + i + '/' + frames
+    draw('kaki', i / frames, 'usap')
+    const panel = skirt(),
+      cape = shawl(),
+      inside = lining(),
+      socks = legs()
+    const palms = hands.map((f) => f()),
+      arms = sleeves.map((f) => f())
+    const all = arms.flat().concat(palms.flat())
+    const separate = (a, b, where) => assert.ok(!sweptContact(a, b, 0.0005), label + ' ' + where)
+    separate(panel, inside.concat(socks), 'rok dan lapisan dalam')
+    separate(cape, inside.concat(panel), 'jilbab dan rok')
+    separate(all, upper().concat(socks, panel, inside), 'lengan dan tubuh')
+    separate(palms.flat().concat(...arms.map((a) => a.slice(2 * 44))), cape, 'jilbab dan tangan')
+    separate(arms[0].concat(palms[0]), arms[1].concat(palms[1]), 'tangan bersilang')
+    for (let j = 0; j < 2; j++)
+      separate(palms[j], arms[j].slice(0, 26 * 2 * 44), 'lengan di atas manset')
+    if (i % 648 === 149 || i % 648 === 521)
+      for (const palm of palms)
+        assert.ok(sweptContact(palm, socks, 0.026), label + ' mendekati mata kaki')
+  }
 })

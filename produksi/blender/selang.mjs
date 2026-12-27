@@ -5,7 +5,14 @@ import { Vector3 } from 'three'
 // midpoint difference. A point on each hand also catches wrist rotation.
 export function clothFrames(nodes, frames, applyPose) {
   const panels = nodes.filter(
-    (node) => node.isBone && /Mukena_panel_|Rok_lipat_|Lengan_(kanan|kiri)_lipit_/.test(node.name),
+    (node) =>
+      node.isBone &&
+      /Mukena_panel_|Rok_lipat_|Lengan_(kanan|kiri)_lipit_|Jilbab_(lipatan|usap)_/.test(node.name),
+  )
+  // Use the rendered wrists. The dressed character adjusts both wrists
+  // after the base pose has been solved, including the turn between arms.
+  const palms = ['kanan', 'kiri'].map((side) =>
+    nodes.find((node) => node.isGroup && node.name.includes('Telapak_' + side)),
   )
   const probe = new Vector3()
   const sample = (frame) => {
@@ -15,8 +22,8 @@ export function clothFrames(nodes, frames, applyPose) {
     for (const [i, arm] of pose.arm.entries())
       probe
         .set(0.25, -0.064, i === 0 ? -0.018 : 0.018)
-        .applyQuaternion(arm.q)
-        .add(arm.wrist)
+        .applyQuaternion(palms[i]?.quaternion ?? arm.q)
+        .add(palms[i]?.position ?? arm.wrist)
         .toArray(positions, 3 * (panels.length + i))
     return positions
   }

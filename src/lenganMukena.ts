@@ -11,7 +11,7 @@ const berry = '#a34677'
 
 // Trace the edge of a panel cut-out counterclockwise as seen from the front.
 // Both sleeves share the same topology, including the row at the wrist.
-function boundary(start: number, width: number, low: number, high: number, columns: number) {
+export function boundary(start: number, width: number, low: number, high: number, columns: number) {
   const edge: number[] = []
   const mid = (low + high) / 2
   const end = start + width
@@ -23,7 +23,7 @@ function boundary(start: number, width: number, low: number, high: number, colum
   return edge
 }
 
-function strip(index: number[], from: number[], to: number[]) {
+export function strip(index: number[], from: number[], to: number[]) {
   for (let i = 0; i < from.length; i++) {
     const j = (i + 1) % from.length
     index.push(from[i], from[j], to[i], to[i], from[j], to[j])

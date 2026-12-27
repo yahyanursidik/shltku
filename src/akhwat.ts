@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { prayerCape, trailingPose } from './mukena.ts'
 import { prayerSkirt } from './kainDuduk.ts'
+import { skirtAtFoot } from './kakiWudhu.ts'
+import { washHood, washShawl } from './jilbabWudhu.ts'
 import { v, between, clamp, mix, rotX, socket, type Pose } from './gerak.ts'
 import { loft, cloth, tone, type Ring } from './bentuk.ts'
 
@@ -75,7 +77,8 @@ function hood(parent: T.Group, cheeks: T.Mesh, wet: boolean) {
     pos.setZ(i, Math.min(pos.getZ(i), depth))
   }
   shell.computeVertexNormals()
-  fabric(parent, 'Kerudung', shell)
+  const drape = wet ? washHood(parent, shell, n) : null
+  if (!wet) fabric(parent, 'Kerudung', shell)
   // Embroidered five-petalled flower and two leaves on the temporal seam.
   const pin = new T.Group()
   parent.add(pin)
@@ -110,12 +113,13 @@ function hood(parent: T.Group, cheeks: T.Mesh, wet: boolean) {
     bead(-0.036 * sin(a), 0.036 * cos(a), 0.019, 0.024, 0.037, 0.016, a, cream)
   }
   bead(0, 0, 0.037, 0.027, 0.027, 0.015, 0, gold)
+  return drape
 }
 
 // Wide khimar. The front falls past the waist, the back towards the knees.
 // Each panel folds independently over the lap and around the hips.
 // Shorter side openings leave the forearms free to bend and rise.
-function yoke(chest: T.Group, wet: boolean) {
+function yoke(chest: T.Group) {
   const levels = [
     0, 0.008, 0.019, 0.031, 0.043, 0.053, 0.068, 0.078, 0.09, 0.12, 0.16, 0.23, 0.31, 0.39, 0.47, 0.55,
     0.63, 0.7, 0.76, 0.82, 0.87, 0.915, 0.96, 1,
@@ -164,12 +168,7 @@ function yoke(chest: T.Group, wet: boolean) {
                 ? berry
                 : null
     const sprig = i === 6 && cos(32 * a) > 0.1
-    c.copy(
-      tone(
-        sprig ? gold : (edge ?? (wet ? '#d7749d' : '#ef89b0')),
-        (0.983 + 0.075 * pleat) * (1 - 0.2 * thin),
-      ),
-    )
+    c.copy(tone(sprig ? gold : (edge ?? '#ef89b0'), (0.983 + 0.075 * pleat) * (1 - 0.2 * thin)))
   })
   cape.setAttribute('skinIndex', new T.Uint16BufferAttribute(ids, 4))
   cape.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4))
@@ -265,7 +264,7 @@ function skirt(root: T.Group, wet: boolean, prayer: boolean) {
   ]
   // Separate the two centres in the bind pose so the broad section
   // between the knees has continuous normals, even in a close view.
-  const spacing = prayer ? 0.19 : 0
+  const spacing = prayer || wet ? 0.19 : 0
   const n = 96,
     ids: number[] = [],
     weights: number[] = []
@@ -319,7 +318,16 @@ function skirt(root: T.Group, wet: boolean, prayer: boolean) {
         for (const [i, [, x, z]] of rows.entries()) drape(bones[2 * i + j], i, x, z)
         continue
       }
-      // The shorter skirt for the greeting and wudhu follows the shin.
+      if (wet) {
+        const drape = skirtAtFoot(b, side, hip)
+        for (const [i, [t, x, z]] of rows.entries()) {
+          const bone = bones[2 * i + j]
+          const { width, depth } = drape(bone, i, t)
+          bone.scale.set(width / x, 1, depth / z)
+        }
+        continue
+      }
+      // The shorter skirt for the greeting follows the shin.
       const upper = knee.clone().sub(hip).normalize(),
         lower = ankle.clone().sub(knee).normalize()
       // A hem crosses both legs. Keep its transverse axis level while the
@@ -358,19 +366,19 @@ export function outfit(
   const scarf = new T.Group()
   scarf.name = 'Jilbab'
   head.add(scarf)
-  hood(scarf, face, wet)
+  const adjustHood = hood(scarf, face, wet)
   const prayer = !wet && !home
-  const khimar = prayer ? prayerCape(root) : yoke(chest, wet)
+  const khimar = prayer ? prayerCape(root) : wet ? washShawl(root) : yoke(chest)
   const dress = skirt(root, wet, prayer)
   return (b: Pose) => {
     const past = prayer ? trailingPose(b) : b
+    adjustHood?.(b)
     khimar(b, past)
     dress(b, past)
   }
 }
 
-// In the private wash station the whole view switches to an anatomical
-// diagram for W06. Keep only the two articulated hands and the outline of
+// In the detail view of W06 keep only the articulated hands and the outline of
 // the head and ears. Both the wipe and the camera use the same skull frame.
 export function wipeDiagram(root: T.Group, chest: T.Group, head: T.Group, face: T.Object3D) {
   const demo = new T.Group()

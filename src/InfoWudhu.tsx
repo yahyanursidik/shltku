@@ -6,25 +6,46 @@ import type { Motion } from './gerak'
 
 const guides = [
   {
+    motion: 'tangan',
+    icon: Hand,
+    title: 'Kedua tangan',
+    cue: 'Ketuk Lihat sela jari untuk melihat gerakan dari dekat.',
+    text: 'Basuh kedua tangan sampai pergelangan. Selipkan jari satu tangan di antara jari tangan lainnya. Gosok perlahan.',
+  },
+  {
+    motion: 'mulut',
+    icon: Droplets,
+    title: 'Mulut dan hidung',
+    cue: 'Perhatikan tangan kanan saat menadah air. Lingkaran kuning menandai mulut dan hidung.',
+    text: 'Berkumurlah pelan. Hirup sedikit air ke hidung, lalu keluarkan. Minta Ayah, Ibu, atau Guru mendampingi.',
+  },
+  {
+    motion: 'wajah',
+    icon: Droplets,
+    title: 'Wajah',
+    cue: 'Lingkaran kuning mengikuti gerakan tangan di wajah.',
+    text: 'Basuh seluruh wajah dari dahi sampai dagu, dari dekat telinga kanan sampai dekat telinga kiri.',
+  },
+  {
     motion: 'siku',
     icon: Hand,
     title: 'Tangan sampai siku',
-    cue: 'Lingkaran kuning mengikuti basuhan hingga siku.',
+    cue: 'Lengan baju tetap panjang selama simulasi. Ikuti lingkaran kuning sampai siku.',
     text: 'Ratakan air pada kulit dari ujung jari sampai kedua siku. Basuh juga bagian belakang siku. Membasahi lengan baju saja tidak cukup.',
   },
   {
     motion: 'usap',
     icon: Droplets,
     title: 'Kepala dan telinga',
-    cue: 'Kepala hijau adalah alat peraga.',
+    cue: 'Jilbab tetap dipakai untuk simulasi. Ketuk Lihat dekat atau Lihat telinga untuk melihat alat peraga hijau.',
     text: 'Usap kepala langsung dengan kedua tangan basah dari depan ke belakang, lalu kembali. Usap lekuk telinga dengan telunjuk dan belakang telinga dengan ibu jari.',
   },
   {
     motion: 'kaki',
     icon: Footprints,
     title: 'Kaki sampai mata kaki',
-    cue: 'Kaki hijau adalah alat peraga.',
-    text: 'Pada contoh ini, air harus mengenai kulit kaki hingga kedua mata kaki. Basuh juga tumit dan sela jari.',
+    cue: 'Kaus kaki hanya untuk simulasi. Ketuk Lihat dekat atau Lihat sela jari untuk melihat alat peraga hijau.',
+    text: 'Saat berlatih, basuh kulit kaki sampai mata kaki. Basuh juga tumit dan bersihkan sela jari satu per satu.',
   },
 ]
 export const washReferences = [
