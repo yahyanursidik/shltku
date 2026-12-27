@@ -1,6 +1,6 @@
 import { openBrowser, url } from './browser.mjs'
 import sharp from 'sharp'
-import { writeFile, mkdir } from 'node:fs/promises'
+import { writeFile, mkdir, readFile } from 'node:fs/promises'
 import { prayerFrames, leftFrames, rightFrames } from '../src/isyarat.ts'
 import { rinseFrames } from '../src/sela.ts'
 import { steps } from '../src/materi.ts'
@@ -9,6 +9,7 @@ import { wipeViews } from '../src/usap.ts'
 import { repeatedPoses } from '../produksi/gambar.mjs'
 import { pose } from '../src/gerak.ts'
 import { trailingPose } from '../src/mukena.ts'
+import { seatedLoad } from '../src/kainDuduk.ts'
 
 // The same joint positions can be reached from two directions. Only reuse
 // a still if the preceding movement of the cape, sleeves and skirt matches as well.
@@ -18,6 +19,11 @@ function clothMotion(m, p, previous, variant) {
   const delta = (a, b) => a.clone().sub(b).toArray()
   return [
     now.bend - past.bend,
+    // A held pose can share the same limbs while the hood is still
+    // following the turn or the hem is settling behind the ankles.
+    seatedLoad(now),
+    now.greeting * now.turn,
+    past.greeting * past.turn,
     ...delta(now.hip, past.hip),
     ...now.arm.flatMap((a, i) => [
       ...delta(a.elbow, past.arm[i].elbow),
@@ -30,6 +36,7 @@ function clothMotion(m, p, previous, variant) {
 }
 
 const preview = process.argv.includes('--lihat')
+const seatedOnly = process.argv.includes('--tasyahud')
 const where = preview ? 'tes/hasil/akhwat-pose' : 'public/akhwat'
 await mkdir(where, { recursive: true })
 const browser = await openBrowser()
@@ -251,11 +258,24 @@ try {
       }
       return unique
     })
+    if (seatedOnly) {
+      // A partial render is safe only with the exact same still identifiers.
+      const current = await readFile('src/poseAkhwat.json', 'utf8')
+      if (current.trim() !== JSON.stringify(map))
+        throw new Error('Buat ulang semua pose akhwat terlebih dahulu.')
+      for (const [i, group] of jobs.entries()) {
+        jobs[i] = group.filter(
+          ({ frame: { motion, progress, previous, variant } }) =>
+            i === 2 && seatedLoad(pose(motion, progress, previous, 1.5, variant)) > 0,
+        )
+      }
+    }
     console.log(
       jobs.map((j) => j.length),
       'gambar unik',
     )
     for (const [j, group] of jobs.entries()) {
+      if (!group.length) continue
       if (j === 0) await start('sapa', 500, 692)
       else await start(j === 1 ? 'siap' : 'tegak', 640, 503)
       for (let k = 0; k < group.length; k += 12) {
@@ -275,10 +295,10 @@ try {
           console.log('Pose', batch[0].file, Math.round((Date.now() - time) / 1000) + ' s')
       }
     }
-    await writeFile('src/poseAkhwat.json', JSON.stringify(map) + '\n')
+    if (!seatedOnly) await writeFile('src/poseAkhwat.json', JSON.stringify(map) + '\n')
   }
   if (!preview) {
-    await greeting()
+    if (!seatedOnly) await greeting()
     if (!process.argv.includes('--sapa')) await allFrames()
   }
 } finally {

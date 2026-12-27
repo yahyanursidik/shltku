@@ -258,7 +258,12 @@ export async function mount(
       onRightKnee
         ? v(-0.12, tawarruk ? 0.439 : 0.459, 1.002)
         : v(-0.178, tawarruk ? 0.459 : 0.531, 0.781)
-    const handEye = () => (angle ? v(1.18, 0.32, 0.98) : v(0.59, 0.87, tawarruk ? -0.086 : -0.058))
+    // Look past the cuff from the thumb side. Keep both the fingertip
+    // contact and the wrist in frame through the release of the grip.
+    const handEye = () => {
+      if (m === 'duduk' || m === 'sujud') return angle ? v(1.18, 0.32, 0.98) : v(0.59, 0.87, -0.058)
+      return angle ? v(1.03, 0.29, 1.12) : v(1.04, 0.74, 0.22)
+    }
     // Track the contact area during each transfer. The trunk angle alone
     // also increases when leaning forward to stand, so it cannot drive zoom.
     if (sitting || m === 'sujud' || m === 'duduk' || m === 'bangkit') {

@@ -447,7 +447,7 @@ try {
         text: (p) =>
           p < 0.7
             ? 'Turunkan tangan kanan perlahan saat duduk.'
-            : 'Letakkan telapak di paha kanan atau di bagian atas lutut kanan.',
+            : 'Telapak kanan bertumpu di paha dekat lutut atau di atas lutut.',
       },
       {
         ...compareBetweenRight,
@@ -495,7 +495,7 @@ try {
         text: (p) =>
           p < 0.7
             ? 'Saat duduk, turunkan tangan kiri perlahan.'
-            : 'Telapak kiri boleh di paha atau memegang lutut dengan lembut.',
+            : 'Letakkan tangan kiri di paha dekat lutut atau pegang lutut dengan lembut.',
       },
       {
         ...compareBetweenLeft,
@@ -634,7 +634,7 @@ try {
               stillTitle: 'Kedua tangan di atas paha',
               text: (p) =>
                 p < 0.56
-                  ? 'Duduk tenang. Letakkan kedua tangan di atas paha.'
+                  ? 'Duduk tenang. Letakkan kedua tangan di atas paha, dekat lutut.'
                   : 'Pada contoh kiri, biarkan kedua tangan terbuka saat berdoa.',
             },
             {
@@ -694,7 +694,7 @@ try {
                 text: (p) =>
                   p < 0.765
                     ? 'Pilih satu contoh bersama guru.'
-                    : 'Jari-jari mengarah ke depan. Biarkan siku rileks.',
+                    : 'Di kiri, telapak bertumpu di paha dekat lutut. Rilekskan jari.',
               },
               {
                 ...compareBetween,

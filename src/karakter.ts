@@ -5,6 +5,7 @@ import { asset } from './aset.ts'
 import { bind, cloth, limb, shade, tone, sawo, loft, type Ring } from './bentuk.ts'
 import { hand, foot } from './telapak.ts'
 import { outfit, wipeDiagram } from './akhwat.ts'
+import { lining } from './lapisanMukena.ts'
 import type { Example } from './state.ts'
 import { fitCap } from './kopiah.ts'
 
@@ -118,22 +119,16 @@ export async function character(
     v(0, 1.178, 0),
   )
   neck.name = 'Leher'
-  const seat = ball(
-    root,
-    mat(girl ? (wet ? '#5d597e' : '#784a86') : '#52313b'),
-    0,
-    0,
-    0,
-    0.343,
-    0.204,
-    0.213,
-  )
-  seat.name = 'Pinggang'
+  const inner = prayerDress ? lining(root) : null
+  const seat = prayerDress
+    ? null
+    : ball(root, mat(girl ? (wet ? '#5d597e' : '#784a86') : '#52313b'), 0, 0, 0, 0.343, 0.204, 0.213)
+  if (seat) seat.name = 'Pinggang'
   // Retain the source pattern, seams, pocket and buttons, and distribute the
   // hip bend over the lower portion of the fabric.
   const torso: T.Bone[][] = []
   source.getObjectByName('Baju')!.traverse((o) => {
-    if (girl && o.name !== 'Baju_2') return
+    if (prayerDress || (girl && o.name !== 'Baju_2')) return
     if (!(o instanceof T.Mesh) || o.name === 'Baju_1') return
     const g = o.geometry
     g.rotateY(-0.419)
@@ -156,8 +151,8 @@ export async function character(
       p.z *= 0.824 + 0.081 * clamp(0.78 - h) + ripple
       if (girl) {
         const hem = 1 + 0.083 * clamp((0.32 - p.y) / 0.32)
-        p.x *= hem * (prayerDress ? 0.78 + 0.22 * between(p.y, 0.08, 0.55) : 1)
-        p.z *= hem * (prayerDress ? 0.796 : 1)
+        p.x *= hem
+        p.z *= hem
       }
       const underArm =
         clamp((Math.abs(p.x) - 0.218) * 8) * clamp((1.24 - h) * 3) * clamp((h - 0.371) * 2)
@@ -182,9 +177,9 @@ export async function character(
   }
   const limbs = [-1, 1].map((s, i) => {
     const arm = prayerDress ? null : limb(root, s, false, wet, girl),
-      leg = limb(root, s, true, wet, girl, prayerDress)
+      leg = prayerDress ? null : limb(root, s, true, wet, girl)
     const palm = hand(root, s),
-      sole = foot(root, s, girl ? 'sock' : wet ? 'rinse' : 'bare'),
+      sole = foot(root, s, prayerDress ? 'stocking' : girl ? 'sock' : wet ? 'rinse' : 'bare'),
       guide = footGuide ? foot(footGuide, s, 'guide') : null
     const film =
       wet && !girl
@@ -206,7 +201,7 @@ export async function character(
       // A shallow forearm presses the loose cuff against the mat.
       const cuff = a.flat * (1 - between(a.elbow.y - a.wrist.y, 0.224, 0.347))
       arm?.(a.shoulder, a.elbow, a.wrist, a.lap + a.thigh + a.cup + a.point + cuff)
-      leg(
+      leg?.(
         socket(b, s),
         l.knee,
         l.ankle,
@@ -262,8 +257,9 @@ export async function character(
         )
       }),
     )
-    seat.position.copy(b.hip)
-    seat.rotation.set(0.48 * b.bend + 0.52 * hipAngle, 0, b.pelvisRoll, 'ZXY')
+    inner?.(b)
+    seat?.position.copy(b.hip)
+    seat?.rotation.set(0.48 * b.bend + 0.52 * hipAngle, 0, b.pelvisRoll, 'ZXY')
     head.rotation.set(b.look, b.turn, b.tilt, 'YXZ')
     if (!wet && !home) {
       // At a nod the upper cervical pivot sits just below the ears.

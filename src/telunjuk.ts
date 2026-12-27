@@ -69,12 +69,20 @@ export const leftCue = (knee: boolean, short = false) =>
     : 'Letakkan tangan kiri di atas paha kiri.' + (short ? '' : ' Buka telapak dan rilekskan jari.')
 export function betweenLeftCue(v?: Variant, short = false) {
   const pose = betweenLeftPose(v)
+  if (pose === 'thigh')
+    return (
+      'Letakkan tangan kiri di atas paha kiri, dekat lutut.' +
+      (short ? '' : ' Buka telapak dan rilekskan jari.')
+    )
   return pose === 'open'
     ? 'Letakkan telapak kiri di atas lutut kiri.' + (short ? '' : ' Rilekskan jari.')
-    : leftCue(pose === 'cup', short)
+    : leftCue(true, short)
 }
 export function betweenRightCue(v?: Variant, short = false) {
-  const placement = rightCue(betweenSurface(v) === 'lutut')
+  const placement =
+    betweenSurface(v) === 'lutut'
+      ? rightCue(true)
+      : 'Letakkan tangan kanan di atas paha kanan, dekat lutut.'
   if (short) return placement
   return (
     placement +
@@ -86,9 +94,8 @@ export function betweenRightCue(v?: Variant, short = false) {
 }
 export function betweenCue(v?: Variant) {
   const surface = betweenSurface(v)
-  return betweenLeftKey(v)
-    ? 'Tangan kanan di atas ' + surface + ' kanan. ' + betweenLeftCue(v, true)
-    : 'Kedua tangan di atas ' + surface + '.'
+  if (betweenLeftKey(v)) return betweenRightCue(v, true) + ' ' + betweenLeftCue(v, true)
+  return surface === 'paha' ? 'Kedua tangan di atas paha, dekat lutut.' : 'Kedua tangan di atas lutut.'
 }
 export const rightCue = (knee: boolean) =>
   knee ? 'Letakkan tangan kanan di atas lutut kanan.' : 'Letakkan tangan kanan di atas paha kanan.'

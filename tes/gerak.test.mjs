@@ -641,7 +641,7 @@ test('Mengubah letak kanan di antara dua sujud menjaga lengan kiri, tekukan perg
       )
       const ray = r.palm.getObjectByName('Tengah_sendi_2').localToWorld(v(0, 0.161 * 0.303))
       const reach = ray.z - r.kneePos.z
-      assert.ok(onKnee ? reach > 0.08 : reach < -0.04)
+      assert.ok(onKnee ? reach > 0.08 : reach > -0.025 && reach < 0)
       assert.ok(!r.cup && r.fingers.z > 0.82 && r.normal.y < -0.8)
       assert.ok(r.fingers.angleTo(r.wrist.clone().sub(r.elbow)) < 0.5)
       for (const [point, move, ring] of [
@@ -702,7 +702,7 @@ test('Tangan kiri mengikuti paha atau melengkung di lutut saat duduk antara dua 
       const joint = rest.palm.getObjectByName('Tengah_sendi_0').getWorldPosition(v())
       const reach = tip.z - rest.kneePos.z
       const bend = tip.clone().sub(joint).angleTo(rest.fingers)
-      assert.ok(cup ? reach > 0.08 && bend > 0.57 : reach < -0.02 && bend < 0.28)
+      assert.ok(cup ? reach > 0.08 && bend > 0.57 : reach > -0.025 && reach < 0 && bend < 0.28)
       for (const [point, move, ring] of [
         [false, false, false],
         [true, false, false],
@@ -758,7 +758,13 @@ test('Di antara dua sujud kedua telapak terbuka di kain, ujung jari mengikuti le
       const tip = a.palm.getObjectByName('Tengah_sendi_2').localToWorld(v(0, 0.161 * 0.303))
       const start = a.palm.getObjectByName('Tengah_sendi_0').getWorldPosition(v())
       assert.ok(tip.clone().sub(start).angleTo(a.fingers) < 0.43)
-      assert.ok(knee ? tip.z > a.kneePos.z + 0.08 : tip.z < a.kneePos.z - 0.04)
+      const reach = tip.z - a.kneePos.z
+      assert.ok(knee ? reach > 0.08 : reach > -0.025 && reach < 0)
+      if (!knee) {
+        assert.ok(wristAngle < 0.25)
+        const support = a.kneePos.z - a.wrist.z
+        assert.ok(support > 0.26 && support < 0.3)
+      }
       const distance = clothDistance(a)
       const gaps = handParts.map((name) => distance(a.part(name)))
       assert.ok(

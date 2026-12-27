@@ -34,7 +34,12 @@ Pilih **Belajar Wudhu** atau buka **Belajar Shalat** dan pilih salah satu shalat
 - **Wudhu.** Lingkaran kuning mengikuti basuhan dari tangan hingga siku. Pada langkah keenam, garis titik di alat peraga hijau menunjukkan gerakan tangan dari depan kepala ke belakang lalu kembali, mengikuti [Al-Bukhari 185](https://sunnah.com/bukhari:185) dan [penjelasan tentang wudhu perempuan](https://binbaz.org.sa/fatwas/21176/ما-كيفية-مسح-المراة-راسها-في-الوضوء). Ketuk **Lihat telinga** untuk melihat posisi telunjuk dan ibu jari menurut [Ibnu Majah 439](https://sunnah.com/ibnmajah:439). Pada langkah ketujuh, pilih **Lihat sela jari** untuk memeriksa gerak kelingking pada alat peraga kaki sesuai [Abu Dawud 148](https://sunnah.com/abudawud:148).
 - **Mukena shalat.** Saat berdiri, tepi mukena menjulur hingga di bawah lutut. Saat rukuk dan sujud, kain jatuh menutupi sisi dan belakang pinggul. Saat duduk, bagian depan terlipat di pangkuan agar tangan dan telunjuk terlihat. Ketuk **Lihat kaki** untuk mengamati tumpuan pada peraga kaus kaki di sajadah, lalu **Lihat utuh** untuk kembali ke karakter. [Lihat delapan posisi mukena](tes/hasil/Mukena-Shalat.png).
 - **Lengan mukena.** Lipatan di samping siku ikut terangkat saat takbir sejajar bahu atau telinga. Saat bersedekap, kain lengan kiri mengempis sedikit di bawah tangan kanan. Saat rukuk, manset mengikuti pergelangan dan kedua tangan tetap terlihat di lutut. [Putar cuplikan](tes/hasil/Lengan-Mukena.mp4) atau [lihat delapan tahap gerakan](tes/hasil/Lengan-Mukena.png).
-- **Turun sujud dan bangkit.** Saat lutut maju, bagian depan mukena terangkat mengikuti paha dan lipatan samping memberi ruang bagi jari. Kain kembali turun saat anak bangkit langsung. Saat duduk, manset mengikuti letak tangan di paha atau lutut. Rok tetap menutup kaki. [Putar cuplikan kedua cara turun sujud dan bangkit](tes/hasil/Perpindahan-Mukena.mp4) atau [lihat delapan tahap gerakan](tes/hasil/Perpindahan-Mukena.png).
+- **Lipatan saat berpindah gerakan.** Saat kedua tangan lepas dari sedekap untuk sujud, lipatan depan menunggu jari kiri lewat sebelum kembali mengembang. Saat lutut menekuk, lipatan samping memberi ruang di pinggang dan pergelangan kaki. [Lihat gerak pada seperempat kecepatan](tes/hasil/Lipatan-Mukena.mp4) atau [bandingkan delapan tampilan](tes/hasil/Lipatan-Mukena.png).
+- **Tepi mukena.** Saat rukuk, bagian depan menggantung di belakang pergelangan tangan. Saat sujud, tepi bordir turun mendekati sajadah dan kain di atasnya membentuk lipatan lembut. [Bandingkan dua sudut dalam gerak lambat](tes/hasil/Kelim-Mukena.mp4) atau [lihat delapan tahap](tes/hasil/Kelim-Mukena.png).
+- **Lapisan dalam mukena.** Saat rukuk, kain di bagian depan pinggang merapat sementara bagian belakang mengikuti punggung. Saat sujud, lipatan di belakang lutut memendek lalu terbuka kembali ketika berdiri. Kaus kaki masuk ke ujung celana agar pergelangan tetap tertutup.
+- **Turun sujud dan bangkit.** Saat lutut maju, bagian depan mukena terangkat mengikuti paha dan lipatan samping memberi ruang bagi jari. Saat badan mulai terangkat dari sujud, ujung rok tetap dekat sajadah dan menutupi tumit. Lipatan di atas betis terbuka bertahap ketika lutut terangkat. Saat duduk, kain di atas lutut mengikuti tumpuan telapak. [Putar cuplikan kedua cara turun sujud dan bangkit](tes/hasil/Perpindahan-Mukena.mp4) atau [lihat delapan tahap gerakan](tes/hasil/Perpindahan-Mukena.png).
+- **Gerak lambat.** [Bandingkan bangkit langsung dan bangkit dengan duduk istirahat](tes/hasil/Bangkit-Mukena.mp4). Dua sudut pandang memperlihatkan gerakan yang sama pada separuh kecepatan. [Lihat urutan gerak](tes/hasil/Bangkit-Mukena.png).
+- **Tasyahud dan salam.** Pada tasyahud awal dan akhir, rok menutup kedua kaki sampai ke sajadah. Manset mengikuti arah lengan bawah hingga pergelangan, baik saat tangan bertumpu di paha maupun di lutut. Gunakan **Lihat telunjuk** untuk membandingkan bentuk lingkaran dan genggaman. Saat salam, kain di bahu mengikuti arah kepala dan tepi rok tetap di tempat. Gunakan **Lihat kaki** untuk mempelajari tumpuan dengan peraga kaus kaki. [Putar cuplikan](tes/hasil/Tasyahud-Mukena.mp4) atau [lihat 12 tampilan](tes/hasil/Tasyahud-Mukena.png).
 - **Gerakan shalat.** Gerakan dasar kedua karakter mengikuti [Al-Bukhari 631](https://sunnah.com/bukhari:631) menurut [penjelasan Ibnu Baz](https://binbaz.org.sa/fatwas/17736/هل-صلاة-المراة-تختلف-عن-صلاة-الرجل). Ada perbedaan pendapat mengenai rincian postur. [Abu Dawud 641](https://sunnah.com/abudawud:641) membahas penutup kepala bagi perempuan yang sudah balig. Pakaian anak di sini merupakan contoh untuk berlatih.
 
 [Lihat delapan pose akhwat](tes/hasil/Akhwat-Wudhu-Shalat.png) atau [putar cuplikan gerak](tes/hasil/Akhwat-Wudhu-Shalat.mp4). Cuplikan memperlihatkan sebagian langkah dengan waktu dipersingkat. Gunakan aplikasi untuk latihan lengkap.
@@ -76,7 +81,7 @@ Tekan **Bacaan** saat mengamati tangan untuk melihat bacaan yang sesuai. Pada la
 
 Buka **Belajar Shalat → pilih shalat → Pilihan gerakan**. Pada **Kedua tangan saat duduk di antara dua sujud**, pilih **Di atas paha** (bawaan) atau **Di atas lutut**. Pilihan ini mengatur kedua tangan sekaligus dan menggantikan pilihan terpisah sebelumnya. Untuk mengubah satu tangan saja, gunakan bagian tangan kanan atau tangan kiri di bawahnya. Pilihan tersimpan di perangkat. Pengaturan tasyahud dan duduk istirahat tetap terpisah.
 
-Pilih **Ikuti → Mulai latihan → Daftar langkah → Duduk di antara dua sujud → Lihat tangan**. Bandingkan [letak kedua telapak dari depan dan samping](tes/hasil/Tangan-Antara-Dua-Sujud.png). Pada pilihan bawaan, jari mengarah ke depan dan siku sedikit menekuk. Pada contoh lutut, jari mengikuti lengkung lutut tanpa mencengkeramnya. **Bacaan** membuka doa **Mohon ampun** ketika anak sudah duduk. Tekan **Lanjut** untuk melihat kedua tangan lepas dari tumpuan dan kembali ke sajadah.
+Pilih **Ikuti → Mulai latihan → Daftar langkah → Duduk di antara dua sujud → Lihat tangan**. Bandingkan [letak kedua telapak dari depan dan samping](tes/hasil/Tangan-Antara-Dua-Sujud.png). Pada pilihan bawaan, telapak Ikhwan dan Akhwat bertumpu di paha dekat lutut. Ujung jari berhenti sebelum tempurung lutut. Siku sedikit menekuk dan pergelangan mengikuti arah lengan bawah. Pada contoh lutut, jari mengikuti lengkung lutut tanpa mencengkeramnya. **Bacaan** membuka doa **Mohon ampun** ketika anak sudah duduk. Tekan **Lanjut** untuk melihat kedua tangan lepas dari tumpuan dan kembali ke sajadah.
 
 [Al-Bukhari 757](https://sunnah.com/bukhari:757) menerangkan tumakninah saat duduk. Pilihan letak telapak yang terbuka mengikuti [penjelasan Syekh Ibnu Baz, fatwa 23669](https://binbaz.org.sa/fatwas/23669/ما-السنة-في-هيىة-الاصابع-بين-السجدتين). Sudut sendi dan durasi animasi disesuaikan dengan model untuk membantu pengamatan.
 
@@ -84,7 +89,7 @@ Pilih **Ikuti → Mulai latihan → Daftar langkah → Duduk di antara dua sujud
 
 Buka **Pilihan gerakan → Tangan kanan di antara dua sujud**. Pilih satu gambar bersama guru.
 
-- **Telapak di paha kanan**. Letakkan telapak di paha kanan. Arahkan ujung jari ke lutut.
+- **Telapak di paha kanan**. Letakkan telapak di paha kanan dekat lutut. Arahkan ujung jari ke depan.
 - **Telapak di lutut kanan**. Letakkan telapak di bagian atas lutut kanan. Biarkan pergelangan dan jari rileks.
 
 Pilihan ini berlaku pada setiap rakaat. Letak tangan kiri, isyarat telunjuk dan pengaturan tasyahud tetap seperti semula. Saat latihan, buka **Duduk di antara dua sujud → Lihat tangan kanan**. Amati [letak jari dari dua sudut](tes/hasil/Letak-Tangan-Kanan-Antara-Dua-Sujud.png) atau putar [video sampai sujud kedua](tes/hasil/Letak-Tangan-Kanan-Antara-Dua-Sujud.mp4). Jika isyarat diaktifkan, cuplikan di aplikasi juga memperlihatkan pembentukan jari sampai telunjuk terangkat. Tekan **Ulangi** untuk mengulang cuplikan di rakaat yang sama.
@@ -95,7 +100,7 @@ Pilihan ini berlaku pada setiap rakaat. Letak tangan kiri, isyarat telunjuk dan 
 
 Di **Pilihan gerakan → Tangan kiri di antara dua sujud**, pilih salah satu gambar.
 
-- **Telapak di paha kiri**. Letakkan telapak di paha kiri dan rilekskan jari.
+- **Telapak di paha kiri**. Letakkan telapak di paha kiri dekat lutut dan rilekskan jari.
 - **Pegang lutut kiri**. Tutupi bagian atas lutut dengan telapak kiri. Biarkan jari mengikuti lengkung lutut tanpa meremasnya.
 
 Jika posisi kedua tangan berbeda, tekan **Samakan kedua tangan** untuk meletakkan kedua telapak di paha atau lutut mengikuti posisi kanan. Pengaturan tasyahud dan gerak telunjuk kanan tetap seperti semula.
@@ -281,13 +286,13 @@ npm run preview -- --port 4184
 
 Ketika server pratinjau aktif, jalankan skrip Playwright di folder tes. Skrip pose memerlukan server pengembangan pada port 5184. Skrip lain yang menguji PWA memakai pratinjau di port 4184. File portabel bisa dites tanpa server.
 
-Data setiap langkah dan pembentuk urutan ada di src/materi.ts. Teks kartu tersimpan di src/bacaan.ts. Kedua karakter menggunakan data dan lintasan sendi yang sama. `src/mukena.ts` menggerakkan 240 titik kendali pada mukena dengan mengikuti posisi tubuh saat ini dan sesaat sebelumnya dalam klip yang sama. Bagian leher mengikuti bahu. `src/lenganMukena.ts` menyatukan tiap lengan dengan bukaan mukena di sepanjang 80 titik jahitan. Delapan tulang per lengan mengatur arah dan lebar lipatan hingga manset. Tepi kain menyusul dan lipatannya menyesuaikan ruang di atas lutut, di belakang tumit, dan di atas sajadah. Perhitungan ini memberi hasil yang sama saat latihan dijeda, diulang, atau dibuka langsung pada tahap tertentu. Peraga kaus kaki mengikuti posisi pergelangan dan jari kaki pada tiap langkah. `src/akhwat.ts` membentuk kerudung mengikuti kontur pipi, mengatur jilbab beranda dan wudhu, serta menggerakkan rok dengan 56 tulang yang mengikuti panggul, lutut, dan pergelangan kaki. `src/contoh.ts` memilih gambar sesuai karakter untuk perangkat tanpa WebGL dan tombol pilihan gerakan.
+Data setiap langkah dan pembentuk urutan ada di src/materi.ts. Teks kartu tersimpan di src/bacaan.ts. Kedua karakter menggunakan data dan lintasan sendi yang sama. `src/mukena.ts` menggerakkan 240 titik kendali pada mukena dengan mengikuti posisi tubuh saat ini dan sesaat sebelumnya dalam klip yang sama. Bagian leher mengikuti bahu. `src/lenganMukena.ts` menyatukan tiap lengan dengan bukaan mukena di sepanjang 80 titik jahitan. Delapan tulang per lengan mengatur arah dan lebar lipatan hingga manset. `src/kainDuduk.ts` mengatur 28 lingkar kain dari pinggang hingga kelim. Saat sujud dan duduk, rok membentang di atas kedua paha dan turun di belakang tumit. Tinggi lutut mengatur kapan kelim terangkat dari sajadah. Bentuk lipatan mengikuti kemiringan panggul, putaran pergelangan kaki kiri dan tumpuan telapak tangan. Perhitungan ini memberi hasil yang sama saat latihan dijeda, diulang, atau dibuka langsung pada tahap tertentu. Peraga kaus kaki mengikuti posisi pergelangan dan jari kaki pada tiap langkah. `src/akhwat.ts` membentuk kerudung mengikuti kontur pipi, mengatur jilbab beranda dan wudhu, serta menggerakkan rok dengan 56 tulang yang mengikuti panggul, lutut, dan pergelangan kaki. `src/contoh.ts` memilih gambar sesuai karakter untuk perangkat tanpa WebGL dan tombol pilihan gerakan.
 
 ### Gerak dan bentuk tubuh
 
 `src/gerak.ts` menjaga panjang lengan atas, lengan bawah, paha dan betis selama peragaan. Saat turun, tumit naik mengikuti putaran kaki pada pangkal jari. Pada pilihan lutut dahulu, lutut sudah menumpu ketika telapak mulai menuju sajadah. Saat bangkit dengan duduk istirahat, tangan menumpu di dekat lutut sampai tungkai mulai mengambil alih. Saat bangkit langsung, kedua kaki tetap bertumpu pada pangkal jari dan tangan terangkat sebelum lutut. Bangkit setelah tasyahud awal memiliki urutan sendiri. Waktu peragaan di `src/isyarat.ts` dipakai oleh tombol tahap, gambar luring dan mode kurangi gerakan.
 
-`src/bentuk.ts` mengatur bentuk dan kelenturan lengan serta celana. `src/telapak.ts` mengatur jari tangan, tumit, pergelangan, dan pangkal jari kaki. `src/karakter.ts` menyatukan bagian itu dengan baju dan kepala dari model Blender. Bentuk wajah sengaja sederhana. Kain dan kulit mengikuti tulang dengan pembobotan pada permukaan model. Lipatan kain, gerak jari, kontak dengan air dan alas merupakan pendekatan visual.
+`src/bentuk.ts` mengatur bentuk dan kelenturan lengan serta celana dasar. Untuk shalat Akhwat, `src/lapisanMukena.ts` menyatukan tepi baju dalam, ban pinggang, dan kedua pangkal celana. Lengkung di lutut menyesuaikan sudut antara paha dan betis. `src/telapak.ts` mengatur jari tangan, tumit, pergelangan, dan pangkal jari kaki. `src/karakter.ts` menyatukan bagian itu dengan baju dan kepala dari model Blender. Bentuk wajah sengaja sederhana. Kain dan kulit mengikuti tulang dengan pembobotan pada permukaan model. Lipatan kain, gerak jari, kontak dengan air dan alas merupakan pendekatan visual.
 
 `src/PilihanGerak.tsx` menyediakan pengaturan yang sama sebelum latihan dan di Pendamping. `src/materi.ts` memilih animasi, petunjuk dan rujukan untuk tiap langkah sesuai pengaturan. Pertahankan wajah tanpa mata saat mengubah model, membuat gambar luring atau mengekspor animasi Blender.
 
@@ -310,7 +315,9 @@ node produksi/blender/klip.mjs
 node tes/pose.mjs
 ```
 
-Untuk membangun ulang karakter akhwat, gunakan model dasar yang sama dan daftar gambar ikhwan di `public/pose`. Tiga perintah terakhir memerlukan server pengembangan di port 5184.
+Saat ekspor shalat Akhwat, `produksi/blender/selang.mjs` membandingkan posisi kain dan tangan di tengah tiap selang dengan lintasan lurus dari kedua ujungnya. Jika penyimpangan melebihi 0,0015 satuan model, skrip menambahkan kunci pada setengah atau seperempat bingkai. Durasi, kecepatan 24 bingkai per detik dan batas klip tetap sama.
+
+Untuk membangun ulang karakter akhwat, gunakan model dasar yang sama dan daftar gambar ikhwan di `public/pose`. Jalankan server pengembangan di port 5184 sebelum menjalankan skrip di folder `tes`. Jika hanya lipatan tasyahud dan salam yang berubah, `node tes/akhwat-pose.mjs --tasyahud` memperbarui gambar yang terpengaruh, termasuk awal gerakan bangkit. Perintah ini memeriksa dahulu apakah nomor gambar masih sama.
 
 ```sh
 node produksi/blender/klip.mjs --akhwat
@@ -318,7 +325,11 @@ node produksi/blender/klip.mjs --akhwat
 node tes/akhwat-pose.mjs
 node tes/akhwat-video.mjs
 node tes/akhwat-video.mjs --perpindahan
+node tes/akhwat-video.mjs --bangkit
 node tes/akhwat-video.mjs --lengan
+node tes/akhwat-video.mjs --kelim
+node tes/akhwat-video.mjs --selang
+node tes/akhwat-video.mjs --tasyahud
 ```
 
 Setelah mengubah aset, jalankan kembali perintah pengemasan. Ekspor setiap GLB dan file pemeriksaan akan menimpa hasil produksi sebelumnya di folder proyek.

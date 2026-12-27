@@ -81,7 +81,8 @@ export function hand(parent: T.Group, s: number) {
     (h) => clamp((h - 0.077) / 0.038),
   )
   const base = thumbJoints[0].parent!
-  base.position.set(0.037, 0.033, s * 0.017)
+  const thumbRest = v(0.037, 0.033, s * 0.017)
+  base.position.copy(thumbRest)
   shape(root, 'Tangan', [palm])
   const fingers = [0.145, 0.161, 0.148, 0.119].map((len, i) => {
     const r = [0.023, 0.024, 0.022, 0.019][i],
@@ -148,6 +149,7 @@ export function hand(parent: T.Group, s: number) {
       ear,
       scalp,
       point,
+      tasyahud,
       indexBend,
       clench,
       knee,
@@ -168,11 +170,13 @@ export function hand(parent: T.Group, s: number) {
         -PI / 2 +
           mix(
             angles[i] * spread * (i === 0 ? 1 - ear : 1),
-            i === 0 ? 0.246 - 0.146 * indexBend : 0,
+            i === 0 ? (tasyahud ? 0.21 - 0.11 * indexBend : 0.246 - 0.146 * indexBend) : 0,
             point,
           ),
       )
       const p = v(x, y, s * (i === 3 ? 0.011 : 0.002))
+      // Seat the knuckle in the web of the hand as the fingers gather.
+      if (tasyahud && i === 0) p.x -= 0.004 * point
       for (let j = 0; j < 3; j++) {
         // +Y rotates to +Z on a positive X rotation in finger space.
         let angle = mix(c * [0.73, 1.18, 0.71][j], [curl, 0.195, 0.141][j], scalp)
@@ -198,7 +202,10 @@ export function hand(parent: T.Group, s: number) {
           // joints follow in a relaxed arc, independent of the hand grip.
           const flexion =
             i === 0 ? indexBend * [0.72, 0.185, 0.087][j] + rest * [0.18, 0.84, 0.316][j] : 0
-          const joint = clench && i === 1 ? [1.25, 1.57, 0.69][j] : pointing[j]
+          let joint = pointing[j]
+          if (i === 1 && clench) joint = [1.25, 1.57, 0.69][j]
+          else if (i === 1 && tasyahud) joint = [0.54, 1.216, 0.907][j]
+          else if (i === 0 && tasyahud) joint = mix([-0.359, 0.079, 0.055][j], joint, rest)
           angle = mix(angle, joint + flexion, point)
         }
         if (knee) angle = mix(angle, grip[j], knee)
@@ -258,18 +265,65 @@ export function hand(parent: T.Group, s: number) {
       flex = mix(flex, bend, weight)
       swing = mix(swing, angle, weight)
     }
+    // The thumb pad meets the end of the middle finger for a ring.
+    // Over a closed fist it rides on the outside of the first knuckle.
+    base.position.copy(thumbRest)
+    if (a.tasyahud)
+      base.position.addScaledVector(
+        a.clench
+          ? v(-0.004, 0.014 * (1 - a.point), s * (0.009 + 0.025 * (1 - a.point)))
+          : v(0.0048, 0.001, -s * 0.005),
+        a.point,
+      )
     base.rotation.set(s * flex, -s * mix(0.115, a.clench ? -1.92 : -2.55, a.point), swing, 'ZXY')
     thumbJoints[1].rotation.x = s * (a.clench ? 0.74 : 0.535) * a.point
     fingers.forEach((fn) => fn(a))
   }
 }
+// Join the knit to the opening over the instep. The first ring eases the
+// turn at the heel, the two higher rings follow the shin inside the trouser.
+function stocking(heel: T.BufferGeometry) {
+  const cuff = loft(
+    [
+      [0.08, 0.052, 0.054, tone('#f7deef')],
+      [0.119, 0.055, 0.055, tone('#f7deef')],
+      [0.163, 0.057, 0.057, tone('#edd3e3')],
+    ],
+    24,
+  )
+  const indices = heel.index!.array,
+    kept: number[] = []
+  for (let k = 0; k < indices.length; k += 6) {
+    const row = Math.floor(indices[k] / 28),
+      col = indices[k] % 28
+    if (row >= 2 && row < 6 && col >= 17 && col < 25) continue
+    for (let i = 0; i < 6; i++) kept.push(indices[k + i])
+  }
+  const rim: number[] = []
+  for (let i = 4; i < 6; i++) rim.push(i * 28 + 25)
+  for (let i = 25; i > 17; i--) rim.push(6 * 28 + i)
+  for (let i = 6; i > 2; i--) rim.push(i * 28 + 17)
+  for (let i = 17; i < 25; i++) rim.push(2 * 28 + i)
+  for (let i = 2; i < 4; i++) rim.push(i * 28 + 25)
+  const start = heel.attributes.position.count
+  for (let i = 0; i < rim.length; i++) {
+    const j = (i + 1) % rim.length
+    kept.push(rim[i], start + i, rim[j], rim[j], start + i, start + j)
+  }
+  heel.setIndex(kept)
+  const knit = mergeGeometries([heel, cuff])
+  knit.computeVertexNormals()
+  return knit
+}
+
 export function foot(
   parent: T.Group,
   s: number,
-  mode: 'bare' | 'rinse' | 'sock' | 'sock-detail' | 'guide' = 'bare',
+  mode: 'bare' | 'rinse' | 'sock' | 'stocking' | 'sock-detail' | 'guide' = 'bare',
 ) {
   const guide = mode === 'guide',
-    covered = mode === 'sock' || mode === 'sock-detail',
+    long = mode === 'stocking',
+    covered = long || mode === 'sock' || mode === 'sock-detail',
     articulated = mode === 'rinse' || guide
   const root = new T.Group()
   parent.add(root)
@@ -349,10 +403,10 @@ export function foot(
   const pad = bind(
     root,
     'Tumit_dan_mata_kaki',
-    mergeGeometries([heel, ...ankles]),
+    long ? stocking(heel) : mergeGeometries([heel, ...ankles]),
     cloth(guide ? (s < 0 ? 'Peraga_kanan' : 'Peraga_kiri') : 'Telapak_kaki', 0.665),
-    [0, 0, 0, 0, 0],
-    (_, z) => 4 * clamp((z - 0.194) / 0.078),
+    Array(long ? 7 : 5).fill(0),
+    (y, z) => (long && y > 0.07 ? (y < 0.1 ? 5 : 6) : 4 * clamp((z - 0.194) / 0.078)),
   )
   const toes: T.BufferGeometry[] = []
   const centers: number[] = []
@@ -433,9 +487,18 @@ export function foot(
     root.rotation.set(a.pitch, a.yaw, a.roll ?? 0, 'YXZ')
     front.rotation.x = a.toes
     digits.forEach((toe, i) => (toe.rotation.y = s * (a.fan?.[i] ?? 0)))
-    for (let i = 1; i < pad.length; i++) {
+    if (long) {
+      const shin = a.knee
+        .clone()
+        .sub(a.ankle)
+        .normalize()
+        .applyQuaternion(root.quaternion.clone().invert())
+      pad[6].quaternion.setFromUnitVectors(dy, shin)
+      pad[5].quaternion.identity().slerp(pad[6].quaternion, 0.77)
+    }
+    for (let i = 1; i <= 4; i++) {
       const bone = pad[i]
-      bone.rotation.x = (a.toes * i) / (pad.length - 1)
+      bone.rotation.x = (a.toes * i) / 4
       bone.position.copy(base).negate().applyQuaternion(bone.quaternion).add(base)
     }
     if (toeSurface) {

@@ -8,6 +8,7 @@ import { pose, cycle } from '../../src/gerak.ts'
 import { prayerFrames } from '../../src/isyarat.ts'
 import { steps } from '../../src/materi.ts'
 import { sequences } from '../urutan.mjs'
+import { clothFrames } from './selang.mjs'
 import { hasFist, delayedSalam, cupsKnee, restsOnRightKnee } from '../../src/variasi.ts'
 globalThis.FileReader = class {
   readAsArrayBuffer(blob) {
@@ -130,11 +131,19 @@ for (const [name, ss] of cases) {
     // between successive Blender NLA strips with no extrapolation.
     const f = Math.round(seconds * fps)
     const times = []
-    for (let i = 0; i <= f; i++) {
-      const time = (seconds * i) / f,
-        p = i / f,
-        c = cycle(motion, p)
-      rig(pose(motion, p, prev, time, variant), motion, c.side, c.t)
+    const applyPose = (frame) => {
+      const p = frame / f
+      const c = cycle(motion, p)
+      const body = pose(motion, p, prev, (seconds * frame) / f, variant)
+      rig(body, motion, c.side, c.t)
+      return body
+    }
+    const frames =
+      akhwat && name === 'Shalat'
+        ? clothFrames(nodes, f, applyPose)
+        : Array.from({ length: f + 1 }, (_, i) => i)
+    for (const i of frames) {
+      applyPose(i)
       times.push(i / fps)
       nodes.forEach((n, k) => {
         for (const field of Object.keys(values[k])) {
