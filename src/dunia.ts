@@ -11,6 +11,7 @@ import {
 import { wipe } from './usap.ts'
 import { finger, bodyProgress } from './telunjuk.ts'
 import * as T from 'three'
+import { ablution } from './materi'
 import { footStroke } from './kakiWudhu'
 import { v, pose, cycle, between, faceStroke, type Motion, type Variant, wudu, ukuran } from './gerak'
 import { sleeveStroke } from './jilbabWudhu'
@@ -692,6 +693,32 @@ export async function mount(
       eye = angle ? v(-0.22, 0.67, 1) : v(1, 0.62, 0.46)
       size = 0.693 - 0.19 * settling
       span = 0.966 - 0.337 * settling
+    }
+    // Finish and start consecutive steps with the same framing. Preserve
+    // a manually selected close-up or reverse angle during review.
+    if (washRoom && !close && !angle) {
+      const index = wudu.indexOf(m)
+      const entering = progress < 0.5
+      const next = entering ? m : wudu[index + 1]
+      const seconds = (entering ? progress : 1 - progress) * ablution[index].seconds
+      const blend = 1 - between(seconds, 0, next === 'kaki' || next === 'tutup' ? 1.45 : 0.94)
+      if (blend && next && next !== 'siap') {
+        const wide = next === 'tangan' || next === 'tutup'
+        const feet = next === 'kaki'
+        const hood = next === 'usap'
+        const target = wide ? v(0, 1.437, 0.649) : feet ? v(0, 1.411, 0.548) : v(0, 1.84, 0.51)
+        const axis = wide
+          ? v(-1, 0.263, 0.097)
+          : feet
+            ? v(-0.878, 0.343, 1)
+            : hood
+              ? v(0.132, 0.4, 1)
+              : v(-1, 0.275, 0.27)
+        center.lerp(target, blend)
+        eye.lerp(axis, blend)
+        size += ((wide ? 3.639 : feet ? 3.192 : 2.48) - size) * blend
+        span += ((wide ? 3.31 : feet ? 2.86 : 2.38) - span) * blend
+      }
     }
     const h = Math.max(size, span / aspect) / 2
     Object.assign(camera, { left: -h * aspect, right: h * aspect, top: h, bottom: -h })

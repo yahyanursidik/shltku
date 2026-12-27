@@ -50,6 +50,8 @@ def inspect(name, after, seconds):
     smallest = float('inf')
     if name == 'kaki':
         skirt, = parts('Rok_wudhu')
+        palms = parts('Tangan')
+        assert len(palms) == 2
         socks = parts('Telapak_kaki', 'Jari_kaki')
         pants = parts('Celana_kanan', 'Celana_kiri')
         assert len(socks) == 4 and len(pants) == 2, (socks, pants)
@@ -76,6 +78,9 @@ def inspect(name, after, seconds):
             assert not skin.overlap(mesh), ('wajah', label)
             if name == 'kaki':
                 assert not lower.overlap(mesh), ('rok', label)
+                if abs(tick - (end - start)) <= 8 and obj in palms:
+                    gap = min(lower.find_nearest(p)[3] for p in vertices)
+                    assert 0 < gap < .015, ('telapak di lutut', label, gap)
                 assert all(not mesh.overlap(part) for part in feet), ('kaki', label)
             for a, b in cloth.overlap(mesh):
                 # Corresponding seam vertices are the only permitted contact.
@@ -103,6 +108,33 @@ def inspect(name, after, seconds):
     if name == 'usap':
         assert 0 < smallest < .024, smallest
     print(name, tick + 1, 'sampel', flush=True)
+
+
+def inspect_transitions():
+    # The frames on either side can match perfectly while the NLA stack
+    # falls back to the bind pose between them. Inspect the actual skin.
+    layers = [hood, cape, face] + sleeves + hands + parts('Rok_wudhu', 'Telapak_kaki', 'Jari_kaki')
+    assert len(layers) == 22
+
+    def points(frame, offset=0):
+        scene.frame_set(frame, subframe=offset)
+        graph = bpy.context.evaluated_depsgraph_get()
+        out = []
+        for obj in layers:
+            assert not obj.hide_render, (frame, offset, obj.name)
+            mesh = obj.evaluated_get(graph)
+            out.extend(mesh.matrix_world @ p.co for p in mesh.data.vertices)
+        return out
+
+    for name in ('tangan', 'mulut', 'wajah', 'siku', 'usap', 'kaki', 'tutup'):
+        start = marker(name)
+        last = points(start - 1)
+        for offset in (.25, .5, .75, 1):
+            current = points(start - 1, offset) if offset < 1 else points(start)
+            assert len(current) == len(last)
+            delta = max((a - b).length for a, b in zip(last, current))
+            assert delta < .00002, (name, offset, delta)
+    print('7 sambungan wudhu pada seperempat bingkai', flush=True)
 
 
 def inspect_teaching_foot():
@@ -133,6 +165,7 @@ def inspect_teaching_foot():
     print('kaki_detail', tick + 1, 'sampel', flush=True)
 
 
+inspect_transitions()
 inspect_teaching_foot()
 inspect('kaki', 'tutup', 27)
 inspect('tangan', 'mulut', 12)

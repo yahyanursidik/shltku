@@ -874,6 +874,10 @@ legend {
   transform: translateX(-50%);
   white-space: nowrap;
 }
+.stage[data-simulation][data-motion='kaki'] .pemain small {
+  left: 6px;
+  transform: none;
+}
 .example > button.info-trigger {
   font-size: 0.92rem;
   white-space: nowrap;
@@ -984,6 +988,9 @@ legend {
     font-size: 0.76rem;
     gap: 4px;
     padding-inline: 8px;
+  }
+  .stage[data-simulation][data-motion='kaki'] .simulation-info svg {
+    display: none;
   }
   .stage[data-simulation] .counter {
     font-size: 0.74rem;
@@ -2384,15 +2391,22 @@ button.gaze-btn[aria-pressed='true'] {
   .reading-actions button svg {
     width: 20px;
   }
+  .instructions .gap-actions button {
+    flex: 1 0 auto;
+    padding-inline: 0.2em;
+  }
 }
 @media (min-width: 901px) and (min-height: 601px) {
-  .stage[data-gaze] {
+  .stage[data-gaze],
+  .stage[data-simulation][data-motion='kaki'] {
     background: #fffdf7;
   }
-  .stage[data-gaze] .stage-img {
+  .stage[data-gaze] .stage-img,
+  .stage[data-simulation][data-motion='kaki'] .stage-img {
     height: calc(100% - 90px);
   }
-  .stage[data-gaze] .stage-nav {
+  .stage[data-gaze] .stage-nav,
+  .stage[data-simulation][data-motion='kaki'] .stage-nav {
     bottom: 16px;
   }
 }

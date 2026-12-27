@@ -49,7 +49,15 @@ import {
   duaTiming,
 } from './telunjuk'
 import { pointsBetween } from './variasi'
-import { rinseCue, rinseFrames, handRinse, toeRinse } from './sela'
+import {
+  footChange,
+  footChangeCue,
+  rinseCue,
+  rinseFrames,
+  handRinse,
+  toeRinse,
+  washBridge,
+} from './sela'
 import { wipe, wipeCue, wipePhase, wipeViews, wipeView } from './usap'
 import { alternatives } from './bacaan'
 import type { Frame } from './dunia'
@@ -150,6 +158,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
   const elapsed = useRef(0)
   const excerptEnd = useRef<number | undefined>(undefined)
   const [rinseText, setRinseText] = useState('')
+  const [switchingFeet, setSwitchingFeet] = useState('')
   const motion = step?.motion
   const sitting = motion === 'tasyahud' || motion === 'akhir'
   const finalSeat = sitting && list[at + 1]?.motion === 'salam'
@@ -174,6 +183,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
   const label = wet ? 'Wudhu' : 'Shalat ' + lesson
   const isReading = dialog === 'baca'
   const simulation = wet && settings.example === 'Akhwat'
+  const fullFeet = simulation && motion === 'kaki' && !near
   function go(n: number, repeat = false) {
     if (n < 0) return
     const next = Math.min(n, list.length)
@@ -189,6 +199,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     tick(0)
     restart((r) => r + 1)
     setRinseText('')
+    setSwitchingFeet('')
     elapsed.current = 0
     excerptEnd.current = undefined
     if (list[next])
@@ -214,6 +225,10 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     setPhase('jeda')
   }
   function showDetail(target: 'detail' | 'feet' | 'gaze' | 'left' | 'right') {
+    if (fullFeet) {
+      excerptEnd.current = undefined
+      setSwitchingFeet('')
+    }
     const detail = target === 'gaze' ? gaze : target === 'feet' ? feet : hands
     if (sitting || motion === 'duduk') {
       if ((target === 'left' || target === 'right') && focus !== target) {
@@ -320,15 +335,20 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     setPhase('main')
     restart((r) => r + 1)
   }
-  function excerpt(start: number, stop: number) {
+  function excerpt(start: number, stop: number, view: 'detail' | 'full' = 'detail') {
     // On a short screen the ear button can sit below the whole player.
     if (motion === 'usap' || (simulation && motion === 'kaki'))
       stageImage.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
-    zoom('detail')
+    zoom(view)
     elapsed.current = start * step.seconds * 1000
-    Object.assign(frame.current, { progress: start, time: elapsed.current / 1000, close: true })
+    Object.assign(frame.current, {
+      progress: start,
+      time: elapsed.current / 1000,
+      close: view === 'detail',
+    })
     excerptEnd.current = stop
     tick(step.motion === 'usap' ? wipePhase(start) : Math.floor(start * multiple))
+    setSwitchingFeet(view === 'full' ? footChangeCue(start, paud, true) : '')
     setRinseText(rinseCue(step.motion, start, paud) ?? '')
     setPhase('main')
     restart((r) => r + 1)
@@ -373,7 +393,8 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
   }, [near, showLeft, showRight, showFeet, showGaze, angle, step])
   useEffect(() => {
     if (!playing || !ready || !step) return
-    const wash = rinseFrames(step.motion)
+    const wash = rinseFrames(step.motion, simulation && !near)
+    const replayFeet = fullFeet && excerptEnd.current === footChange.stop
     const discrete =
       settings.reduced || (images && (wash || sitting || motion === 'salam' || stages.length > 0))
     const frames = discrete
@@ -381,28 +402,37 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
         ? (handSide === 'right' ? rightFrames : leftFrames)(sample.motion, sample.variant)
         : (wash ?? prayerFrames(sample.motion, frame.current.previous, sample.variant))
       : undefined
+    const speed =
+      (slow ? 0.6 : 1) *
+      (replayFeet ? 0.5 : handSide === 'right' ? 0.82 : handSide || indexPart !== null ? 0.6 : 1)
     let last = performance.now(),
       id: number
     const render = (now: number) => {
       const dur = sample.seconds * 1000
-      const speed =
-        (slow ? 0.6 : 1) * (handSide === 'right' ? 0.82 : handSide || indexPart !== null ? 0.6 : 1)
       if (!document.hidden) elapsed.current += Math.max(0, Math.min(120, now - last)) * speed
       last = now
       const p = Math.min(excerptEnd.current ?? 1, elapsed.current / dur)
       const samples = multiple * 3
-      frame.current.progress = discrete
-        ? motion === 'usap'
-          ? wipeViews[wipeView(p)]
-          : frames
-            ? frames.times[nearestFrame(frames.times, p)]
-            : Math.min(1, Math.floor(p * samples + 0.5) / samples)
-        : p
+      const join = discrete && simulation && !near && !wash && washBridge(motion, p)
+      frame.current.progress = join
+        ? join.progress
+        : discrete
+          ? motion === 'usap'
+            ? wipeViews[wipeView(p)]
+            : frames
+              ? frames.times[nearestFrame(frames.times, p)]
+              : Math.min(1, Math.floor(p * samples + 0.5) / samples)
+          : p
       frame.current.time = settings.reduced
         ? (frame.current.progress * dur) / 1000
         : elapsed.current / 1000
       if (wash) setRinseText(rinseCue(step.motion, frame.current.progress, paud) ?? '')
-      if (multiple > 1) tick(Math.min(multiple - 1, Math.floor(p * multiple)))
+      if (multiple > 1) {
+        const feet = simulation && motion === 'kaki'
+        const shown = feet ? frame.current.progress : p
+        if (fullFeet) setSwitchingFeet(footChangeCue(shown, paud, replayFeet))
+        tick(Math.min(multiple - 1, Math.floor(shown * multiple)))
+      }
       if (stages.length) tick(release ? stages.length - 1 : partAt(stages, frame.current.progress))
       if (motion === 'salam') tick(salamSide(frame.current.progress))
       if (motion === 'usap') tick(wipePhase(p))
@@ -431,6 +461,9 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     run,
     settings.reduced,
     images,
+    simulation,
+    fullFeet,
+    near,
     multiple,
     motion,
     stages,
@@ -540,6 +573,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
           settings.indexAfterSalam,
         )
     : ''
+  const change = fullFeet && switchingFeet
   const cue =
     (settings.example === 'Akhwat' &&
       motion === 'siap' &&
@@ -560,9 +594,8 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     footText ||
     stageText ||
     indexText ||
-    (simulation &&
-      motion === 'kaki' &&
-      !near &&
+    change ||
+    (fullFeet &&
       count % 3 === 0 &&
       'Kaus kaki hanya untuk simulasi. Basuh kulit kaki ' +
         (count < 3 ? 'kanan' : 'kiri') +
@@ -593,8 +626,9 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     (alternatives[step.texts[1]] || step.texts[1] === 'ampun')
       ? 1
       : 0
-  const counter =
-    multiple > 1
+  const counter = change
+    ? 'Ganti kaki'
+    : multiple > 1
       ? (multiple === 6 ? (count < 3 ? 'Kanan · ' : 'Kiri · ') : '') + ((count % 3) + 1) + ' dari 3'
       : motion === 'salam' && count
         ? (count === 1 ? 'Kanan' : 'Kiri') + (showGaze !== angle ? ' anak' : '')
@@ -783,6 +817,18 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
                   </button>
                   <button className="bacaan-btn" onClick={() => showGaps(true)}>
                     Sela jari kiri
+                  </button>
+                </div>
+              ) : fullFeet ? (
+                <div className="reading-actions gap-actions">
+                  <button className="bacaan-btn" onClick={() => showGaps(count >= 3)}>
+                    Lihat sela jari
+                  </button>
+                  <button
+                    className="bacaan-btn"
+                    onClick={() => excerpt(footChange.start, footChange.stop, 'full')}
+                  >
+                    Ulangi ganti kaki
                   </button>
                 </div>
               ) : (

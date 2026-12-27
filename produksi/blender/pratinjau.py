@@ -107,6 +107,11 @@ def create(title,clips,first=False):
             st=tr.strips[0]
             # Blender stores both bounds independently. Keep one action frame
             # per timeline frame when moving a strip far from its import time.
+            # One frame separates the last key and the next strip. Extend
+            # both ranges equally to hold that key at fractional times.
+            # HOLD_FORWARD would override later, lower NLA tracks.
+            if akhwat and title=='Wudhu' and name not in ('Wudhu_tutup','Wudhu_usap_detail','Wudhu_kaki_detail'):
+                st.action_frame_end+=1
             length=st.action_frame_end-st.action_frame_start
             st.frame_start=start
             st.frame_end=start+length
@@ -381,7 +386,9 @@ if akhwat:
         wet.timeline_markers.new('Mata kaki '+side,frame=feet+offset+74)
         for n,t in enumerate((.2,1.4/6,1.6/6,.3),1):
             wet.timeline_markers.new(f'Peraga sela {side} {n}',frame=teaching+offset+round(648*t))
+    wet.timeline_markers.new('Kaki kanan menapak',frame=feet+319)
     wet.timeline_markers.new('Ganti kaki',frame=feet+324)
+    wet.timeline_markers.new('Mulai angkat kaki kiri',frame=feet+330)
     main_camera=wet.camera
     def guide_camera(label,point,target,size):
         cam=main_camera.copy()

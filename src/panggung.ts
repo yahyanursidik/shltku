@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { ball, mat, mesh } from './karakter'
-import { v, type Pose, type Motion } from './gerak'
+import { v, between, type Pose, type Motion } from './gerak'
 export function contact(parent: T.Object3D, w: number, h: number, strength: number) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 128
@@ -205,6 +205,15 @@ export function room(scene: T.Scene, wet: boolean, prayer: string, privateWash =
   box(sink, green, 0, -0.038, 1.087, 1.526, 0.073, 1.145)
   box(sink, deep, 0, 0.001, 1.058, 0.41, 0.01, 0.235)
   for (let j = -3; j <= 3; j++) box(sink, paint, j * 0.048, 0.007, 1.058, 0.019, 0.006, 0.201, 0)
+  // The sink shares colours with the room. Give it separate materials
+  // so it can fade out of the cutaway without dimming the room itself.
+  const finishes = new Map<T.Material, T.Material>()
+  if (privateWash)
+    sink.traverse((o) => {
+      if (!(o instanceof T.Mesh)) return
+      if (!finishes.has(o.material)) finishes.set(o.material, o.material.clone())
+      o.material = finishes.get(o.material)
+    })
   const water = new T.MeshPhongMaterial({
     color: '#64deff',
     shininess: 90,
@@ -224,13 +233,25 @@ export function room(scene: T.Scene, wet: boolean, prayer: string, privateWash =
   ring.renderOrder = 99
   return (b: Pose, t: number, camera: T.Camera, m: Motion, detailView = false) => {
     // Keep the yellow guide visible when looking back from the tap.
-    sink.visible = !(
-      privateWash &&
-      (m === 'siku' ||
-        m === 'kaki' ||
-        ((m === 'wajah' || m === 'mulut') && detailView) ||
-        (m === 'usap' && camera.position.z > 1.5))
-    )
+    const fade = !privateWash
+      ? 1
+      : m === 'wajah'
+        ? 1 - between(b.progress, 0.95, 1)
+        : m === 'kaki'
+          ? between(b.progress, 0.978, 1)
+          : 1
+    for (const material of finishes.values()) {
+      material.transparent = fade < 1
+      material.opacity = fade
+    }
+    sink.visible =
+      fade > 0 &&
+      !(
+        privateWash &&
+        (m === 'siku' ||
+          ((m === 'wajah' || m === 'mulut') && detailView) ||
+          (m === 'usap' && camera.position.z > 1.5))
+      )
     backsplash.visible = !detailView
     const limit = m === 'kaki' ? 0.038 + b.splash * 4.72 : 0.038 + 1.483 * b.splash
     // The yellow guide tracks the area to wash. In a dry, clothed
@@ -239,7 +260,9 @@ export function room(scene: T.Scene, wet: boolean, prayer: string, privateWash =
     stream.visible = running
     const detail = m === 'kaki' ? b.arm[1].pinky : m === 'tangan' ? 0.72 : 0
     const width = b.water * (1 - 0.438 * detail)
-    water.opacity = 0.76 - 0.312 * detail
+    water.opacity = fade * (0.76 - 0.312 * detail)
+    shine.transparent = fade < 1
+    shine.opacity = fade
     // Looking back through the tap, keep only the falling water in frame.
     tap.visible = !(privateWash && m === 'tangan' && detailView)
     const source = tap.visible ? 1.824 : 3.2

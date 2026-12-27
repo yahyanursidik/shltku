@@ -3,14 +3,25 @@ import { basis, between, mix, rotX, socket, solve, toeStroke, ukuran, v, type Po
 
 const { sin, PI } = Math
 
+// Set the toes down with zero speed and acceleration. Both soles stay
+// planted for just under half a second while the child changes sides.
+function ease(t: number, a: number, b: number) {
+  const u = Math.max(0, Math.min(1, (t - a) / (b - a)))
+  return u ** 3 * (10 + u * (6 * u - 15))
+}
+
+const footLift = (t: number) => ease(t, 0.018, 0.158) - ease(t, 0.843, 0.982)
+
 // Times are local to one foot. The hand clears the lap before descending
 // and releases the foot before it returns to the floor.
 export function footStroke(p: number) {
   const stroke = toeStroke(p)
   const { local, press } = stroke
-  const raise = between(local, 0, 0.158) - between(local, 0.853, 1)
-  const reach = between(local, 0.015, 0.183) - between(local, 0.82, 0.987)
-  const trail = between(local, 0.028, 0.195) - between(local, 0.877, 1)
+  const raise = footLift(local)
+  const reach = between(local, 0.023, 0.183) - between(local, 0.82, 0.976)
+  const trail = footLift(local - 0.015)
+  // The head turns toward the next foot while the hands are free.
+  const shift = between(p, 0.438, 0.508) - between(p, 0.508, 0.583)
   // Leave time to lower the foot after the final pass over the ankle.
   const heel =
     between(local, 0.155, 0.224) -
@@ -18,7 +29,15 @@ export function footStroke(p: number) {
     between(local, 0.733, 0.804) -
     between(local, 0.834, 0.927)
   const bow = reach * (1 - 0.079 * heel + 0.014 * press)
-  return { ...stroke, raise, reach, trail, heel, bow }
+  return { ...stroke, raise, reach, trail, heel, bow, shift }
+}
+
+// Each hand arrives just before its fingers relax onto the fabric.
+// The same load drives wrist height and the pleats beneath that hand.
+function restOnKnee(p: number, s: number) {
+  const offset = s * 0.002
+  const settle = ease(p, 0.46 + offset, 0.492 + offset) - ease(p, 0.508 - offset, 0.54 - offset)
+  return { settle, pressure: between(settle, 0.62, 1) }
 }
 
 function supportHand(s: number, heel: number, cleaning: number) {
@@ -63,13 +82,13 @@ export function guideFoot(b: Pose): Pose {
 // the knit surface, with the exact insertions on the separate teaching foot.
 export function washFeet(source: Pose, rest: Pose): Pose {
   const p = source.progress
-  const { side, raise, reach, bow, heel, cleaning, press, x, z } = footStroke(p)
+  const { side, raise, reach, bow, heel, cleaning, press, x, z, shift } = footStroke(p)
   const b = { ...source, arm: rest.arm, leg: rest.leg }
   b.bend = 0.143 + 0.698 * bow
   b.lean = -side * 0.108 * bow
-  b.look = 0.255 - 0.137 * bow
-  b.turn = side * 0.127 * bow
-  b.tilt = side * 0.068 * bow
+  b.look = 0.255 - 0.137 * bow + 0.083 * shift
+  b.turn = side * 0.127 * bow + 0.108 * shift
+  b.tilt = side * 0.068 * bow + 0.022 * shift
   const leg = b.leg[side < 0 ? 0 : 1]
   const hip = socket(b, side)
   const target = v(
@@ -78,7 +97,10 @@ export function washFeet(source: Pose, rest: Pose): Pose {
     1.221 + 0.05 * heel - 0.019 * cleaning,
   )
   const goal = leg.ankle.clone().lerp(target, raise)
-  goal.z += 0.072 * sin(PI * raise)
+  // Clear the floor before moving the sock forward. Let the heel drop
+  // only after the returning foot is back under the knee.
+  goal.z += 0.038 * sin(PI * raise)
+  goal.y += 0.044 * sin(PI * raise)
   const { mid, end } = solve(hip, goal, v(side * 0.16, 0.19, 1), ukuran.paha, ukuran.betis)
   leg.knee = mid
   leg.ankle = end
@@ -117,6 +139,16 @@ export function washFeet(source: Pose, rest: Pose): Pose {
     a.curl = mix(a.curl, 0.139 + 0.033 * heel, reach)
     a.spread = mix(a.spread, 0.131, reach)
     a.pole.lerp(v(s * 0.63, 0.21, 1), between(reach, 0, 0.89))
+    // Set the palms down in succession as both feet reach the floor.
+    // Free the left hand first so its cuff clears the rising left knee.
+    const { settle, pressure } = restOnKnee(p, s)
+    if (settle) {
+      a.wrist.addScaledVector(v(s * 0.002, -0.046, -0.011), settle)
+      a.wrist.y -= 0.0075 * pressure
+      a.q.slerp(basis(v(-s * 0.094, -0.445, 1), v(-s, 0.062, 0)), settle)
+      a.open = settle
+      a.curl = mix(a.curl, 0.189, settle)
+    }
     const joint = solve(a.shoulder, a.wrist, a.pole, ukuran.lengan, ukuran.hasta, 0.032)
     a.elbow = joint.mid
     a.wrist = joint.end
@@ -127,13 +159,20 @@ export function washFeet(source: Pose, rest: Pose): Pose {
 // The outside travels around the kneecap while the inside follows a
 // shorter, rounded path behind it. Two supports share the same middle
 // panel. Turning the foot never winds that panel around the ankle.
-export function skirtAtFoot(b: Pose, side: number, hip: T.Vector3) {
+export function skirtAtFoot(b: Pose, side: number, hip: T.Vector3, past: Pose) {
   const { knee, ankle } = b.leg[side < 0 ? 0 : 1]
   const stroke = b.motion === 'kaki' ? footStroke(b.progress) : null
+  const pressure = stroke ? restOnKnee(b.progress, side).pressure : 0
   const moving = stroke?.side === side
   const raise = moving ? stroke.raise : 0
   const delay = moving ? stroke.trail - raise : 0
   const sweep = moving ? stroke.cleaning * (0.63 + 0.37 * stroke.press) : 0
+  // Transfer a small part of the load through the shared front panel.
+  // Track each ankle independently even after the active side has changed.
+  const index = side < 0 ? 0 : 1
+  const drift = past.leg[index].ankle.clone().sub(ankle)
+  const across = past.leg[1 - index].ankle.y - b.leg[1 - index].ankle.y
+  const tug = past.arm[index].elbow.z - b.arm[index].elbow.z
   const thigh = knee.clone().sub(hip),
     shin = ankle.clone().sub(knee)
   const a = Math.atan2(thigh.y, thigh.z),
@@ -173,10 +212,26 @@ export function skirtAtFoot(b: Pose, side: number, hip: T.Vector3) {
       inner.lerp(hem.clone().addScaledVector(normal(d), -depth), lower)
       outer.addScaledVector(normal(d), wave * (0.018 + 0.021 * delay + 0.006 * sweep))
     }
+    // Compress the outer face only, leaving the lining and the cloth
+    // behind the knee in place. Release the fold toward the shin.
+    const load = pressure * between(i, 5, 9) * (1 - between(i, 11, 15))
+    outer.addScaledVector(normal(theta), -0.009 * load)
     const width =
-      0.194 + 0.041 * lower + 0.02 * between(up, 0, 1) - 0.059 * lower * raise + 0.017 * delay
+      0.003 * load +
+      0.194 +
+      0.041 * lower +
+      0.02 * between(up, 0, 1) -
+      0.059 * lower * raise +
+      0.017 * delay
     const cross = outer.clone().sub(inner)
     bone.position.copy(outer).lerp(inner, 0.5)
+    // Keep the seat fixed. The wide hem swings farther than the knee
+    // pleats, while the fabric over the still leg takes up the slack.
+    const loose = lower ** 2
+    bone.position.z += (0.145 * drift.z + 0.042 * across) * loose
+    bone.position.x +=
+      side * (0.031 * tug + 0.063 * (drift.y - across)) * (1 - up) * (0.43 + 0.57 * lower)
+    bone.position.y += (0.14 * drift.y + 0.048 * across) * loose
     bone.rotation.set(Math.atan2(cross.y, -cross.z), 0, 0)
     return { width, depth: 0.5 * cross.length() }
   }

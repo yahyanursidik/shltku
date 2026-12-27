@@ -3,6 +3,7 @@ import { openBrowser, url } from './browser.mjs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
+import { ablution } from '../src/materi.ts'
 
 const fps = 24
 // Motion, preceding pose, seconds, interval, view, title, prompt, still for the guide.
@@ -607,7 +608,66 @@ const faceAndArms = [
   ],
   ['siku', 'wajah', 2.56, 0.9, 1, {}, 'Siku kiri', 'Basuh juga bagian belakang siku.', 0.951],
 ]
+// Preserve the timing on both sides of each cut. Show the transfer of
+// support once at lesson speed, then from the side at half speed.
+const washTransfers = []
+const labels = [
+  ['Telapak tangan', 'Buka keran, lalu dekatkan kedua tangan.'],
+  ['Berkumur', 'Tadah air dengan tangan kanan.'],
+  ['Membasuh wajah', 'Angkat kedua tangan ke wajah.'],
+  ['Hingga siku', 'Mulai dari lengan kanan.'],
+  ['Mengusap kepala', 'Angkat tangan perlahan ke kepala.'],
+  ['Kaki kanan', 'Turunkan tangan, lalu angkat kaki kanan.'],
+  ['Tutup keran', 'Turunkan kaki kiri sebelum menutup keran.'],
+]
+for (const [i, [title, cue]] of labels.entries()) {
+  const current = ablution[i],
+    next = ablution[i + 1]
+  const from = next.motion === 'tutup' ? 2.5 : 1.5
+  const to = next.motion === 'kaki' ? 2.5 : 1.5
+  washTransfers.push([
+    current.motion,
+    ablution[i - 1]?.motion,
+    from,
+    1 - from / current.seconds,
+    1,
+    {},
+    title,
+    cue,
+  ])
+  const still = i < 6 ? (to - 0.16) / next.seconds : undefined
+  washTransfers.push([next.motion, current.motion, to, 0, to / next.seconds, {}, title, cue, still])
+  if (next.motion === 'kaki') {
+    const span = 3 / next.seconds
+    washTransfers.push(
+      [
+        'kaki',
+        'usap',
+        3,
+        0.5 - span,
+        0.5,
+        {},
+        'Kedua kaki menapak',
+        'Letakkan kaki kanan dengan pelan.',
+        0.5,
+      ],
+      ['kaki', 'usap', 3, 0.5, 0.5 + span, {}, 'Kaki kiri', 'Sekarang angkat kaki kiri.', 0.564],
+      [
+        'kaki',
+        'usap',
+        10,
+        0.5 - 2.5 / next.seconds,
+        0.5 + 2.5 / next.seconds,
+        { angle: true },
+        'Dari samping',
+        'Gerak lambat  ·  Perhatikan kaki yang menapak.',
+      ],
+    )
+  }
+}
+
 const clips = {
+  '--alih-wudhu': ['Perpindahan-Wudhu', 'Perpindahan gerakan wudhu', washTransfers],
   '--kaki': ['Kaki-dan-Sela-Jari', 'Kaki hingga mata kaki', feetWash],
   '--kumur': ['Telapak-dan-Kumur', 'Kedua tangan, mulut dan hidung', palmsAndRinse],
   '--basuh': ['Wajah-dan-Siku', 'Simulasi membasuh wajah dan lengan', faceAndArms],
@@ -785,7 +845,7 @@ try {
     { heading, pair, seated, hem, slow },
   )
   let index = 0
-  let section = [shots, wash, feetWash, palmsAndRinse, faceAndArms].includes(sequence)
+  let section = [shots, wash, feetWash, palmsAndRinse, faceAndArms, washTransfers].includes(sequence)
     ? 'Wudhu'
     : 'Shalat'
   for (const [step, [m, prev, dur, a, b, flags, title, cue, still]] of sequence.entries()) {

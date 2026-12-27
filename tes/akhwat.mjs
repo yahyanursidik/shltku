@@ -1,3 +1,4 @@
+import { washBridge } from '../src/sela.ts'
 import { openBrowser } from './browser.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -145,6 +146,69 @@ try {
         if (i === 6) {
           assert.match(await page.locator('.cue').innerText(), /Kaus kaki hanya untuk simulasi/)
           await shot('rok-kaki')
+          if (!webgl && !local) {
+            // Follow playback through the two-foot support, rather than
+            // loading the intermediate images directly.
+            for (const [time, label] of [
+              [0.457, 'turun'],
+              [0.5, 'menapak'],
+              [0.553, 'angkat'],
+            ]) {
+              const file = washBridge('kaki', time).file
+              await page.waitForFunction((name) => {
+                const img = document.querySelector('.stage-img img')
+                return (
+                  img?.currentSrc.endsWith('/akhwat/' + name + '.webp') &&
+                  img.complete &&
+                  img.naturalWidth > 0
+                )
+              }, file)
+              assert.equal(await page.locator('.counter').innerText(), 'Ganti kaki')
+              assert.match(await page.locator('.cue').innerText(), /kaki kanan.*kaki kiri/)
+              const mode = await page.locator('.stage-img small').boundingBox()
+              assert.ok(mode.x + mode.width < width * 0.45, 'Label tidak boleh menutupi telapak')
+              await page.screenshot({ path: output + 'ganti-kaki-' + label + '-' + width + '.png' })
+            }
+          }
+          const replay = btn('Ulangi ganti kaki')
+          const inView = () =>
+            page.locator('.stage-img').evaluate((e) => {
+              const box = e.getBoundingClientRect()
+              return box.top >= -1 && box.bottom <= innerHeight + 1
+            })
+          const cue = (text) => page.locator('.cue').filter({ hasText: text }).waitFor()
+          const pair = await page.locator('.gap-actions button').evaluateAll((buttons) =>
+            buttons.map((button) => {
+              const { top, width, height } = button.getBoundingClientRect()
+              return { top, width, height }
+            }),
+          )
+          assert.equal(pair.length, 2)
+          assert.equal(pair[0].top, pair[1].top, 'Tombol latihan kaki sejajar')
+          assert.ok(pair.every(({ width, height }) => width >= 44 && height >= 44))
+          await replay.press('Enter')
+          await cue('Turunkan kaki kanan perlahan.')
+          assert.ok(await inView(), 'Tampilan utuh harus terlihat ketika mengulang pergantian kaki')
+          await click('Jeda')
+          await btn('Putar').waitFor()
+          assert.equal(await page.locator('.counter').innerText(), 'Ganti kaki')
+          await click('Putar')
+          await cue('Kedua kaki menapak.')
+          assert.ok(
+            await page.locator('.stage').evaluate((stage) => {
+              const bounds = (selector) => stage.querySelector(selector).getBoundingClientRect()
+              return bounds('.stage-img').bottom <= bounds('.stage-nav').top
+            }),
+            'Tombol pemutar tidak boleh menutupi kaki',
+          )
+          await page.screenshot({ path: output + 'ulang-ganti-kaki-' + width + '.png' })
+          await fit()
+          await cue('Angkat kaki kiri perlahan.')
+          await btn('Putar').waitFor()
+          assert.equal(await page.locator('.counter').innerText(), 'Kiri · 1 dari 3')
+          if (level !== 'PAUD') assert.equal(await btn('Pelan').getAttribute('aria-pressed'), 'false')
+          await click('Putar')
+          await btn('Jeda').waitFor()
         }
         if (i === 1 || i === 6) await click('Lihat sela jari')
         if (i >= 1 && i <= 6) {
@@ -195,6 +259,7 @@ try {
           if (i === 6) {
             const demo = page.locator('.stage .pemain[aria-label*="Alat peraga kaki"]')
             await demo.waitFor()
+            assert.equal(await btn('Ulangi ganti kaki').count(), 0)
             await shot('peraga-kaki')
             await click('Sela jari kiri')
             await stage()

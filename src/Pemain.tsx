@@ -3,7 +3,7 @@ import type { Frame } from './dunia'
 import { nearestFrame, prayerFrames, leftFrames, rightFrames } from './isyarat'
 import { poseImage } from './contoh'
 import type { Example } from './state'
-import { rinseFrames } from './sela'
+import { rinseFrames, washBridge } from './sela'
 import { wipeView, wipeViews } from './usap'
 
 function stillFor({ motion, progress, close, angle }: Frame) {
@@ -18,8 +18,12 @@ function stillFor({ motion, progress, close, angle }: Frame) {
   return index + (close ? 3 : 0)
 }
 
-export function stillFile(frame: Frame) {
+export function stillFile(frame: Frame, example?: Example) {
   const { motion, previous, progress } = frame
+  if (example === 'Akhwat' && !frame.close) {
+    const join = washBridge(motion, progress)
+    if (join) return join.file
+  }
   if (frame.leftHand || frame.rightHand) {
     const { key, times } = (frame.rightHand ? rightFrames : leftFrames)(motion, frame.variant)
     return key + '-' + (nearestFrame(times, progress) + (frame.angle ? times.length : 0))
@@ -136,15 +140,15 @@ export default function Pemain({
     if (home || status !== 'failed') return
     const timer = setInterval(() => {
       const f = frame.current
-      setStill(stillFile(f) + (f.angle ? '-samping' : ''))
+      setStill(stillFile(f, example) + (f.angle ? '-samping' : ''))
     }, 120)
     return () => clearInterval(timer)
-  }, [home, frame, status])
+  }, [home, frame, status, example])
   return (
     <div className={'pemain ' + status} role="img" aria-label={label}>
       <canvas ref={canvas} aria-hidden="true" />
       {status !== 'ready' && (
-        <img alt="" src={poseImage(example, stillFile(frame.current), frame.current.angle)} />
+        <img alt="" src={poseImage(example, stillFile(frame.current, example), frame.current.angle)} />
       )}
       {status === 'failed' && !home && <small>Mode gambar</small>}
     </div>

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { prayerCape, trailingPose } from './mukena.ts'
 import { prayerSkirt } from './kainDuduk.ts'
 import { skirtAtFoot } from './kakiWudhu.ts'
-import { washHood, washShawl } from './jilbabWudhu.ts'
+import { washHood, washShawl, trailingWash } from './jilbabWudhu.ts'
 import { v, between, clamp, mix, rotX, socket, type Pose } from './gerak.ts'
 import { loft, cloth, tone, type Ring } from './bentuk.ts'
 
@@ -319,7 +319,7 @@ function skirt(root: T.Group, wet: boolean, prayer: boolean) {
         continue
       }
       if (wet) {
-        const drape = skirtAtFoot(b, side, hip)
+        const drape = skirtAtFoot(b, side, hip, past)
         for (const [i, [t, x, z]] of rows.entries()) {
           const bone = bones[2 * i + j]
           const { width, depth } = drape(bone, i, t)
@@ -371,8 +371,8 @@ export function outfit(
   const khimar = prayer ? prayerCape(root) : wet ? washShawl(root) : yoke(chest)
   const dress = skirt(root, wet, prayer)
   return (b: Pose) => {
-    const past = prayer ? trailingPose(b) : b
-    adjustHood?.(b)
+    const past = prayer ? trailingPose(b) : wet ? trailingWash(b) : b
+    adjustHood?.(b, past)
     khimar(b, past)
     dress(b, past)
   }

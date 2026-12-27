@@ -17,6 +17,7 @@ import {
 } from './gerak.ts'
 import { boundary, strip } from './lenganMukena.ts'
 import { footStroke, washFeet } from './kakiWudhu.ts'
+import { ablution } from './materi.ts'
 import { wipe } from './usap.ts'
 
 const { sin, cos, PI, tan, min, max } = Math
@@ -132,6 +133,25 @@ function armWash(arms: Arm[], p: number) {
 export function coveredWash(b: Pose): Pose {
   if (b.motion === 'kaki') return washFeet(b, coverArms(pose('kaki', 0)))
   return coverArms(b)
+}
+
+const durations = new Map(ablution.map((step) => [step.motion, step.seconds]))
+
+// Sample the same path a fraction of a second earlier. No state is
+// carried between renders, so a seek, pause or slow replay reproduces
+// the same fold. Finish the response before the end of every step.
+export function trailingWash(b: Pose): Pose {
+  const seconds = durations.get(b.motion)
+  if (!seconds) return b
+  const time = seconds * b.progress
+  const feet = b.motion === 'kaki'
+  const change = feet || b.motion === 'siku'
+  const edge = min(time, seconds - time, change ? Math.abs(time - seconds / 2) : Infinity)
+  const range = feet ? 2.92 : 1.36
+  const weight = 1 - between(edge, range * 0.65, range)
+  const lag = (feet ? 0.295 : 0.157) * weight * between(seconds - time, 0, 0.54)
+  if (!lag || time <= 0) return b
+  return coveredWash(pose(b.motion, max(0, (time - lag) / seconds), b.previous))
 }
 
 function coverArms(b: Pose): Pose {
@@ -349,7 +369,7 @@ function sleeve(root: T.Group, side: number, n: number, join: T.Bone) {
   fabric(root, name, g, bones)
   const out = v(0.78 * side, 0, 0.63).normalize()
   const base = new T.Quaternion().setFromUnitVectors(forward, out)
-  return (a: Arm, pull: Pull) => {
+  return (a: Arm, pull: Pull, prior: Arm) => {
     const held = side === pull.side
     const reach = held ? 0 : pull.wrap
     const raisedHand = side < 0 ? pull.trail : 0
@@ -365,6 +385,11 @@ function sleeve(root: T.Group, side: number, n: number, join: T.Bone) {
       (side < 0 ? 0.24 * pull.scoop + 0.093 * pull.nose : 0)
     const up = a.elbow.clone().sub(a.shoulder).normalize()
     const low = a.wrist.clone().sub(a.elbow).normalize()
+    // The loose sleeve lags transversely. Longitudinal movement gathers
+    // fabric along the forearm instead of sliding the cuff off the hand.
+    const drag = prior.wrist.clone().sub(a.wrist).lerp(prior.elbow.clone().sub(a.elbow), 0.36)
+    const slide = drag.dot(low)
+    drag.addScaledVector(low, -slide)
     const angle = up.angleTo(low)
     const radius = min(0.147, 0.34 / tan(angle / 2))
     const cutback = radius * tan(angle / 2)
@@ -436,8 +461,12 @@ function sleeve(root: T.Group, side: number, n: number, join: T.Bone) {
               t - (0.076 * gravity + 0.032 * bunch - 0.024 * side * pull.slide - 0.051 * draw) * gather,
             )
           bone.position.y -= (0.012 * (1 - flex) + 0.007 * reach + 0.008 * pull.gather) * gather
+          const loose = gather ** 2
+          bone.position.addScaledVector(drag, 0.061 * loose)
+          bone.position.addScaledVector(low, 0.044 * slide * loose)
           const r =
             1 +
+            0.105 * slide * loose * cos(PI * i) +
             0.052 * gravity * gather -
             0.088 * flex -
             0.146 * raised -
@@ -589,8 +618,12 @@ export function washShawl(root: T.Group) {
   g.setIndex(tri)
   g.computeVertexNormals()
   fabric(root, 'Khimar_sulam', g, bones)
-  return (b: Pose) => {
+  return (b: Pose, past: Pose) => {
     const pull = tension(b)
+    const tug = b.arm.map((arm, i) => past.arm[i].elbow.clone().sub(arm.elbow))
+    const center = tug[0].clone().lerp(tug[1], 0.5)
+    const turn = past.lean - b.lean
+    const bendLag = past.bend - b.bend
     const feet = pull.feet
     const delay =
       b.motion === 'usap'
@@ -672,9 +705,16 @@ export function washShawl(root: T.Group) {
             -rows[i][2] * fullness,
           )
         }
+        // Let motion travel from the shoulder to the free lower edge,
+        // keeping the neckline fixed and the two sleeve seams coincident.
+        const force = tug[j === 0 ? 0 : 1]
+        panel.position.addScaledVector(center, 0.057 * hem)
+        panel.position.addScaledVector(force, 0.033 * mid * Math.abs(s))
+        panel.position.x -= 0.31 * turn * hem
+        panel.position.z += 0.097 * bendLag * hem
       }
     }
-    sleeves.forEach((fn, i) => fn(b.arm[i], pull))
+    sleeves.forEach((fn, i) => fn(b.arm[i], pull, past.arm[i]))
   }
 }
 
@@ -722,8 +762,10 @@ export function washHood(scarf: T.Group, g: T.BufferGeometry, columns: number) {
     g,
     controls.map((c) => c.bone),
   )
-  return (b: Pose) => {
+  return (b: Pose, past: Pose) => {
     const p = b.progress
+    const underChin = past.look + past.bend - (b.look + b.bend)
+    const yaw = past.turn - b.turn
     const pull = tension(b)
     const { theta } = headStroke(p)
     const drag =
@@ -735,6 +777,9 @@ export function washHood(scarf: T.Group, g: T.BufferGeometry, columns: number) {
     for (const { bone, point, normal, response } of controls) {
       bone.position.set(0, 0, 0)
       if (!response) continue
+      const looseNeck = response * (1 - between(point.y, 0.025, 0.365))
+      bone.position.x += 0.083 * yaw * looseNeck
+      bone.position.z += 0.052 * underChin * looseNeck
       if (pull.feet) {
         const { side, trail, bow, heel } = pull.feet
         const lower = response * (1 - between(point.y, 0.04, 0.42))

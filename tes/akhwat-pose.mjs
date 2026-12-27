@@ -2,7 +2,7 @@ import { openBrowser, url } from './browser.mjs'
 import sharp from 'sharp'
 import { writeFile, mkdir, readFile } from 'node:fs/promises'
 import { prayerFrames, leftFrames, rightFrames } from '../src/isyarat.ts'
-import { rinseFrames } from '../src/sela.ts'
+import { rinseFrames, washBridges } from '../src/sela.ts'
 import { steps } from '../src/materi.ts'
 import { sequences } from '../produksi/urutan.mjs'
 import { wipeViews } from '../src/usap.ts'
@@ -282,6 +282,11 @@ try {
         frame: { ...frame, angle: true },
       })),
     )
+    if (!seatedOnly)
+      for (const { frames } of washBridges)
+        for (const { file, motion, progress } of frames)
+          for (const angle of [false, true])
+            jobs[1].push({ file: (angle ? 'samping-' : '') + file, frame: { motion, progress, angle } })
     console.log(
       jobs.map((j) => j.length),
       'gambar unik',

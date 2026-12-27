@@ -6,6 +6,7 @@ import frameTable from './poseAkhwat.json'
 const frames: Record<string, (number | null)[]> = frameTable
 export function poseImage(example: Example, file: string, angle = false) {
   if (example !== 'Akhwat') return asset('/pose/' + file + '.webp')
+  if (file.startsWith('alih-')) return asset('/akhwat/' + (angle ? 'samping-' : '') + file + '.webp')
   const end = file.lastIndexOf('-')
   const key = file.slice(0, end)
   const id = frames[key]?.[Number(file.slice(end + 1))]
