@@ -183,7 +183,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
   const label = wet ? 'Wudhu' : 'Shalat ' + lesson
   const isReading = dialog === 'baca'
   const simulation = wet && settings.example === 'Akhwat'
-  const fullFeet = simulation && motion === 'kaki' && !near
+  const fullFeet = motion === 'kaki' && !near
   function go(n: number, repeat = false) {
     if (n < 0) return
     const next = Math.min(n, list.length)
@@ -337,7 +337,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
   }
   function excerpt(start: number, stop: number, view: 'detail' | 'full' = 'detail') {
     // On a short screen the ear button can sit below the whole player.
-    if (motion === 'usap' || (simulation && motion === 'kaki'))
+    if (motion === 'usap' || motion === 'kaki')
       stageImage.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
     zoom(view)
     elapsed.current = start * step.seconds * 1000
@@ -393,7 +393,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
   }, [near, showLeft, showRight, showFeet, showGaze, angle, step])
   useEffect(() => {
     if (!playing || !ready || !step) return
-    const wash = rinseFrames(step.motion, simulation && !near)
+    const wash = rinseFrames(step.motion, !near)
     const replayFeet = fullFeet && excerptEnd.current === footChange.stop
     const discrete =
       settings.reduced || (images && (wash || sitting || motion === 'salam' || stages.length > 0))
@@ -413,7 +413,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
       last = now
       const p = Math.min(excerptEnd.current ?? 1, elapsed.current / dur)
       const samples = multiple * 3
-      const join = discrete && simulation && !near && !wash && washBridge(motion, p)
+      const join = discrete && !near && !wash && washBridge(motion, p)
       frame.current.progress = join
         ? join.progress
         : discrete
@@ -428,8 +428,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
         : elapsed.current / 1000
       if (wash) setRinseText(rinseCue(step.motion, frame.current.progress, paud) ?? '')
       if (multiple > 1) {
-        const feet = simulation && motion === 'kaki'
-        const shown = feet ? frame.current.progress : p
+        const shown = motion === 'kaki' ? frame.current.progress : p
         if (fullFeet) setSwitchingFeet(footChangeCue(shown, paud, replayFeet))
         tick(Math.min(multiple - 1, Math.floor(shown * multiple)))
       }
@@ -461,7 +460,6 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     run,
     settings.reduced,
     images,
-    simulation,
     fullFeet,
     near,
     multiple,
@@ -595,7 +593,8 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     stageText ||
     indexText ||
     change ||
-    (fullFeet &&
+    (simulation &&
+      fullFeet &&
       count % 3 === 0 &&
       'Kaus kaki hanya untuk simulasi. Basuh kulit kaki ' +
         (count < 3 ? 'kanan' : 'kiri') +

@@ -1,7 +1,6 @@
 import * as T from 'three'
 import { cloth, loft, tone, type Ring } from './bentuk.ts'
 import {
-  basis,
   between,
   cycle,
   curve,
@@ -10,11 +9,11 @@ import {
   mix,
   pose,
   rotX,
-  solve,
   ukuran,
   v,
   type Pose,
 } from './gerak.ts'
+import { armWash, place, rinseHand, sleeveStroke } from './basuhLengan.ts'
 import { boundary, strip } from './lenganMukena.ts'
 import { footStroke, washFeet } from './kakiWudhu.ts'
 import { ablution } from './materi.ts'
@@ -27,106 +26,6 @@ const berry = '#9f4071',
   gold = '#efb349',
   plum = '#805988'
 type Arm = Pose['arm'][number]
-
-function place(a: Arm) {
-  const { mid, end } = solve(a.shoulder, a.wrist, a.pole, ukuran.lengan, ukuran.hasta, 0.032)
-  a.elbow = mid
-  a.wrist = end
-  return a
-}
-
-// The chin recedes from the plane of the cheeks. Turn the fingertips in
-// as the wrists lower and keep the cuffs outside the top of the bib.
-function faceWash(a: Arm, b: Pose, side: number) {
-  const { lift, wipe, cheek } = faceStroke(cycle('wajah', b.progress).t)
-  const pitch = rotX(b.bend + b.look)
-  const neck = v(0, ukuran.leher + b.breath)
-    .applyQuaternion(rotX(b.bend))
-    .add(b.hip)
-  const depth = curve(wipe, [0, 0.419], [0.22, 0.404], [0.48, 0.384], [0.74, 0.375], [1, 0.364])
-  const target = v(side * (0.115 + 0.06 * cheek + 0.015 * wipe), 0.262 - 0.288 * wipe, depth)
-    .applyQuaternion(pitch)
-    .add(neck)
-  a.wrist.set(0.115 * side, 1.512, 0.856).lerp(target, lift)
-  a.wrist.z += (0.05 - 0.152 * (1 - wipe) * (1 - lift)) * sin(PI * lift)
-  const direction = v((0.09 - 0.201 * wipe) * side, 1, -0.105 + 0.274 * wipe - 0.062 * cheek)
-  a.q.slerp(pitch.multiply(basis(direction, v(side, 0, -0.298 - 0.233 * cheek))), lift)
-  a.pole.x -= side * (0.28 - 0.51 * wipe) * lift
-  a.pole.z += 0.31 * lift * wipe
-  a.open = 0.72 * lift
-  a.curl -= 0.06 * lift
-}
-
-// The first stroke leaves time to turn the hand over. Release the last
-// stroke before swapping arms. In the middle, glide back over the cuff.
-export function sleeveStroke(p: number) {
-  const { side, t, idx } = cycle('siku', p)
-  const repeat = idx % 3
-  const local = repeat + t
-  const reach = between(local, 0, 0.218) - between(local, 2.767, 3)
-  const travel = between(t, repeat === 0 ? 0.212 : 0.065, 0.708) - between(t, 0.777, 1)
-  const release = sin(PI * between(t, 0.777, 1))
-  return { side, reach, travel, release }
-}
-
-function armWash(arms: Arm[], p: number) {
-  const { side, reach, travel, release } = sleeveStroke(p)
-  const [held, free] = side < 0 ? arms : [arms[1], arms[0]]
-  const transition = sin(PI * reach)
-  for (const [i, a] of arms.entries()) {
-    const s = i ? 1 : -1
-    a.wrist.set(0.115 * s, 1.512, 0.856)
-    a.q.copy(basis(v(-s * 0.138, 0.049, 1), v(s, 0, 0.14)))
-    a.pole.set(s * 1.106, -1, -0.19)
-  }
-  held.wrist.lerp(v(side * 0.177, 1.431 + 0.144 * travel, 0.845 - 0.028 * travel), reach)
-  held.wrist.x += side * 0.051 * transition
-  held.q.slerp(basis(v(-side * 0.17, 0.023, 1), v(side, 0.41, 0.136)), reach)
-  held.open = 0.8 * reach
-  held.curl = mix(0.41, 0.122, reach)
-  held.spread = mix(0.035, 0.148, reach)
-  place(held)
-
-  // Use the solved forearm rather than an independent wrist path. The
-  // fingers pass from the knuckles along the fabric to the elbow.
-  const along = held.elbow.clone().sub(held.wrist)
-  const target = held.wrist.clone().addScaledVector(along, travel * 0.892)
-  target.z += 0.155 * (1 - between(travel, 0, 0.42))
-  const direction = v(side, -0.097 - 0.45 * travel, 0.135)
-  const turn = basis(direction, v(0, 0, -1))
-  target.addScaledVector(direction.normalize(), -0.163)
-  target.y +=
-    curve(
-      travel,
-      [0, 0.167],
-      [0.14, 0.195],
-      [0.22, 0.175],
-      [0.31, 0.17],
-      [0.52, 0.17],
-      [0.81, 0.18],
-      [1, 0.19],
-    ) +
-    0.028 * release
-  target.z += 0.142 * travel
-  free.wrist.lerp(target, reach)
-  free.wrist.x -= side * 0.078 * transition
-  free.wrist.y += (0.186 + 0.079 * travel + 0.102 * reach ** 4) * transition
-  free.wrist.z -= (0.165 - 0.166 * travel) * transition * (1 - between(reach, 0.86, 1))
-  free.pole.lerp(v(-side * 1.04, -0.14 + 1.06 * travel, 1.82 + 1.41 * travel), reach)
-  free.q.slerp(turn, reach * (2 - reach))
-  free.open = 0.7 * reach
-  free.curl = mix(0.41, 0.317 - 0.128 * travel + 0.047 * travel ** 4, reach)
-  free.spread = mix(0.035, 0.129, reach)
-  place(free)
-  const flow = free.wrist.clone().sub(free.elbow).normalize()
-  const fingers = v(1).applyQuaternion(free.q)
-  const bend = flow.angleTo(fingers)
-  if (bend > 1.028) {
-    const limit = 1.028 + 0.116 * (1 - Math.exp(-(bend - 1.028) / 0.116))
-    const ease = new T.Quaternion().setFromUnitVectors(fingers, flow)
-    free.q.premultiply(new T.Quaternion().slerp(ease, 1 - limit / bend))
-  }
-}
 
 // Keep the original contact points for the separate teaching model. On the
 // dressed child the heel of the hand has to clear the extra layer and binding.
@@ -176,26 +75,7 @@ function coverArms(b: Pose): Pose {
     a.wrist.x += side * 0.038 * rest
     a.pole.z += 0.44 * rest
     a.pole.x += side * (0.54 + 0.07 * lift)
-    if (b.motion === 'tangan') {
-      // Open the cuffs in an arc before bringing the palms together.
-      // Offset the fingertips by half a space, reversing on the second pass.
-      const { idx } = cycle('tangan', p)
-      const roll = (idx === 1 ? 1 : -1) * side
-      const opening = sin(PI * arm.paired)
-      a.q.multiply(new T.Quaternion().setFromAxisAngle(v(0, 0, 1), 0.0245 * roll * arm.weave))
-      // Slightly open the plane of the palms as they slide past each other.
-      const release = arm.paired * (1 - arm.weave)
-      a.q.multiply(new T.Quaternion().setFromAxisAngle(v(0, 1), side * 0.006 * release))
-      a.wrist.x += side * 0.081 * opening
-    }
-    if (b.motion === 'wajah') faceWash(a, b, side)
-    if (b.motion === 'mulut' && side < 0) {
-      // Keep the cupped fingers behind the spout on the way up and down.
-      const { lift: scoop } = faceStroke(cycle('mulut', p).t)
-      a.wrist.z -= 0.17 * sin(PI * scoop)
-      const near = between(a.wrist.y, 1.56, 1.82)
-      a.wrist.z += near * (0.017 + 0.115 * (1 - between(a.wrist.z, 0.428, 0.591)))
-    }
+    rinseHand(a, b, side)
     if (b.motion === 'usap') {
       const { travel: sweep, theta } = headStroke(p)
       const pitch = rotX(b.look + b.bend)
@@ -409,6 +289,15 @@ function sleeve(root: T.Group, side: number, n: number, join: T.Bone) {
     const down = 1 - between(a.elbow.y, 1.41, 1.67)
     seam.z += 0.042 * down
     seam.x += 0.046 * side * down
+    // A deep bend consumes the straight section above the elbow. Slide
+    // the sewn edge toward the shoulder, keeping the opening wide as
+    // the arm swings out. Both meshes use this same moving edge.
+    const room = start.clone().sub(seam).dot(up)
+    const retreat = 0.032 * (1 - between(room, 0.02, 0.077))
+    seam.y -= up.y * retreat
+    seam.z -= up.z * retreat
+    const spread = between(side * up.x, 0.6, 0.8) * between(angle, 1.92, 2.2)
+    seam.x += side * (0.32 * retreat + 0.014 * spread)
     const flex = between(angle, 1.45, 2.47)
     const gravity = between(low.y, -0.28, 0.98)
     for (const [i, bone] of bones.entries()) {
@@ -698,7 +587,9 @@ export function washShawl(root: T.Group) {
             (0.029 * (trail - raise) + 0.006 * press) * hem
           // Let the back fall away from the waist without moving the
           // front edge toward the hands.
-          const fullness = 0.23 * bow * between(h, 0.85, 1.278) * (1 - between(h, 1.386, 1.84))
+          const waist = between(h, 0.62, 0.81) * (1 - between(h, 0.92, 1.25))
+          const fullness =
+            bow * (0.016 * waist + 0.23 * between(h, 0.85, 1.278) * (1 - between(h, 1.386, 1.84)))
           panel.scale.z += fullness
           panel.position.addScaledVector(
             forward.clone().applyQuaternion(panel.quaternion),

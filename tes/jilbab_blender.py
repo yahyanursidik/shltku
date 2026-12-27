@@ -1,4 +1,5 @@
-"""Inspect the evaluated cloth and hands at full and half frames of W02–W07."""
+"""Inspect the evaluated cloth and hands through all eight wudhu clips."""
+import sys
 import bpy
 from mathutils.bvhtree import BVHTree
 
@@ -43,20 +44,38 @@ for obj in hands:
 assert sum(side.values()) == 7
 
 
+# Include the turns between arms, the return from the ears, and the
+# sections of the foot wash where the hem comes closest to the lining.
+turns = {
+    'wajah': (.26, .26 + 1 / 3, .26 + 2 / 3),
+    'siku': (.47, .97),
+    'usap': (.965,),
+    'kaki': (.197, .5, .92),
+}
+
+
 def inspect(name, after, seconds):
     start = marker(name)
     end = marker(after) - 1
     assert end - start == scene.render.fps * seconds
     smallest = float('inf')
-    if name == 'kaki':
-        skirt, = parts('Rok_wudhu')
-        palms = parts('Tangan')
-        assert len(palms) == 2
-        socks = parts('Telapak_kaki', 'Jari_kaki')
-        pants = parts('Celana_kanan', 'Celana_kiri')
-        assert len(socks) == 4 and len(pants) == 2, (socks, pants)
-    for tick in range(2 * (end - start) + 1):
-        scene.frame_set(start + tick // 2, subframe=(tick % 2) * 0.5)
+    skirt, = parts('Rok_wudhu')
+    palms = parts('Tangan')
+    socks = parts('Telapak_kaki', 'Jari_kaki')
+    pants = parts('Celana_kanan', 'Celana_kiri')
+    assert len(palms) == 2 and len(socks) == 4 and len(pants) == 2
+    samples = 0
+    frames = end - start
+    for quarter in range(4 * frames + 1):
+        p = quarter / (4 * frames)
+        near = min(
+            abs(p - t) for t in (0, 1, *turns.get(name, ()))
+        ) * seconds <= .4
+        if quarter % 2 and not near:
+            continue
+        samples += 1
+        tick = quarter / 2
+        scene.frame_set(start + quarter // 4, subframe=(quarter % 4) * .25)
         graph = bpy.context.evaluated_depsgraph_get()
         assert not hood.hide_render and not cape.hide_render
         cloth, points, faces = surface(cape, graph)
@@ -64,7 +83,7 @@ def inspect(name, after, seconds):
         assert min(p.z for p in head) > (1.4 if name == 'kaki' else 1.6) and max(p.z for p in head) < 3.1
         skin, _, _ = surface(face, graph)
         layers = {}
-        if name == 'kaki':
+        if name == 'kaki' or near:
             assert not skirt.hide_render and all(not o.hide_render for o in socks)
             lower, hem, _ = surface(skirt, graph)
             assert min(p.z for p in hem) > 0
@@ -76,9 +95,9 @@ def inspect(name, after, seconds):
             label = (name, tick / 2, obj.name)
             assert not skull.overlap(mesh), ('kerudung', label)
             assert not skin.overlap(mesh), ('wajah', label)
-            if name == 'kaki':
+            if name == 'kaki' or near:
                 assert not lower.overlap(mesh), ('rok', label)
-                if abs(tick - (end - start)) <= 8 and obj in palms:
+                if name == 'kaki' and abs(tick - frames) <= 8 and obj in palms:
                     gap = min(lower.find_nearest(p)[3] for p in vertices)
                     assert 0 < gap < .015, ('telapak di lutut', label, gap)
                 assert all(not mesh.overlap(part) for part in feet), ('kaki', label)
@@ -107,7 +126,7 @@ def inspect(name, after, seconds):
             assert 0 < dist < .028, (name, tick, dist)
     if name == 'usap':
         assert 0 < smallest < .024, smallest
-    print(name, tick + 1, 'sampel', flush=True)
+    print(name, samples, 'sampel', flush=True)
 
 
 def inspect_transitions():
@@ -165,14 +184,34 @@ def inspect_teaching_foot():
     print('kaki_detail', tick + 1, 'sampel', flush=True)
 
 
-inspect_transitions()
-inspect_teaching_foot()
-inspect('kaki', 'tutup', 27)
-inspect('tangan', 'mulut', 12)
-inspect('mulut', 'wajah', 12)
-inspect('wajah', 'siku', 10)
-inspect('siku', 'usap', 21)
-inspect('usap', 'kaki', 12)
-scene.frame_set(marker('usap_detail') + 235)
-assert hood.hide_render and cape.hide_render
-assert any('Skema_kepala' in o.name and not o.hide_render for o in scene.objects)
+def inspect_teaching_head():
+    start = marker('usap_detail')
+    frames = marker('kaki_detail') - start - 1
+    assert frames == scene.render.fps * 12
+    head = [o for o in scene.objects if o.type == 'MESH'
+            and o.name.startswith(('Wudhu_Skema_kepala_', 'Wudhu_Skema_Wajah_'))]
+    assert len(head) == 3, [o.name for o in head]
+    for tick in range(2 * frames + 1):
+        scene.frame_set(start + tick // 2, subframe=(tick % 2) * 0.5)
+        graph = bpy.context.evaluated_depsgraph_get()
+        assert hood.hide_render and cape.hide_render and face.hide_render
+        assert not any(o.hide_render for o in head + hands)
+        model = [surface(o, graph)[0] for o in head]
+        for obj in hands:
+            hand = surface(obj, graph)[0]
+            assert not any(hand.overlap(shape) for shape in model), ('usap_detail', tick / 2, obj.name)
+    print('usap_detail', tick + 1, 'sampel', flush=True)
+
+
+inspect_teaching_head()
+if '--peraga-kepala' not in sys.argv:
+    inspect_transitions()
+    inspect_teaching_foot()
+    inspect('kaki', 'tutup', 27)
+    inspect('siap', 'tangan', 4)
+    inspect('tutup', 'usap_detail', 4)
+    inspect('tangan', 'mulut', 12)
+    inspect('mulut', 'wajah', 12)
+    inspect('wajah', 'siku', 10)
+    inspect('siku', 'usap', 21)
+    inspect('usap', 'kaki', 12)

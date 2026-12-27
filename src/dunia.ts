@@ -14,7 +14,7 @@ import * as T from 'three'
 import { ablution } from './materi'
 import { footStroke } from './kakiWudhu'
 import { v, pose, cycle, between, faceStroke, type Motion, type Variant, wudu, ukuran } from './gerak'
-import { sleeveStroke } from './jilbabWudhu'
+import { sleeveStroke } from './basuhLengan'
 import type { Example } from './state'
 import { character } from './karakter'
 import { contact, room } from './panggung'
@@ -127,11 +127,12 @@ export async function mount(
     const c = cycle(m, progress)
     const b = pose(m, progress, previous, time, variant)
     const joints = model(b, m, c.side, c.t, close)
-    if (washRoom && m === 'siku' && b.mark) {
-      // The clothed elbow follows a wider arc than the exposed forearm.
+    if (m === 'siku') {
+      // Track the actual wrist and elbow after fitting the sleeves.
       const { travel, side, reach } = sleeveStroke(progress)
       const arm = joints[side < 0 ? 0 : 1]
-      if (reach < 0.54) b.mark = null
+      if (!washRoom) b.splash = (arm.wrist.y + 0.019 * reach - 0.038) / 1.483
+      if (reach < 0.54 || !b.mark) b.mark = null
       else {
         const hand = 1 - between(travel, 0, 0.32)
         b.mark.copy(arm.wrist).lerp(arm.elbow, travel)
@@ -501,9 +502,13 @@ export async function mount(
         eye.lerp(angle ? v(0.742, 1.716, 0.266) : v(-0.733, 1.067, -0.84), ear)
       }
     }
+    // The stream reaches the floor while the fingers are clear of the spout.
+    if (m === 'tangan') b.splash *= between(progress, 0.061, 0.073)
+    if (!washRoom && (m === 'mulut' || m === 'wajah' || m === 'usap')) {
+      const lift = m === 'usap' ? between(progress, 0.035, 0.121) : faceStroke(c.t).lift
+      b.splash = (1.047 + 0.42 * Math.min(lift, 0.1)) * (1 - between(lift, 0.082, 0.169))
+    }
     if (washRoom && m === 'tangan') {
-      // Water reaches the basin until the fingers arrive under the spout.
-      b.splash *= between(progress, 0.061, 0.073)
       center = close ? v(0, 1.444, 0.872) : v(0, 1.783, 0.545)
       eye = angle ? v(1, 0.4, 0.185) : v(-1, 0.412, 0.215)
       size = close ? 1.14 : 2.444
@@ -542,15 +547,35 @@ export async function mount(
         span = 2.31
       }
     }
-    if (washRoom && m === 'siku') {
+    if (m === 'siku') {
       // Pass through the front view while swapping arms so the cuff
       // being followed never jumps from one edge of the frame to the other.
       const side = 2 * between(progress, 0.452, 0.548) - 1
       center = close ? v(side * 0.217, 1.554, 0.718) : v(0, 1.807, 0.455)
       eye = close ? v(side * 0.634, 0.945, 1) : v(side * 0.908, 0.52, 1)
       if (angle) eye = v(side * 1.17, close ? 0.78 : 0.46, 0.83 - 0.8 * side ** 2)
+      if (!washRoom && !close) {
+        // Swing over the hands to see the opposite elbow, keeping the
+        // mounting wall behind the tap throughout the turn.
+        const yaw = 1.42 * (2 * between(progress, 0.416, 0.584) - 1)
+        const forward = Math.cos(yaw)
+        eye = v((angle ? -1 : 1) * Math.sin(yaw), 0.126 + 3.645 * forward, forward)
+      }
       size = close ? 1.306 : 2.464
       span = close ? 1.51 : 2.36
+    }
+    if (!washRoom && m === 'kaki') {
+      // Keep both knees in view during the transfer, including the instant
+      // with both soles on the floor. Follow the ankle only once it lifts.
+      const { side, reach, raise, heel, cleaning } = footStroke(progress)
+      const ankle = joints[side < 0 ? 0 : 1].ankle
+      center = close ? v(0, 0.592, 0.922) : v(0, 1.334 - 0.288 * reach, 0.583 + 0.16 * reach)
+      eye = angle ? v(1, 0.309, -0.113) : v(-1, 0.345, -0.105)
+      size = close ? 1.525 - 0.348 * reach : 3.109 - 0.712 * reach
+      span = close ? 1.612 : 2.815 - 0.422 * reach
+      b.splash = (0.106 + 0.023 * heel + 0.004 * cleaning) * raise
+      b.mark =
+        reach > 0.79 && cleaning < 0.25 ? ankle.clone().add(v(0, 0.01, 0.267 - 0.24 * heel)) : null
     }
     if (washRoom && m === 'kaki' && !close) {
       // The dressed view follows the hands on both sides without flipping
@@ -597,7 +622,7 @@ export async function mount(
       } else if (foot) {
         size += ((close ? 0.387 : 0.836) - size) * macro
         span += ((close ? 0.495 : 0.96) - span) * macro
-        eye.lerp(angle ? v(0.176, 0.42, 1) : v(-0.343, 0.914, 1), macro)
+        eye.lerp(angle ? v(0.176, 0.42, 1) : v(-0.343, 0.914, 1), between(macro, 0.49, 1))
       } else {
         // The long cuffs stay in the close-up. Keep the tap mounted on
         // the same wall during the automatic zoom on the second wash.
@@ -741,7 +766,7 @@ export async function mount(
       time,
       camera,
       m,
-      m === 'tangan' || m === 'kaki'
+      m === 'tangan' || m === 'kaki' || m === 'siku'
         ? close || eye.z > 0.31
         : !!washRoom && (m === 'mulut' || m === 'wajah') && close,
     )

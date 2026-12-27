@@ -78,7 +78,7 @@ export function sweep(mesh) {
     next = 1 - next
     const start = last ?? end
     last = end
-    interval ??= end.map(() => ({ bounds: new Box3() }))
+    interval ??= end.map((_, index) => ({ index, bounds: new Box3() }))
     for (let i = 0; i < end.length; i++) {
       const face = interval[i]
       face.start = start[i].tri
@@ -126,17 +126,22 @@ function mayCross(a, b, c, d, gap, depth) {
   return depth === 0 || mayCross(a, x, c, y, gap, depth - 1) || mayCross(x, b, y, d, gap, depth - 1)
 }
 
-export function sweptContact(layer, other, gap = 0) {
+// An optional adjacency test can exempt a stitch by triangle index.
+// Nearby faces in the same row still need the full interval check.
+export function sweptContact(layer, other, gap = 0, adjacent) {
   const grid = gridFor(layer)
   const box = new Box3()
-  return other.some(({ start, end, bounds }) => {
+  return other.some((target) => {
+    const { start, end, bounds } = target
     box.copy(bounds).expandByScalar(gap)
     return visit(box, (id) =>
       grid
         .get(id)
         ?.some(
           (face) =>
-            face.bounds.intersectsBox(box) && mayCross(face.start, face.end, start, end, gap, 10),
+            face.bounds.intersectsBox(box) &&
+            !adjacent?.(face.index, target.index) &&
+            mayCross(face.start, face.end, start, end, gap, 10),
         ),
     )
   })

@@ -18,9 +18,9 @@ function stillFor({ motion, progress, close, angle }: Frame) {
   return index + (close ? 3 : 0)
 }
 
-export function stillFile(frame: Frame, example?: Example) {
+export function stillFile(frame: Frame) {
   const { motion, previous, progress } = frame
-  if (example === 'Akhwat' && !frame.close) {
+  if (!frame.close) {
     const join = washBridge(motion, progress)
     if (join) return join.file
   }
@@ -140,7 +140,7 @@ export default function Pemain({
     if (home || status !== 'failed') return
     const timer = setInterval(() => {
       const f = frame.current
-      setStill(stillFile(f, example) + (f.angle ? '-samping' : ''))
+      setStill(stillFile(f) + (f.angle ? '-samping' : ''))
     }, 120)
     return () => clearInterval(timer)
   }, [home, frame, status, example])
@@ -148,7 +148,7 @@ export default function Pemain({
     <div className={'pemain ' + status} role="img" aria-label={label}>
       <canvas ref={canvas} aria-hidden="true" />
       {status !== 'ready' && (
-        <img alt="" src={poseImage(example, stillFile(frame.current, example), frame.current.angle)} />
+        <img alt="" src={poseImage(example, stillFile(frame.current), frame.current.angle)} />
       )}
       {status === 'failed' && !home && <small>Mode gambar</small>}
     </div>

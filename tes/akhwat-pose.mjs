@@ -179,6 +179,7 @@ try {
   }
   async function allFrames() {
     const aliases = await repeatedPoses('public')
+    const current = partial ? JSON.parse(await readFile('src/poseAkhwat.json', 'utf8')) : null
     const poses = new Map()
     for (const list of sequences) {
       for (const [j, step] of list.entries()) {
@@ -200,6 +201,7 @@ try {
     }
     const map = {},
       seen = new Map(),
+      assigned = new Set(),
       time = Date.now()
     const groups = [['sapa'], steps('Wudhu').map((s) => s.motion), [...poses.keys()]]
     const jobs = groups.map((group) => {
@@ -233,11 +235,14 @@ try {
         map[key] = []
         const add = (id, progress, flags, trail = '') => {
           const path = '/pose/' + key + '-' + id + '.webp'
-          // Only frames that already share an identical image for the base
-          // skeleton + camera can share a render. Keep W06 separate.
-          const ref = (m === 'usap' ? path : (aliases[path] ?? path)) + trail
+          // A skirt can still settle while the uncovered feet look identical.
+          // Give every wash view its own file, independent of the other model.
+          const ref = group === groups[1] ? path : (aliases[path] ?? path) + trail
           if (!seen.has(ref)) {
-            const file = seen.size
+            const file = current ? current[key]?.[id] : seen.size
+            if (!Number.isInteger(file) || assigned.has(file))
+              throw new Error('Nomor gambar akhwat bertabrakan di ' + path)
+            assigned.add(file)
             seen.set(ref, file)
             unique.push({
               file,
@@ -262,8 +267,7 @@ try {
     })
     if (partial) {
       // A partial render is safe only with the exact same still identifiers.
-      const current = await readFile('src/poseAkhwat.json', 'utf8')
-      if (current.trim() !== JSON.stringify(map))
+      if (JSON.stringify(current) !== JSON.stringify(map))
         throw new Error('Buat ulang semua pose akhwat terlebih dahulu.')
       for (const [i, group] of jobs.entries()) {
         jobs[i] = group.filter(({ frame: { motion, progress, previous, variant } }) =>

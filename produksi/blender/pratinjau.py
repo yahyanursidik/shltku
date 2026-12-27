@@ -110,7 +110,7 @@ def create(title,clips,first=False):
             # One frame separates the last key and the next strip. Extend
             # both ranges equally to hold that key at fractional times.
             # HOLD_FORWARD would override later, lower NLA tracks.
-            if akhwat and title=='Wudhu' and name not in ('Wudhu_tutup','Wudhu_usap_detail','Wudhu_kaki_detail'):
+            if title=='Wudhu' and name not in ('Wudhu_tutup','Wudhu_usap_detail','Wudhu_kaki_detail'):
                 st.action_frame_end+=1
             length=st.action_frame_end-st.action_frame_start
             st.frame_start=start
@@ -360,13 +360,13 @@ if akhwat:
     for label,offset in [('Menadah air',8),('Berkumur',42),('Membersihkan hidung',65),('Menurunkan tangan',85)]:
         wet.timeline_markers.new(label,frame=rinse+offset)
     brow=wet.timeline_markers['Wudhu_wajah'].frame
-    arms=wet.timeline_markers['Wudhu_siku'].frame
     for label,offset in [('Dahi',34),('Pipi',48),('Dagu',61)]:
         wet.timeline_markers.new(label,frame=brow+offset)
-    for side,offset in [('kanan',0),('kiri',252)]:
-        wet.timeline_markers.new('Pergelangan '+side,frame=arms+offset+31)
-        wet.timeline_markers.new('Siku '+side,frame=arms+offset+62)
-    wet.timeline_markers.new('Ganti tangan',frame=arms+252)
+arms=wet.timeline_markers['Wudhu_siku'].frame
+for side,offset in [('kanan',0),('kiri',252)]:
+    wet.timeline_markers.new('Pergelangan '+side,frame=arms+offset+31)
+    wet.timeline_markers.new('Siku '+side,frame=arms+offset+62)
+wet.timeline_markers.new('Ganti tangan',frame=arms+252)
 wet.timeline_markers.new('Sela jari tangan',frame=wet.timeline_markers['Wudhu_tangan'].frame+144)
 for side,offset in [('kanan',0),('kiri',324)]:
     for n,t in enumerate((.2,1.4/6,1.6/6,.3),1):
@@ -374,10 +374,13 @@ for side,offset in [('kanan',0),('kiri',324)]:
 start=wet.timeline_markers['Wudhu_usap'].frame
 for name,offset in [('Dahi',60),('Belakang kepala',119),('Kembali ke depan',173),('Daun telinga',238)]:
     wet.timeline_markers.new(name,frame=start+offset)
+feet=wet.timeline_markers['Wudhu_kaki'].frame
+wet.timeline_markers.new('Kaki kanan menapak',frame=feet+319)
+wet.timeline_markers.new('Ganti kaki',frame=feet+324)
+wet.timeline_markers.new('Mulai angkat kaki kiri',frame=feet+330)
 if akhwat:
     # Skin and nail details never appear on the feet of the dressed child.
     # While teaching, switch cameras to the two independent, mint models.
-    feet=wet.timeline_markers['Wudhu_kaki'].frame
     diagram=wet.timeline_markers['Wudhu_usap_detail'].frame
     finish=wet.timeline_markers['Wudhu_tutup'].frame
     teaching=wet.timeline_markers['Wudhu_kaki_detail'].frame
@@ -386,9 +389,6 @@ if akhwat:
         wet.timeline_markers.new('Mata kaki '+side,frame=feet+offset+74)
         for n,t in enumerate((.2,1.4/6,1.6/6,.3),1):
             wet.timeline_markers.new(f'Peraga sela {side} {n}',frame=teaching+offset+round(648*t))
-    wet.timeline_markers.new('Kaki kanan menapak',frame=feet+319)
-    wet.timeline_markers.new('Ganti kaki',frame=feet+324)
-    wet.timeline_markers.new('Mulai angkat kaki kiri',frame=feet+330)
     main_camera=wet.camera
     def guide_camera(label,point,target,size):
         cam=main_camera.copy()
@@ -456,8 +456,8 @@ for screen in b.data.screens:
 s.frame_set(s.timeline_markers['Tangan kiri memegang lutut'].frame)
 output_file='Akhwat.blend' if akhwat else 'Langkah Ibadahku.blend'
 b.ops.wm.save_as_mainfile(filepath=str(folder/output_file),compress=True)
-if akhwat:
-    # Do not overwrite any of the existing Ikhwan renders.
+if akhwat or '--tanpa-render' in sys.argv:
+    # Keep the existing stills when only rebuilding the animation.
     sys.exit(0)
 for scene,key,offset,target in [
     (s,'Shalat_takbir_telinga',51,'takbir-telinga'),

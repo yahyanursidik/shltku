@@ -1,4 +1,4 @@
-import { washBridge } from '../src/sela.ts'
+import { washBridge, washBridges } from '../src/sela.ts'
 import { openBrowser } from './browser.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -143,6 +143,34 @@ try {
             return !!a && (!b || a.right < b.left)
           }),
         )
+        if (i === 4 && !webgl && !local) {
+          // Still images refresh every 120 ms. Allow any decoded frame in
+          // the short lift, crossover and release windows, in that order.
+          const frames = washBridges.filter((b) => b.motion === 'siku').flatMap((b) => b.frames)
+          for (const [from, to] of [
+            [0.47, 0.486],
+            [0.495, 0.51],
+            [0.52, 0.54],
+            [0.965, 0.985],
+          ]) {
+            const files = frames
+              .filter((f) => from <= f.progress && f.progress <= to)
+              .map((f) => '/akhwat/' + f.file + '.webp')
+            assert.ok(files.length >= 3)
+            await page.waitForFunction((paths) => {
+              const img = document.querySelector('.stage-img img')
+              return (
+                img?.complete &&
+                img.naturalWidth > 0 &&
+                paths.some((path) => img.currentSrc.endsWith(path))
+              )
+            }, files)
+            await page.screenshot({
+              path: output + 'alih-siku-' + Math.round(from * 1000) + '-' + width + '.png',
+            })
+          }
+          await click('Ulangi')
+        }
         if (i === 6) {
           assert.match(await page.locator('.cue').innerText(), /Kaus kaki hanya untuk simulasi/)
           await shot('rok-kaki')

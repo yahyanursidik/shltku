@@ -43,6 +43,17 @@ try {
         .nth(n - 1)
         .click()
     }
+    const checkTransfer = async (motion) => {
+      if (graphics || local) return
+      await page.waitForFunction((key) => {
+        const image = document.querySelector('.stage-img img')
+        return (
+          image?.complete &&
+          image.naturalWidth > 0 &&
+          image.currentSrc.includes('/pose/alih-' + key + '-')
+        )
+      }, motion)
+    }
     const shot = async (tag) => {
       if (!graphics && (await page.locator('.stage img').count()))
         await page.locator('.stage img').evaluate((el) => el.decode())
@@ -69,11 +80,13 @@ try {
     await click('Belajar Wudhu')
     await click('Mulai latihan')
     await page.locator('.stage .pemain.' + (graphics ? 'ready' : 'failed')).waitFor()
+    await checkTransfer('siap')
     await click('Bacaan')
     await page.getByText('An-Nasa’i 78', { exact: true }).waitFor()
     assert.equal(await page.locator('.arab').textContent(), readings.basmalah.arab)
     await click('Tutup')
     await pick(6)
+    await checkTransfer('usap')
     await page.getByRole('heading', { name: 'Kepala dan telinga' }).waitFor()
     assert.equal(await by('Bacaan').count(), 0)
     await click('Lihat telinga')
@@ -109,7 +122,34 @@ try {
         .filter({ hasText: /elunjuk/ })
         .waitFor()
     }
+    await pick(7)
+    await click('Ulangi ganti kaki')
+    // The both-feet hold lasts under one second at half speed. Observe
+    // the same animation clock as the player, including in image mode.
+    const cue = (text) =>
+      page.waitForFunction((label) => document.querySelector('.cue')?.innerText.includes(label), text)
+    console.log('Peralihan kaki', width)
+    await cue('Turunkan kaki kanan perlahan.')
+    assert.equal(await page.locator('.counter').innerText(), 'Ganti kaki')
+    await cue('Kedua kaki menapak.')
+    if (!graphics) await page.locator('.stage img').evaluate((img) => img.decode())
+    assert.ok(
+      await page.locator('.stage-img').evaluate((el) => {
+        const rect = el.getBoundingClientRect()
+        return rect.top >= -1 && rect.bottom <= innerHeight + 1
+      }),
+      'Kedua kaki terlihat saat diulang',
+    )
+    await cue('Angkat kaki kiri perlahan.')
+    await by('Putar').waitFor()
+    assert.equal(await page.locator('.counter').innerText(), 'Kiri · 1 dari 3')
+    assert.doesNotMatch(await page.locator('.cue').innerText(), /kaus kaki/i)
+    await shot('ganti-kaki-ikhwan')
+    await click('Lihat sela jari')
+    await by('Sela jari kiri').waitFor()
+    assert.equal(await by('Ulangi ganti kaki').count(), 0)
     await pick(8)
+    await checkTransfer('tutup')
     await click('Bacaan')
     const choices = async () => {
       for (const [id, label] of afterWudu) {

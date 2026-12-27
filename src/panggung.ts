@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { ball, mat, mesh } from './karakter'
-import { v, between, type Pose, type Motion } from './gerak'
+import { tapAngle } from './basuhLengan.ts'
+import { ball, mat, mesh } from './karakter.ts'
+import { v, between, type Pose, type Motion } from './gerak.ts'
 export function contact(parent: T.Object3D, w: number, h: number, strength: number) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 128
@@ -24,6 +25,23 @@ export function contact(parent: T.Object3D, w: number, h: number, strength: numb
   plane.receiveShadow = false
   return plane
 }
+const pipe = (p: T.Object3D, m: T.Material, a: T.Vector3, b: T.Vector3, r: number) => {
+  const rod = mesh(p, new T.CylinderGeometry(r, r, a.distanceTo(b), 24), m, a.clone().lerp(b, 0.5))
+  rod.quaternion.setFromUnitVectors(v(0, 1), b.clone().sub(a).normalize())
+  return rod
+}
+
+export function tapHandle(tap: T.Object3D, gold = mat('#fdb840', 0.32, 0.39)) {
+  pipe(tap, gold, v(0, 1.97, 1.17), v(0, 2.118, 1.17), 0.047)
+  const lever = new T.Group()
+  lever.name = 'Gagang_keran'
+  lever.position.set(0, 2.118, 1.17)
+  tap.add(lever)
+  pipe(lever, gold, v(-0.137), v(0.137), 0.044)
+  for (const s of [-1, 1]) ball(lever, gold, 0.137 * s, 0, 0, 0.058)
+  return lever
+}
+
 export function room(scene: T.Scene, wet: boolean, prayer: string, privateWash = false) {
   const wood = mat('#b57342'),
     tan = mat('#e3ac6a'),
@@ -44,11 +62,6 @@ export function room(scene: T.Scene, wet: boolean, prayer: string, privateWash =
     d: number,
     r = 0.024,
   ) => mesh(p, r ? new RoundedBoxGeometry(w, h, d, 2, r) : new T.BoxGeometry(w, h, d), m, v(x, y, z))
-  const pipe = (p: T.Object3D, m: T.Material, a: T.Vector3, b: T.Vector3, r: number) => {
-    const rod = mesh(p, new T.CylinderGeometry(r, r, a.distanceTo(b), 24), m, a.clone().lerp(b, 0.5))
-    rod.quaternion.setFromUnitVectors(v(0, 1), b.clone().sub(a).normalize())
-    return rod
-  }
   const sky: Record<string, string> = {
     Subuh: '#a7d4ee',
     Zuhur: '#97ddfa',
@@ -194,14 +207,13 @@ export function room(scene: T.Scene, wet: boolean, prayer: string, privateWash =
   for (let i = -2; i < 3; i++) box(backsplash, green, i * 0.248, 1.184, 1.477, 0.008, 2.29, 0.01, 0)
   for (let i = 0; i < 9; i++) box(backsplash, green, 0, 0.326 + i * 0.246, 1.477, 1.29, 0.008, 0.01, 0)
   const tap = new T.Group()
+  tap.name = 'Keran'
   sink.add(tap)
   pipe(tap, gold, v(0, 1.955, 1.51), v(0, 1.955, 1.396), 0.158)
   pipe(tap, gold, v(0, 1.955, 1.43), v(0, 1.955, 1.05), 0.066)
   pipe(tap, gold, v(0, 1.95, 1.05), v(0, 1.826, 1.05), 0.068)
   ball(tap, gold, 0, 1.955, 1.05, 0.07)
-  pipe(tap, gold, v(0, 1.97, 1.17), v(0, 2.118, 1.17), 0.047)
-  pipe(tap, gold, v(-0.137, 2.118, 1.17), v(0.137, 2.118, 1.17), 0.044)
-  for (const s of [-1, 1]) ball(tap, gold, 0.137 * s, 2.118, 1.17, 0.058)
+  const lever = tapHandle(tap, gold)
   box(sink, green, 0, -0.038, 1.087, 1.526, 0.073, 1.145)
   box(sink, deep, 0, 0.001, 1.058, 0.41, 0.01, 0.235)
   for (let j = -3; j <= 3; j++) box(sink, paint, j * 0.048, 0.007, 1.058, 0.019, 0.006, 0.201, 0)
@@ -232,6 +244,7 @@ export function room(scene: T.Scene, wet: boolean, prayer: string, privateWash =
   )
   ring.renderOrder = 99
   return (b: Pose, t: number, camera: T.Camera, m: Motion, detailView = false) => {
+    if (!privateWash) lever.rotation.y = tapAngle(b.water)
     // Keep the yellow guide visible when looking back from the tap.
     const fade = !privateWash
       ? 1
@@ -264,7 +277,7 @@ export function room(scene: T.Scene, wet: boolean, prayer: string, privateWash =
     shine.transparent = fade < 1
     shine.opacity = fade
     // Looking back through the tap, keep only the falling water in frame.
-    tap.visible = !(privateWash && m === 'tangan' && detailView)
+    tap.visible = !(detailView && (privateWash ? m === 'tangan' : m === 'siku' || m === 'kaki'))
     const source = tap.visible ? 1.824 : 3.2
     stream.scale.set(width, (source - limit) / 1.724, width)
     stream.position.y = (source + limit) / 2
@@ -273,8 +286,9 @@ export function room(scene: T.Scene, wet: boolean, prayer: string, privateWash =
       ring.position.copy(b.mark)
       ring.quaternion.copy(camera.quaternion)
     }
+    const falling = !privateWash && m !== 'kaki' && b.splash > 0.035 && b.splash < 0.96
     drops.forEach((d, i) => {
-      d.visible = running && i < 30 - 17 * detail
+      d.visible = running && i < 30 - 17 * detail && (!falling || i % 3 === 0)
       d.scale.set(0.014, 0.029, 0.014).multiplyScalar(1 - 0.56 * detail)
       const f = (i * 0.236 + t * (1.3 + (i % 3) * 0.387)) % 1
       const high = i % 3 === 0

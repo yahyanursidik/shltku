@@ -666,7 +666,89 @@ for (const [i, [title, cue]] of labels.entries()) {
   }
 }
 
+const boyWash = [
+  ['siku', 'wajah', 1.5, 0, 0.071, {}, 'Tangan kanan', 'Basahi jari-jari tangan kanan.', 0.048],
+  ['siku', 'wajah', 2, 0.071, 0.166, { close: true }, 'Siku kanan', 'Usap lengan sampai siku.', 0.12],
+  ['siku', 'wajah', 4.2, 0.4, 0.6, {}, 'Ganti tangan', 'Angkat telapak, lalu ganti tangan.', 0.5],
+  [
+    'siku',
+    'wajah',
+    2.34,
+    0.6,
+    0.711,
+    { close: true },
+    'Siku kiri',
+    'Ratakan air sampai siku kiri.',
+    0.621,
+  ],
+  ['kaki', 'usap', 4.59, 0, 0.17, {}, 'Kaki kanan', 'Basuh sampai mata kaki.', 0.107],
+  [
+    'kaki',
+    'usap',
+    4.59,
+    0.17,
+    0.34,
+    { close: true },
+    'Sela kaki kanan',
+    'Bersihkan setiap sela dengan kelingking.',
+    0.232,
+  ],
+  [
+    'kaki',
+    'usap',
+    5.4,
+    0.4,
+    0.6,
+    {},
+    'Kedua kaki menapak',
+    'Turunkan kaki kanan, lalu angkat kaki kiri.',
+    0.5,
+  ],
+  [
+    'kaki',
+    'usap',
+    4.59,
+    0.67,
+    0.84,
+    { close: true },
+    'Sela kaki kiri',
+    'Bersihkan juga sela jari kaki kiri.',
+    0.733,
+  ],
+]
+const upperWash = [
+  ['siap', undefined, 3, 0, 0.75, {}, 'Buka keran', 'Putar gagang keran perlahan.', 0.45],
+  [
+    'tangan',
+    'siap',
+    3.12,
+    0.37,
+    0.63,
+    { close: true },
+    'Sela jari tangan',
+    'Selipkan jari kedua tangan. Gosok perlahan.',
+    0.5,
+  ],
+  ['mulut', 'tangan', 1.8, 0.03, 0.18, {}, 'Berkumur', 'Ambil air dengan tangan kanan.', 0.157],
+  ['mulut', 'tangan', 1.68, 0.18, 0.32, { close: true }, 'Hidung', 'Bersihkan hidung perlahan.', 0.23],
+  ['wajah', 'mulut', 3.84, 0.01, 0.33, { close: true }, 'Wajah', 'Ratakan air ke seluruh wajah.', 0.184],
+  ['usap', 'siku', 7.37, 0, 0.614, {}, 'Usap kepala', 'Usap ke belakang, lalu kembali ke depan.', 0.312],
+  [
+    'usap',
+    'siku',
+    3.43,
+    0.614,
+    0.9,
+    { close: true },
+    'Kedua telinga',
+    'Usap dengan telunjuk dan ibu jari.',
+    0.8,
+  ],
+  ['tutup', 'kaki', 4, 0, 1, {}, 'Tutup keran', 'Putar kembali gagang keran.', 0.478],
+]
 const clips = {
+  '--ikhwan-tangan': ['Wudhu-Tangan-dan-Kepala-Ikhwan', 'Gerakan tangan saat wudhu', upperWash],
+  '--ikhwan-wudhu': ['Perpindahan-Wudhu-Ikhwan', 'Membasuh lengan dan kaki', boyWash],
   '--alih-wudhu': ['Perpindahan-Wudhu', 'Perpindahan gerakan wudhu', washTransfers],
   '--kaki': ['Kaki-dan-Sela-Jari', 'Kaki hingga mata kaki', feetWash],
   '--kumur': ['Telapak-dan-Kumur', 'Kedua tangan, mulut dan hidung', palmsAndRinse],
@@ -686,7 +768,8 @@ const [clip, label, sequence, pairedStills] = clips[option] ?? [
   shots,
 ]
 const name = 'tes/hasil/' + clip
-const heading = 'Akhwat  ·  ' + label
+const example = sequence === boyWash || sequence === upperWash ? 'Ikhwan' : 'Akhwat'
+const heading = example + '  ·  ' + label
 const pair = Boolean(pairedStills)
 const hem = sequence === hemShots
 const slow = sequence === intervals
@@ -727,7 +810,7 @@ try {
   await page.routeWebSocket('**/*', () => {})
   await page.goto(new URL('/tes/pose.html', url).href)
   await page.evaluate(
-    async ({ heading, pair, seated, hem, slow }) => {
+    async ({ heading, pair, seated, hem, slow, example }) => {
       const { mount } = await import('/src/dunia.ts')
       const addFont = async (family, path, weight) => {
         const f = new FontFace(family, 'url(' + path + ')', { weight })
@@ -776,7 +859,7 @@ try {
               ? 'width:1250px;height:983px;display:block'
               : 'width:1000px;height:786px;display:block'
           document.body.replaceChildren(player)
-          world = await mount(player, m, 'Subuh', 'Akhwat')
+          world = await mount(player, m, 'Subuh', example)
         }
         world.render({ motion: m, previous, progress, time, ...flags })
         const detail = (context, x, y, width, height) => {
@@ -842,10 +925,19 @@ try {
       }
       window.sheet = () => sheet.toDataURL()
     },
-    { heading, pair, seated, hem, slow },
+    { heading, pair, seated, hem, slow, example },
   )
   let index = 0
-  let section = [shots, wash, feetWash, palmsAndRinse, faceAndArms, washTransfers].includes(sequence)
+  let section = [
+    shots,
+    wash,
+    feetWash,
+    palmsAndRinse,
+    faceAndArms,
+    washTransfers,
+    boyWash,
+    upperWash,
+  ].includes(sequence)
     ? 'Wudhu'
     : 'Shalat'
   for (const [step, [m, prev, dur, a, b, flags, title, cue, still]] of sequence.entries()) {

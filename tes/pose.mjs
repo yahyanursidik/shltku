@@ -11,10 +11,11 @@ import {
   movesBetween,
   betweenLeftKey,
 } from '../src/variasi.ts'
-import { rinseFrames, fingerContact, toeContacts } from '../src/sela.ts'
+import { rinseFrames, fingerContact, toeContacts, washBridges } from '../src/sela.ts'
 import { steps } from '../src/materi.ts'
 import { sequences } from '../produksi/urutan.mjs'
 import { wipeViews } from '../src/usap.ts'
+const washOnly = process.argv.includes('--wudhu')
 const handOnly = process.argv.includes('--tangan')
 const indexOnly = process.argv.includes('--telunjuk')
 const leftOnly = process.argv.includes('--tangan-kiri')
@@ -92,7 +93,7 @@ try {
   }
   const groups = [['sapa'], steps('Wudhu').map((s) => s.motion), [...poses.keys()]]
   const sheet = []
-  for (const group of groups) {
+  for (const group of washOnly ? [groups[1]] : groups) {
     await page.evaluate((m) => window.setup(m), group[0])
     for (const key of group) {
       const {
@@ -220,11 +221,29 @@ try {
           })
         }
       }
+      if (group === groups[1]) {
+        for (const { motion, frames } of washBridges) {
+          if (motion !== m) continue
+          for (const { progress, file } of frames) {
+            for (const angle of [false, true]) {
+              const data = await page.evaluate(
+                (args) => window.show(...args),
+                [m, prev, progress, false, angle],
+              )
+              await sharp(Buffer.from(data.split(',')[1], 'base64'))
+                .resize(720)
+                .webp({ quality: 83 })
+                .toFile('public/pose/' + (angle ? 'samping-' : '') + file + '.webp')
+            }
+          }
+        }
+      }
       console.log(key)
     }
   }
   await mkdir('tes/hasil', { recursive: true })
   if (
+    !washOnly &&
     !gazeOnly &&
     !handOnly &&
     !indexOnly &&

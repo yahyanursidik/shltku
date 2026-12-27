@@ -14,10 +14,24 @@ export function clothFrames(nodes, frames, applyPose) {
   const palms = ['kanan', 'kiri'].map((side) =>
     nodes.find((node) => node.isGroup && node.name.includes('Telapak_' + side)),
   )
+  // A turning cuff or hem can swing past the lining while its centre
+  // hardly moves. Sample the deformed surface in the wudhu rig too.
+  const wash = nodes.some((o) => o.isSkinnedMesh && o.material.name === 'Rok_wudhu')
+  const cloth = wash
+    ? nodes.filter(
+        (o) =>
+          o.isSkinnedMesh && /^(Khimar_sulam|Rok_wudhu|Lengan_kanan|Lengan_kiri)$/.test(o.material.name),
+      )
+    : []
+  // Seven is coprime with both ring sizes (44 and 96), so neighbouring
+  // rows sample different folds all the way around the sleeve or skirt.
+  const stride = 7
+  const count = cloth.reduce((n, o) => n + Math.ceil(o.geometry.attributes.position.count / stride), 0)
+  const tolerance = wash ? 0.00075 : 0.0015
   const probe = new Vector3()
   const sample = (frame) => {
     const pose = applyPose(frame)
-    const positions = new Float64Array(3 * (panels.length + 2))
+    const positions = new Float64Array(3 * (panels.length + 2 + count))
     for (const [i, panel] of panels.entries()) panel.position.toArray(positions, 3 * i)
     for (const [i, arm] of pose.arm.entries())
       probe
@@ -25,6 +39,14 @@ export function clothFrames(nodes, frames, applyPose) {
         .applyQuaternion(palms[i]?.quaternion ?? arm.q)
         .add(palms[i]?.position ?? arm.wrist)
         .toArray(positions, 3 * (panels.length + i))
+    let cursor = panels.length + 2
+    for (const mesh of cloth) {
+      mesh.updateWorldMatrix(true, true)
+      for (let i = 0; i < mesh.geometry.attributes.position.count; i += stride) {
+        mesh.getVertexPosition(i, probe)
+        probe.toArray(positions, 3 * cursor++)
+      }
+    }
     return positions
   }
   const keys = [0]
@@ -37,7 +59,7 @@ export function clothFrames(nodes, frames, applyPose) {
       const x = middle[j] - (start[j] + end[j]) / 2
       const y = middle[j + 1] - (start[j + 1] + end[j + 1]) / 2
       const z = middle[j + 2] - (start[j + 2] + end[j + 2]) / 2
-      if (x * x + y * y + z * z <= 0.0015 ** 2) continue
+      if (x * x + y * y + z * z <= tolerance ** 2) continue
       if (half > 0.25) refine(frame, half, start, middle)
       keys.push(frame + half)
       if (half > 0.25) refine(frame + half, half, middle, end)

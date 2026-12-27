@@ -2,10 +2,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { readFile } from 'node:fs/promises'
-import { Scene, Raycaster, Triangle, Box3 } from 'three'
-import { character } from '../src/karakter.ts'
+import { Scene, Raycaster, Triangle, Box3, OrthographicCamera } from 'three'
+import { room } from '../src/panggung.ts'
+import { sweep, sweptContact } from './perpotongan.mjs'
+import { character, rolledWash } from '../src/karakter.ts'
 import { steps } from '../src/materi.ts'
-import { pose, ukuran, v, socket } from '../src/gerak.ts'
+import { cycle, pose, ukuran, v, socket } from '../src/gerak.ts'
 import { finger, liftStart, dua, repeatedDua } from '../src/telunjuk.ts'
 import { movingIndex, withGrip, restsOnRightKnee, betweenVariant } from '../src/variasi.ts'
 
@@ -1686,3 +1688,103 @@ test('W07 ujung kelingking melewati keempat sela tiap kaki dan terangkat di anta
     }
   }
 })
+
+test('Wudhu ikhwan menyambung di tujuh peralihan dan menjaga jangkauan pergelangan', () => {
+  let last
+  for (const { motion, seconds } of steps('Wudhu')) {
+    for (let i = 0; i <= seconds * 60; i++) {
+      const b = rolledWash(pose(motion, i / (seconds * 60)))
+      b.arm.forEach(({ shoulder, elbow, wrist, q }, j) => {
+        near(shoulder.distanceTo(elbow), ukuran.lengan)
+        near(elbow.distanceTo(wrist), ukuran.hasta)
+        assert.ok(wrist.clone().sub(elbow).angleTo(v(1).applyQuaternion(q)) < 1.261, motion)
+        const previous = last?.arm[j]
+        if (previous) {
+          assert.ok(q.angleTo(previous.q) < (i ? 0.146 : 1e-7), motion)
+          assert.ok(wrist.distanceTo(previous.wrist) < (i ? 0.062 : 1e-7), motion)
+          assert.ok(elbow.distanceTo(previous.elbow) < (i ? 0.053 : 1e-7), motion)
+        }
+        const { knee, ankle } = b.leg[j]
+        near(knee.distanceTo(socket(b, j ? 1 : -1)), ukuran.paha)
+        near(knee.distanceTo(ankle), ukuran.betis)
+        if (motion === 'kaki') {
+          if (Math.abs(b.progress - 0.5) <= 0.009 || j === Number(b.progress < 0.5)) near(ankle.y, 0.135)
+          if (!i || i === seconds * 60) near(ankle.y, 0.135)
+        }
+      })
+      last = b
+    }
+  }
+})
+
+for (const { motion: m, seconds } of steps('Wudhu'))
+  test(
+    'Wudhu ikhwan menjaga jarak tangan, lengan, kepala dan keran di antara bingkai saat ' + m,
+    async () => {
+      const { scene, animate } = await fitTest(false, true)
+      const water = room(scene, true, 'Subuh')
+      const camera = new OrthographicCamera()
+      const atHead = ['mulut', 'wajah', 'usap'].includes(m)
+      const atTap = m === 'siap' || m === 'tutup'
+      const capture = (name) => {
+        const items = []
+        scene.getObjectByName(name).traverse((o) => {
+          if (o.isMesh) items.push(sweep(o))
+        })
+        assert.ok(items.length, name)
+        return () => items.flatMap((take) => take())
+      }
+      const palms = sides.map((s) => capture('Telapak_' + s))
+      const arms = sides.map((s) => capture('Lengan_gulung_' + s))
+      const tap = capture('Keran'),
+        head = capture('Kepala'),
+        lever = capture('Gagang_keran'),
+        shirt = capture('Baju_2')
+      const legs = sides.flatMap((s) => [capture('Celana_' + s), capture('Kaki_' + s)])
+      const n = seconds * 48
+      for (let i = 0; i <= n; i++) {
+        const p = i / n
+        const { side, t } = cycle(m, p)
+        const b = pose(m, p)
+        animate(b, m, side, t)
+        water(b, i / 48, camera, m)
+        scene.updateMatrixWorld(true)
+        scene.traverse((o) => o.skeleton?.update())
+        const hands = palms.map((take) => take()),
+          sleeves = arms.map((take) => take())
+        const fixture = tap(),
+          torso = shirt(),
+          face = head(),
+          handle = atTap ? lever() : []
+        const lower = m === 'kaki' ? legs.flatMap((take) => take()) : []
+        const label = m + ' ' + i + '/' + n
+        const check = (a, b, part) => assert.equal(sweptContact(a, b, 0.0003), false, label + ' ' + part)
+        check(fixture, face, 'keran dan kepala')
+        if (atTap && p >= 0.3 && p <= 0.58)
+          assert.ok(sweptContact(hands[0], handle, 0.006), label + ' jari mengikuti gagang')
+        check(hands[0], hands[1], 'telapak')
+        check(sleeves[0], sleeves[1], 'lengan')
+        for (const j of [0, 1]) {
+          check(hands[j], sleeves[1 - j], 'tangan dan lengan ' + sides[j])
+          // Leave the twelve shoulder rings stitched to the shirt in place.
+          check(sleeves[j].slice(12 * 64), torso, 'lengan dan baju ' + sides[j])
+          const limb = [...hands[j], ...sleeves[j]]
+          check(fixture, limb, 'keran dan lengan ' + sides[j])
+          if (atHead) {
+            check(limb, face, 'kepala dan lengan ' + sides[j])
+            if ((m === 'wajah' || (m === 'mulut' && !j)) && t >= 0.44 && t <= 0.71)
+              assert.ok(sweptContact(hands[j], face, 0.018), label + ' usapan dekat wajah ' + sides[j])
+          }
+          if (m === 'kaki') check(limb, lower, 'celana dan kaki ' + sides[j])
+          if (m === 'siku' && j === Number(side > 0) && t >= 0.23 && t < 0.77) {
+            const inWater = hands[j].some(
+              ({ end: { a } }) => Math.hypot(a.x, a.z - 1.05) < 0.031 && a.y < 1.826,
+            )
+            assert.ok(inWater, label + ' jari berada di bawah aliran air')
+            if (t >= 0.71)
+              assert.ok(sweptContact(hands[1 - j], sleeves[j], 0.018), label + ' usapan mencapai siku')
+          }
+        }
+      }
+    },
+  )

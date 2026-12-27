@@ -1,15 +1,35 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { type Pose, v, ukuran, clamp, socket, between } from './gerak.ts'
+import { type Pose, pose, v, ukuran, clamp, socket, between } from './gerak.ts'
 import { asset } from './aset.ts'
 import { bind, cloth, limb, shade, tone, sawo, loft, type Ring } from './bentuk.ts'
 import { hand, foot } from './telapak.ts'
 import { outfit, wipeDiagram } from './akhwat.ts'
-import { guideFoot } from './kakiWudhu.ts'
+import { guideFoot, washFeet } from './kakiWudhu.ts'
+import { armWash, lapArms, rinseArms, sleeveStroke, turnTap } from './basuhLengan.ts'
 import { coveredWash } from './jilbabWudhu.ts'
 import { lining } from './lapisanMukena.ts'
 import type { Example } from './state.ts'
 import { fitCap } from './kopiah.ts'
+
+// Fit the rolled sleeves and articulated feet independently of the
+// clothed example. Keep the input pose intact for seeking and replay.
+export function rolledWash(b: Pose): Pose {
+  if (b.motion === 'siap' || b.motion === 'tutup') return turnTap(lapArms(b))
+  if (b.motion === 'kaki') return washFeet(b, lapArms(pose('kaki', 0)), true)
+  if (b.motion === 'usap' || b.motion === 'tangan' || b.motion === 'mulut' || b.motion === 'wajah')
+    return rinseArms(lapArms(b))
+  if (b.motion !== 'siku') return lapArms(b)
+  const arm = b.arm.map((a) => ({
+    ...a,
+    q: a.q.clone(),
+    shoulder: a.shoulder.clone(),
+    pole: a.pole.clone(),
+    wrist: a.wrist.clone(),
+  }))
+  armWash(arm, b.progress, true)
+  return { ...b, arm }
+}
 
 export const mesh = (parent: T.Object3D, geometry: T.BufferGeometry, material: T.Material, at = v()) => {
   const ob = new T.Mesh(geometry, material)
@@ -218,14 +238,14 @@ export async function character(
       sole(l)
       guide?.(l)
       if (film) {
-        const f = clamp((phase - 0.074) * 1.61)
-        film.visible = motion === 'siku' && side === s && phase > 0.074
+        const f = motion === 'siku' && side === s ? sleeveStroke(b.progress).travel : 0
+        film.visible = f > 0
         if (film.visible) {
           const d = a.elbow.clone().sub(a.wrist)
           film.position.copy(a.wrist).addScaledVector(d, f * 0.52)
           film.scale.y = d.length() * f * 1.04
           film.quaternion.setFromUnitVectors(v(0, 1), d.normalize())
-          film.material.opacity = 0.41 * clamp((1 - phase) * 7)
+          film.material.opacity = 0.226 * clamp((1 - phase) * 7)
         }
       }
       return { elbow: a.elbow, wrist: a.wrist, ankle: l.ankle }
@@ -235,7 +255,9 @@ export async function character(
   return (b: Pose, motion: string, side: number, phase: number, detail = false) => {
     const guide = detail && (motion === 'kaki' || motion === 'usap')
     diagram?.(guide ? motion : '')
+    if (wet && !girl) b = rolledWash(b)
     if (diagram && !guide) b = coveredWash(b)
+    if (diagram && guide && motion === 'usap') b = rinseArms(b)
     if (diagram && guide && motion === 'kaki') b = guideFoot(b)
     if (footGuide) {
       footGuide.children[0].visible = motion !== 'kaki' || side < 0

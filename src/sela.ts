@@ -59,8 +59,8 @@ const views: { close?: boolean; angle?: boolean; feet?: boolean; gaze?: boolean 
   { angle: true },
   { close: true, angle: true },
 ]
-// Extra wide shots for the dressed figure. Do not renumber the shared
-// toes, close-ups or Ikhwan images when adding an in-between pose.
+// Wide transfer shots have independent names so existing close-ups keep
+// their indices. Both examples use the same transfer times.
 function bridge(motion: Motion, start: number, end: number, intervals: number) {
   const frames = Array.from({ length: intervals + 1 }, (_, i) => ({
     motion,
@@ -71,20 +71,23 @@ function bridge(motion: Motion, start: number, end: number, intervals: number) {
 }
 
 export const washBridges = [
+  bridge('siap', 0, 1, 16),
   bridge('tangan', 0, 0.1, 3),
   bridge('mulut', 0, 0.095, 3),
   bridge('mulut', 0.9, 1, 3),
   bridge('wajah', 0, 0.104, 3),
   bridge('wajah', 0.896, 1, 3),
   bridge('siku', 0, 0.046, 3),
-  bridge('siku', 0.452, 0.548, 6),
-  bridge('siku', 0.95, 1, 3),
+  // Catch the free hand lifting clear of the other sleeve before it
+  // crosses the cuff on the way back to the tap.
+  bridge('siku', 0.452, 0.548, 20),
+  bridge('siku', 0.95, 1, 11),
   bridge('usap', 0, 0.145, 5),
   bridge('usap', 0.894, 1, 4),
   bridge('kaki', 0, 0.079, 6),
   bridge('kaki', footChange.start, footChange.stop, 14),
   bridge('kaki', 0.921, 1, 6),
-  bridge('tutup', 0, 0.25, 3),
+  bridge('tutup', 0, 1, 16),
 ]
 
 export function washBridge(motion: Motion, p: number) {
@@ -103,9 +106,9 @@ function withBridges(m: Motion, times: number[]) {
 const fullHands = withBridges('tangan', handTimes)
 const fullFeet = withBridges('kaki', bothFeet)
 
-export function rinseFrames(m: Motion, dressed = false) {
-  if (m === 'tangan') return { key: m, times: dressed ? fullHands : handTimes, views }
-  if (m === 'kaki') return { key: m, times: dressed ? fullFeet : bothFeet, views }
+export function rinseFrames(m: Motion, transfers = false) {
+  if (m === 'tangan') return { key: m, times: transfers ? fullHands : handTimes, views }
+  if (m === 'kaki') return { key: m, times: transfers ? fullFeet : bothFeet, views }
 }
 export function rinseCue(m: Motion, p: number, paud: boolean) {
   if (m === 'tangan') {

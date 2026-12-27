@@ -395,8 +395,10 @@ export function wipeDiagram(root: T.Group, chest: T.Group, head: T.Group, face: 
   demo.add(profile)
   const skull = new T.Mesh(new T.SphereGeometry(1, 56, 32), mint)
   skull.name = 'Skema_kepala'
-  skull.position.set(-0.031, 0.477, 0.049)
-  skull.scale.set(0.418, 0.458, 0.408)
+  // Leave room behind the ears for the index fingers, and round the
+  // crown just below the little fingers on both passes.
+  skull.position.set(-0.031, 0.466, 0.057)
+  skull.scale.set(0.404, 0.459, 0.401)
   skull.receiveShadow = true
   demo.add(skull)
   const outline = demo.clone(true)
@@ -421,7 +423,9 @@ export function wipeDiagram(root: T.Group, chest: T.Group, head: T.Group, face: 
     const r = i === 0 || i === 15 ? 0.024 : 0.013
     const dot = new T.Mesh(new T.SphereGeometry(r, 12, 8), mark)
     dot.name = 'Jejak_air_' + i
-    dot.position.set(-0.031, 0.477 + 0.46 * sin(a), 0.049 + 0.411 * cos(a))
+    dot.position.copy(skull.position)
+    dot.position.y += (skull.scale.y + 0.002) * sin(a)
+    dot.position.z += (skull.scale.z + 0.003) * cos(a)
     trail.add(dot)
   }
   const footGuide = root.getObjectByName('Skema_kaki')!

@@ -1,5 +1,6 @@
 import { openBrowser } from './browser.mjs'
 import assert from 'node:assert/strict'
+import { readdir } from 'node:fs/promises'
 const browser = await openBrowser()
 const ctx = await browser.newContext({ offline: true, viewport: { width: 1366, height: 768 } })
 const page = await ctx.newPage()
@@ -20,6 +21,19 @@ const shot = async (name) => {
 try {
   await page.goto(new URL('../Langkah Ibadahku.html', import.meta.url).href)
   await page.waitForSelector('.pemain.ready')
+  // Every original filename must resolve, including poses sharing an image.
+  const expected = (await readdir('public', { recursive: true }))
+    .filter((f) => /\.(webp|glb|mp3)$/.test(f))
+    .map((f) => '/' + f)
+    .sort()
+  const assets = await page.evaluate(() => {
+    const files = globalThis.langkahAssets
+    return Object.keys(files)
+      .filter((k) => /\.(webp|glb|mp3)$/.test(k) && files[k]?.startsWith('data:'))
+      .sort()
+  })
+  assert.deepEqual(assets, expected)
+  console.log('Aset gambar, model dan suara luring', assets.length)
   await shot('portabel')
   await button('Belajar Shalat').click()
   await button('Subuh 2 rakaat').click()

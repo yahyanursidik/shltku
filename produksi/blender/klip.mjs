@@ -3,6 +3,8 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { Scene, AnimationClip, VectorKeyframeTrack, QuaternionKeyframeTrack, Quaternion } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
+import { tapHandle } from '../../src/panggung.ts'
+import { tapAngle } from '../../src/basuhLengan.ts'
 import { character } from '../../src/karakter.ts'
 import { pose, cycle } from '../../src/gerak.ts'
 import { prayerFrames } from '../../src/isyarat.ts'
@@ -89,7 +91,8 @@ const isya = steps('Isya').map((step, i, list) => ({
   clip: 'Shalat_' + clipId(step.motion, list[i - 1]?.motion),
   label: step.id + ' ' + step.label,
 }))
-if (!akhwat) await writeFile(new URL('isya.json', path), JSON.stringify(isya, null, 2) + '\n')
+if (!akhwat && !process.argv.includes('--wudhu'))
+  await writeFile(new URL('isya.json', path), JSON.stringify(isya, null, 2) + '\n')
 const cases = [
   ['Salam-serambi', [{ motion: 'sapa', seconds: 4.5, id: 'Salam' }]],
   ['Wudhu', steps('Wudhu')],
@@ -113,6 +116,7 @@ for (const [name, ss] of cases) {
     gltf.scene,
     akhwat ? 'Akhwat' : 'Ikhwan',
   )
+  const lever = name === 'Wudhu' && !akhwat ? tapHandle(scene.children[0]) : null
   const guides = ['Skema_usap', 'Skema_kaki'].map((key) => scene.getObjectByName(key)).filter(Boolean)
   const nodes = []
   scene.children[0].traverse((o) => {
@@ -144,10 +148,12 @@ for (const [name, ss] of cases) {
       const c = cycle(motion, p)
       const body = pose(motion, p, prev, (seconds * frame) / f, variant)
       rig(body, motion, c.side, c.t, guide)
+      if (lever) lever.rotation.y = tapAngle(body.water)
       return body
     }
-    // Keep half-frame keys for the short insertions on the teaching foot.
-    const rate = guide && motion === 'kaki' ? 2 : 1
+    // Match the half-frame contact tests for both teaching models and
+    // the fitted arms, including the turn of the tap at either end.
+    const rate = name === 'Wudhu' && (guide || !akhwat) ? 2 : 1
     const frames =
       akhwat && (name === 'Shalat' || (name === 'Wudhu' && !guide))
         ? clothFrames(nodes, f, applyPose)
