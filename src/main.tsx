@@ -14,7 +14,7 @@ import {
   Sunset,
   PersonStanding,
   Smartphone,
-  LockKeyhole,
+  GraduationCap,
 } from 'lucide-react'
 import Pemain from './Pemain'
 import { SetupInfo } from './InfoWudhu'
@@ -26,7 +26,6 @@ import { type Example, type Edit, type Progress, prefs, progress, save } from '.
 import { Modal, Tools, ExampleChoice } from './Komponen'
 import Perpustakaan from './Perpustakaan'
 import Pendamping from './Pendamping'
-import AksesPendamping from './AksesPendamping'
 import Latihan from './Latihan'
 import './style.css'
 import './latihan.css'
@@ -190,22 +189,20 @@ function App() {
           }}
         />
       ) : path === '/pendamping' ? (
-        <AksesPendamping back={() => nav(returnTo)}>
-          <Pendamping
-            settings={settings}
-            edit={edit}
-            back={() => nav(returnTo)}
-            clear={() => {
-              setLast(null)
-              save('pos', null)
-            }}
-            openClass={() => {
-              if (!full) toggleFull()
-              edit({ shared: true, mode: 'Lihat' })
-              home()
-            }}
-          />
-        </AksesPendamping>
+        <Pendamping
+          settings={settings}
+          edit={edit}
+          back={() => nav(returnTo)}
+          clear={() => {
+            setLast(null)
+            save('pos', null)
+          }}
+          openClass={() => {
+            if (!full) toggleFull()
+            edit({ shared: true, mode: 'Lihat' })
+            home()
+          }}
+        />
       ) : (
         <main className="home">
           <picture>
@@ -336,7 +333,7 @@ function App() {
                   </div>
                   <ExampleChoice settings={settings} edit={edit} />
                   <button className="setup-level plain" onClick={() => nav('/pendamping')}>
-                    <LockKeyhole />
+                    <GraduationCap />
                     {settings.level} · Ganti jenjang
                   </button>
                   {settings.level !== 'PAUD' && (
@@ -370,4 +367,6 @@ function App() {
     </div>
   )
 }
+// Discard the retired local credential without touching learning data.
+save('pin', null)
 createRoot(document.getElementById('root')!).render(<App />)

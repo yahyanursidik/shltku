@@ -1,4 +1,4 @@
-import { openBrowser, openSettings, useOption } from './browser.mjs'
+import { openBrowser, waitForSettings, useOption } from './browser.mjs'
 import assert from 'node:assert/strict'
 const browser = await openBrowser()
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
@@ -82,7 +82,7 @@ try {
   await ss('shalat')
   await click(/Subuh/)
   await click(/Ganti jenjang/)
-  await openSettings(page)
+  await waitForSettings(page)
   await click('SD 4–6')
   await click('Kembali')
   await click(/^Ikuti/)
@@ -132,7 +132,7 @@ try {
   await click('Kembali')
   await click('Kembali ke serambi')
   await click('Pendamping')
-  await openSettings(page)
+  await waitForSettings(page)
   await page.getByRole('switch', { name: /Bacaan lain/ }).click()
   await page.locator('select').first().selectOption('Nas')
   await page.locator('textarea').fill('Ulangi contoh membasuh siku.')
@@ -150,22 +150,11 @@ try {
   await ss('pendamping')
   await click(/Unduh paket/)
   const status = page.getByText(/Paket tersedia di perangkat|Paket belum tersimpan/)
-  const locked = page.getByLabel('PIN pendamping', { exact: true })
-  // On slow disks the lock may engage while the worker is still installing.
-  await status.or(locked).waitFor({ timeout: 330000 })
-  if (await locked.isVisible()) {
-    await page.waitForFunction(
-      async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated',
-      null,
-      { polling: 1000, timeout: 300000 },
-    )
-    await openSettings(page)
-  }
-  await status.waitFor()
+  await status.waitFor({ timeout: 600000 })
   assert.match(await status.innerText(), /Paket tersedia di perangkat/)
   console.log('Paket luring terpasang')
   await page.reload()
-  await openSettings(page)
+  await waitForSettings(page)
   assert.equal(await page.locator('textarea').inputValue(), 'Ulangi contoh membasuh siku.')
   await click('Hapus progres dan catatan')
   await click('Batal')

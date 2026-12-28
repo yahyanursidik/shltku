@@ -25,10 +25,9 @@ Beri kesempatan anak memperhatikan satu gerakan. Bacakan petunjuk yang tertera. 
 
 ### Sebelum menyerahkan perangkat kepada anak
 
-1. Buka **Pendamping**. Pada kunjungan pertama, buat dan ulangi PIN enam angka. Jika sudah ada catatan lama, lakukan ini sebelum anak memakai versi baru. Gunakan HTTPS, localhost atau berkas HTML portabel dengan penyimpanan lokal yang aktif.
-2. Pilih **Jenjang belajar**, **Cara belajar saat mulai**, dan contoh yang diajarkan guru di **Pilihan gerakan shalat**. Dari layar persiapan, **Ganti jenjang** juga membuka akses pendamping. Tekan **Kembali** untuk mengunci dan kembali.
-3. Jika dipakai bergantian, aktifkan **Perangkat bersama tanpa riwayat baru**. Catatan lama tersembunyi. Hindari menyimpan nama atau informasi pribadi.
-4. PIN berlaku untuk penyimpanan peramban setempat. Halaman terkunci kembali ketika ditinggalkan, disembunyikan, dimuat ulang atau tidak aktif selama lima menit. Gunakan **Ganti PIN** dengan PIN lama. Simpan PIN baik-baik karena tidak ada pemulihan lewat akun. Penguncian di dalam aplikasi membatasi akses lewat antarmuka. Data latihan tetap disimpan secara lokal tanpa enkripsi oleh aplikasi.
+1. Buka **Pendamping** dari serambi atau pilih **Ganti jenjang** saat menyiapkan latihan. Keduanya langsung membuka pengaturan.
+2. Pilih **Jenjang belajar**, **Cara belajar saat mulai**, dan contoh yang diajarkan guru di **Pilihan gerakan shalat**. Tekan **Kembali** untuk kembali ke layar sebelumnya.
+3. Jika perangkat dipakai bergantian, aktifkan **Perangkat bersama tanpa riwayat baru**. Catatan lama disembunyikan selama mode ini aktif. Siapa pun yang menggunakan perangkat dapat membuka pengaturan dan mematikan mode bersama. Hindari menyimpan nama atau informasi pribadi.
 
 ### Latihan bersama anak
 

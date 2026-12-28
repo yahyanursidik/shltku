@@ -1980,43 +1980,6 @@ button.gaze-btn[aria-pressed='true'] {
 .sheet button {
   overflow-wrap: anywhere;
 }
-.pin-form {
-  display: grid;
-  gap: 16px;
-}
-.access .paper,
-.access .bar {
-  max-width: 540px;
-}
-.pin-form h2,
-.pin-form p,
-.pin-form label {
-  margin: 0;
-}
-.pin-form input {
-  width: 100%;
-  height: 56px;
-  display: block;
-  margin-top: 7px;
-  padding: 8px 12px;
-  font: inherit;
-  letter-spacing: 0.25em;
-  border-radius: 12px;
-  border: 2px solid #668286;
-  color: var(--ink);
-  background: white;
-}
-.pin-form input:focus-visible {
-  outline: 3px solid #164292;
-  outline-offset: 3px;
-}
-.pin-form [role='alert'] {
-  color: #902012;
-  font-weight: 750;
-}
-.pin-form [role='alert']:empty {
-  display: none;
-}
 @media (max-width: 520px) {
   .setup .example > p {
     font-size: 0.86rem;
@@ -2181,21 +2144,5 @@ button.gaze-btn[aria-pressed='true'] {
   .home button.destination,
   .home nav .reading {
     top: calc(100% - 68px);
-  }
-}
-
-@media (max-height: 640px) {
-  .access .pin-form {
-    gap: 12px;
-  }
-  .access .pin-form h2 {
-    font-size: 1.17rem;
-  }
-  .access .pin-form p {
-    font-size: 0.94rem;
-    line-height: 1.32;
-  }
-  .access .bar {
-    padding-block: 8px 12px;
   }
 }

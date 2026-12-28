@@ -2,12 +2,12 @@
 
 ## Uji tampilan ramah anak
 
-Jalankan `node --test tes/tempo.test.mjs` untuk memeriksa batas waktu baca PAUD, SD kelas 1–3 dan SD kelas 4–6 terhadap gerakan beserta mode gambar. Dengan aplikasi aktif di port 5184, jalankan `node tes/ramah-anak.mjs`, `node tes/tampilan-anak.mjs` dan `node tes/sinkron.mjs`. Untuk hasil build di port 4184, gunakan `URL=http://localhost:4184 node tes/ramah-anak.mjs`. Uji memakai profil peramban terpisah dan PIN sementara.
+Jalankan `node --test tes/tempo.test.mjs` untuk memeriksa batas waktu baca PAUD, SD kelas 1–3 dan SD kelas 4–6 terhadap gerakan beserta mode gambar. Dengan aplikasi aktif di port 5184, jalankan `node tes/ramah-anak.mjs`, `node tes/tampilan-anak.mjs` dan `node tes/sinkron.mjs`. Untuk hasil build di port 4184, gunakan `URL=http://localhost:4184 node tes/ramah-anak.mjs`. Uji memakai profil peramban terpisah dengan catatan rekaan.
 
 - Uji tampilan mengukur 18 tampilan pada delapan ukuran layar untuk tiga jenjang. Dari 432 kombinasi itu, 216 memeriksa letak peragaan, petunjuk dan tombol utama. Uji juga memeriksa ukuran tombol dan jarak antartombol PAUD.
 - Pastikan pada layar 320 × 568, kedua tombol utama tidak menutupi petunjuk maupun tokoh. Periksa juga pengulangan setelah menggulir ke bawah pada layar lebih pendek.
 - Buka **Lainnya → Lihat per tahap**. Tahan posisi duduk, ulangi satu tahap, lalu ulangi seluruh gerakan. Nomor langkah dan rakaat harus tetap sama.
-- Uji PIN yang salah, penggantian PIN, pemuatan ulang, tab tersembunyi, catatan rekaan dan mode bersama. Jam simulasi menguji batas lima percobaan, waktu tunggu 30 detik dan kunci otomatis setelah lima menit tanpa aktivitas. Periksa bahwa tautan luar hanya muncul setelah masuk ke Pendamping.
+- Buka **Pendamping** dari serambi, dari **Ganti jenjang**, dan dari tautan langsung. Pastikan pengaturan tetap terbuka setelah berganti tab dan setelah enam menit tanpa aktivitas. Periksa catatan, progres, pilihan gerakan dan mode bersama sesudah memuat ulang. Periksa bahwa tautan luar hanya muncul di **Pendamping**.
 - Putuskan akses ke gambar pada mode tanpa WebGL. Pastikan pemutaran berhenti dan **Coba lagi** memulihkan posisi. Uji ulang dengan penyimpanan lokal baru tanpa menggunakan data anak.
 - Untuk pemeriksaan manual, minta pendamping membacakan satu arahan. Catat apakah anak bisa mengulang dan menirukan sendiri, lalu uji petunjuk menjaga perangkat tetap kering. Penilaian langsung dengan anak dan guru tetap diperlukan.
 
@@ -125,7 +125,7 @@ Saat duduk, uji memeriksa posisi panggul selama kaki kiri berputar, pergeseran k
 
 | Bagian | Tindakan dan hasil |
 | --- | --- |
-| Beranda | Belajar Wudhu membuka pilihan karakter dan pengingat tempat kering. Belajar Shalat membuka daftar shalat. Bacaan Ibadah membuka pustaka. Pendamping meminta pembuatan atau pemeriksaan PIN sebelum menampilkan pengaturan. |
+| Beranda | Belajar Wudhu membuka pilihan karakter dan pengingat tempat kering. Belajar Shalat membuka daftar shalat. Bacaan Ibadah membuka pustaka. Pendamping langsung menampilkan pengaturan belajar. |
 | Suara | Setelah interaksi, suara serambi berjalan. Air terdengar saat contoh membasuh. Jeda dan Matikan suara menghentikan air. Putar dan Nyalakan suara mengaktifkannya kembali. Semua lima berkas audio dapat diproses peramban. Kartu bacaan hening. |
 | Ikuti | Mulai latihan menampilkan Bersiap. Lanjut menampilkan Kedua tangan. Daftar langkah membuka basuhan siku. Jeda, Ulangi, kembali satu langkah, dan panah kanan dapat digunakan. |
 | Detail | Lihat dekat memperbesar area basuhan. Lihat utuh mengembalikan kamera. Saat WebGL diblokir, detail siku menggunakan berkas gambar jarak dekat. |
@@ -241,7 +241,7 @@ node tes/portabel.mjs
 node tes/logo.mjs
 ```
 
-Skrip lama berikut mendokumentasikan pengujian terperinci versi sebelumnya. Pemilih tombol langsung dan panel persiapan di dalamnya perlu disesuaikan untuk menu **Lainnya** dan akses **Pendamping** dengan PIN.
+Skrip lama berikut mendokumentasikan pengujian terperinci versi sebelumnya. Pemilih tombol langsung dan panel persiapan di dalamnya perlu disesuaikan untuk menu **Lainnya** dan pemilihan gerakan di **Pendamping**.
 
 ```sh
 node tes/akhwat.mjs

@@ -20,7 +20,6 @@ import { portable } from './aset'
 import { stillFile } from './Pemain'
 import PilihanGerak from './PilihanGerak'
 import { WashExplanation, washReferences } from './InfoWudhu'
-import { GantiPin } from './AksesPendamping'
 import { withGrip } from './variasi'
 
 const ratings = ['Belum diamati', 'Dengan contoh', 'Dengan pengingat', 'Mandiri']
@@ -169,7 +168,6 @@ export default function Pendamping({
             <Settings2 />
             Pengaturan belajar
           </h2>
-          <GantiPin />
           <LevelChoice edit={edit} level={settings.level} />
           <fieldset>
             <legend>Cara belajar saat mulai</legend>

@@ -1,4 +1,4 @@
-import { openBrowser, openSettings, useOption } from './browser.mjs'
+import { openBrowser, waitForSettings, useOption } from './browser.mjs'
 import assert from 'node:assert/strict'
 import { readdir } from 'node:fs/promises'
 const browser = await openBrowser()
@@ -49,7 +49,7 @@ try {
   await page.keyboard.press('Escape')
   await button('Kembali').click()
   await button('Pendamping').click()
-  await openSettings(page)
+  await waitForSettings(page)
   await page.getByText(/Semua gerakan, suara/).waitFor()
   await button('Kembali').click()
   await page.setViewportSize({ width: 390, height: 844 })

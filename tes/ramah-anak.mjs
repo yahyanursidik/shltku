@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { openBrowser, url } from './browser.mjs'
+import { openBrowser, url, waitForSettings } from './browser.mjs'
 
 const browser = await openBrowser()
 const p = await browser.newPage({ viewport: { width: 320, height: 568 }, hasTouch: true })
@@ -21,7 +21,6 @@ const choose = async (i) => {
   await p.locator('.inspect summary').tap()
   await p.locator('.inspect button:has(b)').nth(i).tap()
 }
-const field = (name, text) => p.getByLabel(name, { exact: true }).fill(text)
 const demo = async () => {
   await p.waitForFunction(
     () =>
@@ -40,7 +39,6 @@ const fits = async (selector) =>
   )
 const clamp = async () =>
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-const pin = String(Math.floor(100000 + Math.random() * 800000))
 try {
   await p.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext
@@ -151,28 +149,25 @@ try {
   console.log('Urutan, tahap, ulangi, detail, bacaan dan batas sesi OK')
 
   await tap('Pendamping')
-  assert.equal(await p.locator('textarea,a').count(), 0)
-  await field('PIN baru', pin)
-  await field('Ulangi PIN baru', '999999')
-  await tap('Simpan PIN')
-  await p.getByText(/belum sama/).waitFor()
-  await field('Ulangi PIN baru', pin)
-  await tap('Simpan PIN')
+  await waitForSettings(p)
+  assert.equal(await p.locator('input[type=password]').count(), 0)
   await p.locator('textarea').fill('Uji lokal')
   await tap('SD 1–3')
   await button('Sejajar telinga').tap()
   const shared = p.getByRole('switch', { name: /Perangkat bersama/ })
   await shared.tap()
   await tap('Kembali')
+  // Upgrade a browser with previous settings and a saved exercise.
+  const position = await p.evaluate(() => {
+    localStorage.setItem('langkah-1-pin', 'legacy')
+    return localStorage.getItem('langkah-1-pos')
+  })
+  assert.ok(position)
   await p.goto(new URL('/pendamping', url).href)
+  await waitForSettings(p)
+  assert.equal(await p.evaluate(() => localStorage.getItem('langkah-1-pin')), null)
+  assert.equal(await p.evaluate(() => localStorage.getItem('langkah-1-pos')), position)
   await p.reload()
-  assert.equal(await p.locator('textarea,a').count(), 0)
-  await field('PIN pendamping', '999999')
-  await tap('Buka pendamping')
-  await p.getByText(/belum cocok/).waitFor()
-  assert.equal(await shared.count(), 0)
-  await field('PIN pendamping', pin)
-  await tap('Buka pendamping')
   await shared.waitFor()
   assert.equal(await shared.getAttribute('aria-checked'), 'true')
   assert.equal(await p.locator('textarea').count(), 0)
@@ -180,24 +175,17 @@ try {
   assert.equal(await p.locator('textarea').inputValue(), 'Uji lokal')
   await tap('Hapus progres dan catatan')
   await tap('Batal')
-  await tap('Ganti PIN')
-  const newPin = String(Number(pin) + 1)
-  await field('PIN saat ini', pin)
-  await field('PIN baru', newPin)
-  await field('Ulangi PIN baru', newPin)
-  await tap('Simpan PIN')
-  await p.locator('dialog').waitFor({ state: 'detached' })
   await p.reload()
-  await field('PIN pendamping', newPin)
-  await tap('Buka pendamping')
+  await waitForSettings(p)
   assert.equal(await p.locator('textarea').inputValue(), 'Uji lokal')
   await p.evaluate(() => {
     Object.defineProperty(document, 'hidden', { value: true, configurable: true })
     document.dispatchEvent(new Event('visibilitychange'))
+    Reflect.deleteProperty(document, 'hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
   })
-  await button('Buka pendamping').waitFor()
-  assert.equal(await p.locator('textarea,a').count(), 0)
-  await p.reload()
+  await waitForSettings(p)
+  assert.equal(await p.locator('textarea').inputValue(), 'Uji lokal')
   await tap('Kembali')
   await tap('Belajar Shalat')
   await tap(/^Subuh/)
@@ -205,7 +193,7 @@ try {
   await seek(1)
   assert.match(await p.locator('.cue').innerText(), /telinga/)
   await press('Ganti sudut pandang')
-  console.log('PIN, tautan langsung, sensor catatan, penguncian ulang dan pengaturan SD OK')
+  console.log('Akses langsung, catatan, progres, mode bersama dan pengaturan SD OK')
 
   await p.route('**/akhwat/**', (r) => r.abort())
   await seek(3)
@@ -235,36 +223,20 @@ try {
   )
   console.log('Gambar gagal, pemulihan langkah dan teks dua kali ukuran dasar OK')
 
-  // Run the timeouts in a separate document with its own browser clock.
+  // Keep the exercise selection when visiting settings from the setup screen.
   await p.clock.install()
-  await p.goto(new URL('/pendamping', url).href)
-  const unlock = async (value) => {
-    await field('PIN pendamping', value)
-    await tap('Buka pendamping')
-  }
-  for (let i = 1; i <= 5; i++) {
-    await unlock('999999')
-    await p.getByText(i === 5 ? /Tunggu 30 detik/ : /belum cocok/).waitFor()
-    assert.equal(await p.locator('textarea,a').count(), 0)
-  }
-  await p.reload()
-  await unlock(newPin)
-  await p.getByText(/Coba lagi dalam/).waitFor()
-  assert.equal(await shared.count(), 0)
-  await p.clock.fastForward(31000)
-  await unlock(newPin)
-  await shared.waitFor()
-  await p.clock.fastForward(250000)
-  await tap('Ganti PIN')
-  await p.clock.fastForward(60000)
-  await p.getByLabel('PIN saat ini', { exact: true }).waitFor()
-  await p.clock.fastForward(241000)
-  await button('Buka pendamping').waitFor()
-  assert.equal(await p.locator('textarea,a,dialog').count(), 0)
-  await unlock(newPin)
+  await p.goto(new URL('/shalat', url).href)
+  await tap(/^Isya/)
+  await tap(/Ganti jenjang/)
+  await waitForSettings(p)
+  await p.clock.fastForward(6 * 60 * 1000)
   assert.equal(await p.locator('textarea').inputValue(), 'Uji lokal')
+  await tap('PAUD')
+  await tap('Kembali')
+  await p.getByRole('heading', { name: 'Shalat Isya', exact: true }).waitFor()
+  await button(/PAUD.*Ganti jenjang/).waitFor()
   assert.deepEqual(errors, [])
-  console.log('Batas percobaan PIN, waktu tunggu, aktivitas dan penguncian otomatis OK')
+  console.log('Pendamping tetap bisa digunakan setelah enam menit tanpa aktivitas, kembali ke Isya OK')
 } finally {
   await browser.close()
 }
