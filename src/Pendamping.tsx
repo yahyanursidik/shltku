@@ -20,6 +20,7 @@ import { portable } from './aset'
 import { stillFile } from './Pemain'
 import PilihanGerak from './PilihanGerak'
 import { WashExplanation, washReferences } from './InfoWudhu'
+import { GantiPin } from './AksesPendamping'
 import { withGrip } from './variasi'
 
 const ratings = ['Belum diamati', 'Dengan contoh', 'Dengan pengingat', 'Mandiri']
@@ -168,7 +169,23 @@ export default function Pendamping({
             <Settings2 />
             Pengaturan belajar
           </h2>
+          <GantiPin />
           <LevelChoice edit={edit} level={settings.level} />
+          <fieldset>
+            <legend>Cara belajar saat mulai</legend>
+            <div className="choices">
+              {(['Ikuti', 'Lihat'] as const).map((m) => (
+                <button
+                  key={m}
+                  aria-pressed={m === (settings.mode === 'Lihat' ? 'Lihat' : 'Ikuti')}
+                  onClick={() => edit({ mode: m })}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+            <p>Ikuti menunggu anak menekan Lanjut. Lihat memutar semua langkah secara otomatis.</p>
+          </fieldset>
           <ExampleChoice settings={settings} edit={edit} />
           <p>Karakter yang dipilih akan menemani latihan wudhu dan shalat di perangkat ini.</p>
           {choices.map(([id, label]) => (
@@ -271,8 +288,8 @@ export default function Pendamping({
             Catatan latihan
           </h2>
           <p>
-            Pilih satu hal untuk diamati. Misalnya, apakah bagian belakang siku ikut terbasuh? Beri
-            kesempatan anak mencoba lagi.
+            Hindari menulis nama anak atau data pribadi. Pilih satu hal untuk diamati. Misalnya, apakah
+            bagian belakang siku ikut terbasuh? Beri kesempatan anak mencoba lagi.
           </p>
           {settings.shared ? (
             <p>Catatan disembunyikan saat perangkat digunakan bersama.</p>

@@ -62,7 +62,7 @@ try {
   for (const [label, guide] of [
     ['Tangan hingga siku', 'Membasahi lengan baju saja tidak cukup'],
     ['Kepala dan telinga', 'Usap kepala langsung'],
-    ['Kedua kaki', 'kulit kaki hingga kedua mata kaki'],
+    ['Kedua kaki', 'basuh kulit kaki sampai mata kaki'],
   ]) {
     await second.getByRole('button', { name: 'Daftar langkah' }).click()
     await second.locator('.select-step button').filter({ hasText: label }).click()

@@ -14,7 +14,7 @@ Beri kesempatan anak memperhatikan satu gerakan. Bacakan petunjuk yang tertera. 
 
 | Pilihan | Cara menggunakan |
 | --- | --- |
-| Belajar Wudhu | Ketuk keran atau tombol biru. Pilih jenjang dan cara belajar. |
+| Belajar Wudhu | Ketuk keran atau tombol biru. Pilih karakter dan baca pesan tentang tempat kering. |
 | Belajar Shalat | Ketuk sajadah atau tombol hijau. Pilih salah satu dari lima shalat fardhu. |
 | Pilih karakter | Pilih Ikhwan atau Akhwat sebelum mulai latihan. Pilihan yang sama berlaku untuk kedua latihan dan tersimpan di perangkat. |
 | Ikuti | Contoh berhenti setelah satu gerakan. Tekan Ulangi atau Lanjut setelah anak siap. |
@@ -23,7 +23,22 @@ Beri kesempatan anak memperhatikan satu gerakan. Bacakan petunjuk yang tertera. 
 | Bacaan Ibadah | Pilih kelompok dan kartu. Latin dan arti dapat ditampilkan atau disembunyikan. |
 | Pendamping | Ganti jenjang, pilih surah, kurangi gerakan, atur suara, buka rujukan atau catat perkembangan. |
 
-PAUD mendapat kalimat pendek dan kontrol sederhana. SD kelas 1–3 mendapat pengingat untuk meniru setelah demonstrasi. SD kelas 4–6 juga dapat melihat rujukan di panel gerakan. Tahapan ibadah tetap sama. Tombol daftar di bagian atas dapat langsung membuka langkah tertentu. Misalnya, pilih langkah kelima wudhu dan tekan **Lihat dekat** untuk mengamati siku kanan lalu kiri. Penanda kanan dan kiri selalu mengikuti tubuh anak.
+### Sebelum menyerahkan perangkat kepada anak
+
+1. Buka **Pendamping**. Pada kunjungan pertama, buat dan ulangi PIN enam angka. Jika sudah ada catatan lama, lakukan ini sebelum anak memakai versi baru. Gunakan HTTPS, localhost atau berkas HTML portabel dengan penyimpanan lokal yang aktif.
+2. Pilih **Jenjang belajar**, **Cara belajar saat mulai**, dan contoh yang diajarkan guru di **Pilihan gerakan shalat**. Dari layar persiapan, **Ganti jenjang** juga membuka akses pendamping. Tekan **Kembali** untuk mengunci dan kembali.
+3. Jika dipakai bergantian, aktifkan **Perangkat bersama tanpa riwayat baru**. Catatan lama tersembunyi. Hindari menyimpan nama atau informasi pribadi.
+4. PIN berlaku untuk penyimpanan peramban setempat. Halaman terkunci kembali ketika ditinggalkan, disembunyikan, dimuat ulang atau tidak aktif selama lima menit. Gunakan **Ganti PIN** dengan PIN lama. Simpan PIN baik-baik karena tidak ada pemulihan lewat akun. Penguncian di dalam aplikasi membatasi akses lewat antarmuka. Data latihan tetap disimpan secara lokal tanpa enkripsi oleh aplikasi.
+
+### Latihan bersama anak
+
+PAUD mendapat kalimat pendek dan kontrol sederhana. SD kelas 1–3 mendapat pengingat untuk meniru setelah demonstrasi. SD kelas 4–6 juga dapat melihat rujukan di **Lainnya**. Tahapan ibadah tetap sama. Tombol daftar di bagian atas dapat langsung membuka langkah tertentu. Misalnya, pilih langkah kelima wudhu dan tekan **Lainnya → Lihat dekat** untuk mengamati siku kanan lalu kiri. Penanda kanan dan kiri selalu mengikuti tubuh anak.
+
+- **Jeda** menghentikan contoh. **Ulangi** menampilkan lagi tokoh sejak awal gerakan atau cuplikan yang dipilih. **Lanjut** berpindah langkah.
+- **Lainnya → Lihat per tahap** membuka daftar petunjuk saat ada beberapa tahap. Pilih kalimat untuk menahan contoh. **Ulangi tahap ini** memutar bagian itu saja. Tekan **Putar** untuk melanjutkan.
+- Semua pilihan perbesaran, tangan, kaki, telunjuk, kecepatan, audio dan sudut pandang yang didukung tersedia di **Lainnya**. Dari tampilan dekat tekan **Lihat utuh** untuk kembali. Petunjuk tombol detail di bawah menggunakan menu ini.
+- **Coba sendiri** berlaku untuk sesi berjalan. Ketuk **Ikuti lagi** untuk kembali ke petunjuk atau **Lihat petunjuk** untuk satu langkah saja.
+- Saat gambar tidak tersedia, tekan **Coba lagi**. Pilih **Langkah** untuk membuka urutan atau berpindah.
 
 ### Contoh akhwat
 
@@ -77,7 +92,7 @@ Suara burung, air, dan ketukan baru mulai setelah interaksi pertama sesuai penga
 
 Di **Belajar Shalat**, pilih shalat dan mode **Ikuti**. Lewat **Daftar langkah**, pilih **Takbiratul ihram** lalu **Lihat takbir**. Gunakan **Lihat tangan** saat berdiri membaca, rukuk, sujud dan duduk di antara dua sujud. Pada tasyahud, pilih **Lihat tangan kiri**, **Lihat tangan kanan** atau **Lihat telunjuk**. Gambar berhenti agar anak bisa menirukan posisi jari. Tekan **Putar** untuk melanjutkan, **Ulangi** untuk memulai gerakan dari awal, atau **Lihat utuh** untuk melihat seluruh tubuh. Jenjang SD juga bisa memilih **Ganti sudut pandang**.
 
-Sebelum latihan, buka **Pilihan gerakan** atau **Pendamping → Pilihan gerakan shalat**. Saat berdiri, dua pengaturan tangan berikut dapat dipilih secara terpisah.
+Sebelum latihan, buka **Pendamping → Pilihan gerakan shalat**. Saat berdiri, dua pengaturan tangan berikut dapat dipilih secara terpisah.
 
 | Pengaturan | Pilihan dan dasar peragaan |
 | --- | --- |
@@ -92,7 +107,7 @@ Tekan **Bacaan** saat mengamati tangan untuk melihat bacaan yang sesuai. Pada la
 
 ### Kedua tangan saat duduk di antara dua sujud
 
-Buka **Belajar Shalat → pilih shalat → Pilihan gerakan**. Pada **Kedua tangan saat duduk di antara dua sujud**, pilih **Di atas paha** (bawaan) atau **Di atas lutut**. Pilihan ini mengatur kedua tangan sekaligus dan menggantikan pilihan terpisah sebelumnya. Untuk mengubah satu tangan saja, gunakan bagian tangan kanan atau tangan kiri di bawahnya. Pilihan tersimpan di perangkat. Pengaturan tasyahud dan duduk istirahat tetap terpisah.
+Buka **Pendamping → Pilihan gerakan shalat**. Pada **Kedua tangan saat duduk di antara dua sujud**, pilih **Di atas paha** (bawaan) atau **Di atas lutut**. Pilihan ini mengatur kedua tangan sekaligus dan menggantikan pilihan terpisah sebelumnya. Untuk mengubah satu tangan saja, gunakan bagian tangan kanan atau tangan kiri di bawahnya. Pilihan tersimpan di perangkat. Pengaturan tasyahud dan duduk istirahat tetap terpisah.
 
 Pilih **Ikuti → Mulai latihan → Daftar langkah → Duduk di antara dua sujud → Lihat tangan**. Bandingkan [letak kedua telapak dari depan dan samping](tes/hasil/Tangan-Antara-Dua-Sujud.png). Pada pilihan bawaan, telapak Ikhwan dan Akhwat bertumpu di paha dekat lutut. Ujung jari berhenti sebelum tempurung lutut. Siku sedikit menekuk dan pergelangan mengikuti arah lengan bawah. Pada contoh lutut, jari mengikuti lengkung lutut tanpa mencengkeramnya. **Bacaan** membuka doa **Mohon ampun** ketika anak sudah duduk. Tekan **Lanjut** untuk melihat kedua tangan lepas dari tumpuan dan kembali ke sajadah.
 
@@ -100,7 +115,7 @@ Pilih **Ikuti → Mulai latihan → Daftar langkah → Duduk di antara dua sujud
 
 ### Tangan kanan di antara dua sujud
 
-Buka **Pilihan gerakan → Tangan kanan di antara dua sujud**. Pilih satu gambar bersama guru.
+Buka **Pendamping → Pilihan gerakan shalat → Tangan kanan di antara dua sujud**. Pilih satu gambar bersama guru.
 
 - **Telapak di paha kanan**. Letakkan telapak di paha kanan dekat lutut. Arahkan ujung jari ke depan.
 - **Telapak di lutut kanan**. Letakkan telapak di bagian atas lutut kanan. Biarkan pergelangan dan jari rileks.
@@ -111,7 +126,7 @@ Pilihan ini berlaku pada setiap rakaat. Letak tangan kiri, isyarat telunjuk dan 
 
 ### Tangan kiri di antara dua sujud
 
-Di **Pilihan gerakan → Tangan kiri di antara dua sujud**, pilih salah satu gambar.
+Di **Pendamping → Pilihan gerakan shalat → Tangan kiri di antara dua sujud**, pilih salah satu gambar.
 
 - **Telapak di paha kiri**. Letakkan telapak di paha kiri dekat lutut dan rilekskan jari.
 - **Pegang lutut kiri**. Tutupi bagian atas lutut dengan telapak kiri. Biarkan jari mengikuti lengkung lutut tanpa meremasnya.
@@ -124,7 +139,7 @@ Riwayat [Muslim 580c](https://sunnah.com/muslim:580c) dan [Muslim 579b](https://
 
 ### Telunjuk kanan di antara dua sujud
 
-Di **Pilihan gerakan**, pilih contoh untuk telunjuk setelah memilih letak kedua tangan. Bandingkan [empat contoh di paha dan lutut](tes/hasil/Telunjuk-Antara-Dua-Sujud.png) atau putar [video perbandingan](tes/hasil/Telunjuk-Antara-Dua-Sujud.mp4).
+Di **Pendamping → Pilihan gerakan shalat**, pilih contoh untuk telunjuk setelah memilih letak kedua tangan. Bandingkan [empat contoh di paha dan lutut](tes/hasil/Telunjuk-Antara-Dua-Sujud.png) atau putar [video perbandingan](tes/hasil/Telunjuk-Antara-Dua-Sujud.mp4).
 
 - **Tidak diangkat** menjadi pilihan awal. Telapak kanan tetap terbuka dengan jari rileks. Mayoritas ulama membatasi isyarat pada tasyahud. [Syekh Ibnu Baz](https://binbaz.org.sa/fatwas/20925/هل-تشرع-اشارة-الاصبع-بين-السجدتين) menilai riwayat yang menyebut isyarat di antara dua sujud menyelisihi riwayat yang lebih kuat.
 - **Diangkat saat berdoa** mengikuti [penjelasan Syekh Ibnu Utsaimin](https://www.al-fatawa.com/fatwa/35385/الرفع-من-السجود-والجلسة-بين-السجدتين-ابن-عثيمين). Setelah duduk tenang, biarkan tangan kiri bertumpu sesuai pilihan. Bentuk tangan kanan sesuai pilihan di bawah, lalu angkat telunjuk kanan saat membaca [Rabbighfir lī](https://sunnah.com/abudawud:874). Saat hendak sujud kedua, turunkan telunjuk dan buka telapak sebelum bertumpu.
@@ -155,7 +170,7 @@ Pilih **Duduk di antara dua sujud → Lihat tangan**. Tekan **Bentuk**, **Angkat
 
 ### Kedua tangan saat tasyahud
 
-Di **Belajar Shalat → Pilihan gerakan** atau **Pendamping → Pilihan gerakan shalat**, pilih contoh bersama guru. Aplikasi menyimpan enam pengaturan tasyahud di perangkat.
+Di **Pendamping → Pilihan gerakan shalat**, pilih contoh bersama guru. Aplikasi menyimpan enam pengaturan tasyahud di perangkat.
 
 | Pengaturan | Pilihan awal | Pilihan lain |
 | --- | --- | --- |
@@ -196,11 +211,29 @@ Waktu mulai dan selesai mengikuti penjelasan fikih. Bandingkan [isyarat saat “
 | Shalawat setelah tasyahud akhir | Lafaz yang menyebut [keluarga Ibrahim](https://sunnah.com/bukhari:6357) atau [Ibrahim dan keluarganya](https://sunnah.com/bukhari:3370) |
 | Doa sebelum salam | [Mohon perlindungan](https://sunnah.com/muslim:588a) atau [mohon ampunan](https://sunnah.com/bukhari:834) |
 
+### Mengikuti gerakan dengan tenang
+
+Saat rukuk, ajak anak menunggu sampai kedua tangan berada di lutut sebelum membaca doa rukuk. Saat i’tidal, tunggu hingga badan kembali tegak. Saat sujud dan duduk di antara dua sujud, beri kesempatan kepada anak untuk tenang sebelum melanjutkan. Petunjuk ini mengikuti [Al-Bukhari 757](https://sunnah.com/bukhari/10/151). Untuk tujuh tumpuan sujud, lihat [Al-Bukhari 812](https://sunnah.com/bukhari/10/207).
+
+Dalam tampilan utuh, waktu baca minimum tiap arahan adalah 3,2 detik untuk PAUD, 2,7 detik untuk SD 1–3, dan 2,2 detik untuk SD 4–6. Kalimat panjang mendapat waktu tambahan. Dalam **Lihat**, sesudah rukuk, i’tidal, sujud dan duduk di antara dua sujud ada jeda setidaknya 3,5 detik untuk PAUD dan 3 detik untuk SD. Waktu ini dipilih untuk latihan. Anak dapat mengikuti bimbingan guru tanpa harus menghitung detik. Dalam **Ikuti**, anak bisa menunggu selama yang diperlukan lalu menekan **Lanjut**.
+
+Petunjuk mengikuti gambar yang sedang tampil, termasuk saat memakai mode gambar. Buka **Bacaan** ketika posisi sudah mantap untuk langsung melihat bacaan posisi itu. Takbir perpindahan atau tasmi’ tetap dapat dipilih. Latihan menunggu selama kartu terbuka.
+
 ### Turun sujud dan bangkit
 
-Di **Belajar Shalat**, pilih shalat lalu buka **Pilihan gerakan**. Pilih **Tangan dahulu** atau **Lutut dahulu** untuk turun dari i’tidal. Untuk bangkit, pilih **Duduk istirahat** atau **Langsung berdiri**. Kedua pilihan ini berpadu dengan tinggi takbir dan posisi i’tidal menjadi 16 kombinasi. Tiga pengaturan telunjuk saat tasyahud dapat dipilih secara terpisah. Aplikasi menyimpan pilihan di perangkat. Setelan awalnya tangan dahulu dan duduk istirahat. Keduanya juga dapat diubah di **Pendamping → Pilihan gerakan shalat**.
+Bandingkan [delapan cuplikan ikhwan dan akhwat](tes/hasil/Peralihan-Shalat.mp4) atau buka [ringkasan bergambar](tes/hasil/Peralihan-Shalat.png). Ini kumpulan contoh gerakan. Beberapa cuplikan memperlihatkan pilihan yang berbeda untuk satu perpindahan.
 
-Untuk mencoba semua perpindahan, pilih **Isya → Ikuti → Mulai latihan**. Buka **Daftar langkah** dan pilih **Sujud pertama**, **Duduk di antara dua sujud**, **Sujud kedua** atau **Bangkit berdiri**. Ketuk nomor **Tahap** untuk berhenti pada contoh. Gunakan panah untuk berpindah tahap. **Putar** melanjutkan gerakan. **Ulangi** kembali ke awal langkah. Anak SD juga bisa memilih **Pelan** dan **Ganti sudut pandang**. Pilih **Lihat utuh** untuk kembali dari tampilan dekat.
+Untuk mengamati keseimbangan dari samping, buka [lembar tumpuan](tes/hasil/Keseimbangan-Shalat.html) di peramban. Pilih gerakan lalu ketuk grafik atau gunakan **Sebelumnya** dan **Berikutnya**. Saat rukuk, perhatikan panggul bergerak ke belakang sementara telapak kaki tetap menapak. Saat beralih dari sujud ke duduk, perhatikan badan bergerak ke belakang sebelum kedua telapak tangan terangkat.
+
+Pilih **Bangkit • duduk istirahat** atau **Bangkit ke rakaat ketiga**, lalu centang **Tampilkan tinggi panggul**. Amati posisi yang sama pada kedua karakter. Saat tangan mulai lepas dari sajadah, panggul tetap bergerak naik dan berat badan beralih ke kaki. Bandingkan dengan **Bangkit langsung**, saat tubuh melewati posisi rendah tanpa berhenti duduk.
+
+Tangan di lutut dan punggung yang lurus saat rukuk mengikuti [Al-Bukhari 828](https://sunnah.com/bukhari:828). Contoh bangkit dengan duduk sejenak lalu bertumpu di lantai merujuk [Al-Bukhari 824](https://sunnah.com/bukhari:824). Grafik memperkirakan gerak model. Angka pada grafik tidak menentukan cara atau lama anak harus bergerak.
+
+Saat turun, amati bagaimana siku ikut menekuk ketika bahu turun. Saat bangkit, perhatikan kapan telapak lepas dari sajadah dan bagaimana tangan kanan melewati pergelangan kiri saat kembali bersedekap. Ajak anak tenang sejenak ketika sudah rukuk, tegak setelah rukuk, sujud dan duduk di antara dua sujud ([Al-Bukhari 757](https://sunnah.com/bukhari:757)). Kecepatan, jalur tangan dan besar tekukan siku pada model hanya contoh untuk memudahkan pengamatan.
+
+Buka **Pendamping → Pilihan gerakan shalat**. Pilih **Tangan dahulu** atau **Lutut dahulu** untuk turun dari i’tidal. Untuk bangkit, pilih **Duduk istirahat** atau **Langsung berdiri**. Kedua pilihan ini berpadu dengan tinggi takbir dan posisi i’tidal menjadi 16 kombinasi. Tiga pengaturan telunjuk saat tasyahud dapat dipilih secara terpisah. Aplikasi menyimpan pilihan di perangkat. Setelan awalnya tangan dahulu dan duduk istirahat. Keduanya juga dapat diubah di **Pendamping → Pilihan gerakan shalat**.
+
+Untuk mencoba semua perpindahan, pilih **Isya → Ikuti → Mulai latihan**. Buka **Daftar langkah** dan pilih **Sujud pertama**, **Duduk di antara dua sujud**, **Sujud kedua** atau **Bangkit berdiri**. Ketuk **Lainnya → Lihat per tahap** dan pilih contoh yang ingin ditahan. **Putar** melanjutkan gerakan. **Ulangi** kembali ke awal langkah. Anak SD juga bisa memilih **Pelan** dan **Ganti sudut pandang**. Pilih **Lihat utuh** untuk kembali dari tampilan dekat.
 
 | Perpindahan | Yang diamati bersama anak |
 | --- | --- |
@@ -307,7 +340,7 @@ Data setiap langkah dan pembentuk urutan ada di src/materi.ts. Teks kartu tersim
 
 `src/bentuk.ts` mengatur bentuk dan kelenturan lengan serta celana dasar. Untuk shalat Akhwat, `src/lapisanMukena.ts` menyatukan tepi baju dalam, ban pinggang, dan kedua pangkal celana. Lengkung di lutut menyesuaikan sudut antara paha dan betis. `src/telapak.ts` mengatur jari tangan, tumit, pergelangan, dan pangkal jari kaki. `src/karakter.ts` menyatukan bagian itu dengan baju dan kepala dari model Blender. Bentuk wajah sengaja sederhana. Kain dan kulit mengikuti tulang dengan pembobotan pada permukaan model. Lipatan kain, gerak jari, kontak dengan air dan alas merupakan pendekatan visual.
 
-`src/PilihanGerak.tsx` menyediakan pengaturan yang sama sebelum latihan dan di Pendamping. `src/materi.ts` memilih animasi, petunjuk dan rujukan untuk tiap langkah sesuai pengaturan. Pertahankan wajah tanpa mata saat mengubah model, membuat gambar luring atau mengekspor animasi Blender.
+`src/PilihanGerak.tsx` menyediakan pengaturan gerakan di Pendamping. Pengaturan kecepatan petunjuk ada di `src/tempo.ts`. `src/materi.ts` memilih animasi, petunjuk dan rujukan untuk tiap langkah sesuai pengaturan. Pertahankan wajah tanpa mata saat mengubah model, membuat gambar luring atau mengekspor animasi Blender.
 
 `src/kakiWudhu.ts` mengatur tumpuan, gerak tangan dan lengkung rok ketika lutut menekuk. Pada tampilan utuh, kelingking mengikuti permukaan penutup kaki. Pada alat peraga, kelingking masuk ke sela jari. Keduanya mengikuti waktu yang sama dari `toeStroke` di `src/gerak.ts`.
 

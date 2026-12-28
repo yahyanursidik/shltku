@@ -277,8 +277,20 @@ export function sewSleeves(parent: T.Group, cape: T.SkinnedMesh, columns: number
         between(b.bend, 0.18, 0.33) *
         (1 - between(b.bend, 0.53, 0.72)) *
         (1 - drape)
+      // When the wrists uncross above the waist, the forward seam must
+      // follow the opening elbows before the cuffs swing past the hips.
+      const height = wrist.y - b.hip.y
+      const opening =
+        b.motion === 'sujud' && b.previous === 'itidal'
+          ? sweep * between(height, 0.018, 0.099) * (1 - between(height, 0.17, 0.26))
+          : 0
       centre.x +=
-        side * (0.102 * reach + 0.014 * sweep + 0.084 * bow + 0.026 * support * outerHip * a.thigh)
+        side *
+        (0.102 * reach +
+          0.014 * sweep +
+          0.032 * opening +
+          0.084 * bow +
+          0.026 * support * outerHip * a.thigh)
       centre.z += 0.045 * reach + 0.146 * sweep + 0.067 * bow
       // The fold rises with the loaded elbow as the palms press on the mat.
       if (b.motion === 'bangkit') centre.y += 0.061 * prop * (1 - between(b.bend, 1.29, 1.46))

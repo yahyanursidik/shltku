@@ -1,4 +1,4 @@
-import { openBrowser } from './browser.mjs'
+import { openBrowser, openSettings } from './browser.mjs'
 import assert from 'node:assert/strict'
 const browser = await openBrowser()
 const page = await browser.newPage()
@@ -45,7 +45,10 @@ try {
     await fit(width + ' beranda')
     await button('Belajar Shalat').click()
     await page.getByRole('button', { name: /^Maghrib/ }).click()
+    await page.getByRole('button', { name: /Ganti jenjang/ }).click()
+    await openSettings(page)
     await button('SD 1–3').click()
+    await button('Kembali').click()
     await fit(width + ' awal')
     if (width === 320) await snap('setting320')
     await button('Mulai latihan').click()
@@ -66,6 +69,7 @@ try {
     await fit(width + ' kembali')
     if (width === 390 || width === 1024) await snap('lanjut' + width)
     await button('Pendamping').click()
+    await openSettings(page)
     await fit(width + ' pendamping')
     await button('Kembali').click()
     await button('Bacaan Ibadah').click()

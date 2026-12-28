@@ -6,6 +6,21 @@ import type { Example } from './state'
 import { rinseFrames, washBridge } from './sela'
 import { wipeView, wipeViews } from './usap'
 
+function frameKey(f: Frame) {
+  return [
+    f.progress,
+    f.motion,
+    f.previous,
+    f.variant,
+    f.close,
+    f.leftHand,
+    f.rightHand,
+    f.feet,
+    f.gaze,
+    f.angle,
+  ].join('-')
+}
+
 function stillFor({ motion, progress, close, angle }: Frame) {
   if (motion === 'sapa') return 0
   if (motion === 'usap') {
@@ -51,6 +66,7 @@ export default function Pemain({
   reduced = false,
   onReady,
   onStill,
+  onMissing,
 }: {
   frame: MutableRefObject<Frame>
   example: Example
@@ -59,15 +75,28 @@ export default function Pemain({
   reduced?: boolean
   onReady?: (ready: boolean) => void
   onStill?: (usingImages: boolean) => void
+  onMissing?: (missing: boolean) => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [status, setStatus] = useState('loading')
   const home = frame.current.motion === 'sapa'
   const [, setStill] = useState('')
+  const image =
+    status === 'ready' ? undefined : poseImage(example, stillFile(frame.current), frame.current.angle)
+  const [loaded, setLoaded] = useState<string>()
+  const [failed, setFailed] = useState<string>()
+  const missing = status === 'failed' && !!image && failed === image
+  const usable = status === 'ready' || (status === 'failed' && loaded === image && !missing)
   useEffect(() => {
-    onReady?.(status !== 'loading')
+    if (home || status !== 'failed' || !image || usable || missing) return
+    const timeout = window.setTimeout(() => setFailed(image), 12000)
+    return () => clearTimeout(timeout)
+  }, [status, home, image, usable, missing])
+  useEffect(() => {
     onStill?.(status === 'failed')
-  }, [onReady, onStill, status])
+    onReady?.(usable)
+    onMissing?.(missing)
+  }, [onReady, onStill, onMissing, status, usable, missing])
   useEffect(() => {
     const el = canvas.current!
     let live = true,
@@ -98,21 +127,7 @@ export default function Pemain({
             last = now
             const f = frame.current
             if (home) f.time = reduced ? 0 : Math.min(4.55, (now - start) / 1000)
-            const token = [
-              f.progress,
-              f.motion,
-              f.previous,
-              f.variant,
-              f.close,
-              f.leftHand,
-              f.rightHand,
-              f.feet,
-              f.gaze,
-              f.angle,
-              f.time,
-              el.clientWidth,
-              el.clientHeight,
-            ].join('-')
+            const token = [frameKey(f), f.time, el.clientWidth, el.clientHeight].join('-')
             if (token !== previous) {
               try {
                 if (el.clientWidth && el.clientHeight) world.render(f)
@@ -138,19 +153,40 @@ export default function Pemain({
   }, [frame, home, prayer, reduced, example])
   useEffect(() => {
     if (home || status !== 'failed') return
-    const timer = setInterval(() => {
+    let id: number
+    let last = ''
+    const update = () => {
       const f = frame.current
-      setStill(stillFile(f) + (f.angle ? '-samping' : ''))
-    }, 120)
-    return () => clearInterval(timer)
+      const token = frameKey(f)
+      if (last !== token) {
+        last = token
+        setStill(stillFile(f) + (f.angle ? '-samping' : ''))
+      }
+      id = requestAnimationFrame(update)
+    }
+    id = requestAnimationFrame(update)
+    return () => cancelAnimationFrame(id)
   }, [home, frame, status, example])
   return (
     <div className={'pemain ' + status} role="img" aria-label={label}>
       <canvas ref={canvas} aria-hidden="true" />
-      {status !== 'ready' && (
-        <img alt="" src={poseImage(example, stillFile(frame.current), frame.current.angle)} />
+      {image && (
+        <img
+          alt=""
+          src={image}
+          onLoad={(event) => {
+            if (event.currentTarget.naturalWidth) {
+              setLoaded(image)
+              setFailed(undefined)
+            }
+          }}
+          onError={() => {
+            setFailed(image)
+            setLoaded(undefined)
+          }}
+        />
       )}
-      {status === 'failed' && !home && <small>Mode gambar</small>}
+      {status === 'failed' && !home && usable && <small>Mode gambar</small>}
     </div>
   )
 }

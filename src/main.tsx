@@ -13,6 +13,8 @@ import {
   Sunrise,
   Sunset,
   PersonStanding,
+  Smartphone,
+  LockKeyhole,
 } from 'lucide-react'
 import Pemain from './Pemain'
 import { SetupInfo } from './InfoWudhu'
@@ -21,12 +23,13 @@ import { ambience } from './audio'
 import { Air, Masjid, Buku } from './Ikon'
 import { type Mode, type Lesson, prayers, steps, type Prayer } from './materi'
 import { type Example, type Edit, type Progress, prefs, progress, save } from './state'
-import { Modal, Tools, LevelChoice, ExampleChoice } from './Komponen'
+import { Modal, Tools, ExampleChoice } from './Komponen'
 import Perpustakaan from './Perpustakaan'
 import Pendamping from './Pendamping'
-import PilihanGerak from './PilihanGerak'
+import AksesPendamping from './AksesPendamping'
 import Latihan from './Latihan'
 import './style.css'
+import './latihan.css'
 import { asset, portable } from './aset'
 
 document.documentElement.style.setProperty('--vista', 'url("' + asset('/serambi.webp') + '")')
@@ -66,6 +69,8 @@ function App() {
   const [last, setLast] = useState<Progress | null>(() => (prefs().shared ? null : progress()))
   const [session, start] = useState<Progress | null>(null)
   const [prayer, setPrayer] = useState<Prayer>(last && last.lesson !== 'Wudhu' ? last.lesson : 'Subuh')
+  const [returnTo, setReturnTo] = useState<Page>('/')
+  const [sessionMode, setSessionMode] = useState<Mode | null>(null)
   const [selected, choose] = useState(!!history.state?.chosen)
   const [full, setFull] = useState(false)
   const [post, after] = useState(false)
@@ -90,6 +95,8 @@ function App() {
   }, [settings.sound, path, panel, session])
   useEffect(() => {
     const pop = () => {
+      setReturnTo('/')
+      setSessionMode(null)
       setPath(page())
       choose(!!history.state?.chosen)
       start(null)
@@ -100,10 +107,18 @@ function App() {
     const esc = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setFull(false)
     }
+    const syncShared = (e: StorageEvent) => {
+      if (e.key !== 'langkah-1-pref' && e.key !== null) return
+      const { shared } = prefs()
+      update((prev) => ({ ...prev, shared }))
+      setLast(shared ? null : progress())
+    }
+    addEventListener('storage', syncShared)
     addEventListener('popstate', pop)
     document.addEventListener('fullscreenchange', screen)
     addEventListener('keydown', esc)
     return () => {
+      removeEventListener('storage', syncShared)
       removeEventListener('popstate', pop)
       document.removeEventListener('fullscreenchange', screen)
       removeEventListener('keydown', esc)
@@ -119,7 +134,13 @@ function App() {
     }
   }
   function nav(dest: Page, action?: 'post' | 'resume' | 'class') {
-    const chosen = dest === '/wudhu' || (dest === '/shalat' && action === 'resume')
+    const fromSetup = dest === '/pendamping' && panel
+    setReturnTo(fromSetup ? path : '/')
+    setSessionMode(null)
+    const chosen =
+      (path === '/pendamping' && dest === '/shalat') ||
+      dest === '/wudhu' ||
+      (dest === '/shalat' && action === 'resume')
     history.pushState({ chosen }, '', portable ? '#' + dest : dest)
     setPath(dest)
     choose(chosen)
@@ -132,15 +153,23 @@ function App() {
   function home() {
     nav('/')
   }
+  const mode = sessionMode ?? (settings.mode === 'Coba sendiri' ? 'Ikuti' : settings.mode)
   const tools = <Tools settings={settings} edit={edit} toggleFull={toggleFull} full={full} />
   return (
-    <div className={(full ? 'kelas ' : '') + (settings.reduced ? 'tenang' : '')}>
+    <div
+      className={(full ? 'kelas ' : '') + (settings.reduced ? 'tenang' : '')}
+      data-level={settings.level}
+    >
       {session ? (
         <Latihan
           key={session.lesson}
           initial={session}
-          settings={settings}
-          edit={edit}
+          settings={{ ...settings, mode }}
+          edit={(part) => {
+            const { mode: temporary, ...prefs } = part
+            if (temporary) setSessionMode(temporary)
+            if (Object.keys(prefs).length) edit(prefs)
+          }}
           back={home}
           tools={tools}
           store={remember}
@@ -161,20 +190,22 @@ function App() {
           }}
         />
       ) : path === '/pendamping' ? (
-        <Pendamping
-          settings={settings}
-          edit={edit}
-          back={home}
-          clear={() => {
-            setLast(null)
-            save('pos', null)
-          }}
-          openClass={() => {
-            if (!full) toggleFull()
-            edit({ shared: true, mode: 'Lihat' })
-            home()
-          }}
-        />
+        <AksesPendamping back={() => nav(returnTo)}>
+          <Pendamping
+            settings={settings}
+            edit={edit}
+            back={() => nav(returnTo)}
+            clear={() => {
+              setLast(null)
+              save('pos', null)
+            }}
+            openClass={() => {
+              if (!full) toggleFull()
+              edit({ shared: true, mode: 'Lihat' })
+              home()
+            }}
+          />
+        </AksesPendamping>
       ) : (
         <main className="home">
           <picture>
@@ -283,6 +314,12 @@ function App() {
                 </div>
               ) : (
                 <div className="setup">
+                  <p className="hint">
+                    <Smartphone aria-hidden="true" />
+                    {lesson === 'Wudhu'
+                      ? 'Simpan perangkat di tempat kering sebelum mencoba dengan air.'
+                      : 'Simpan perangkat sebelum shalat.'}
+                  </p>
                   <div className="example">
                     <p>
                       {lesson === 'Wudhu'
@@ -298,29 +335,24 @@ function App() {
                     )}
                   </div>
                   <ExampleChoice settings={settings} edit={edit} />
-                  <LevelChoice level={settings.level} edit={edit} />
-                  <fieldset>
-                    <legend>Cara belajar</legend>
-                    <div className="choices mode">
-                      {modes.map(([m, Icon, desc]) => (
-                        <button
-                          key={m}
-                          aria-pressed={m === settings.mode}
-                          onClick={() => edit({ mode: m })}
-                        >
-                          <Icon />
-                          {m}
-                          <small>{desc}</small>
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
-                  {lesson !== 'Wudhu' && <PilihanGerak settings={settings} edit={edit} compact />}
-                  <p className="hint">
-                    {lesson === 'Wudhu'
-                      ? 'Lihat dulu, lalu simpan perangkat di tempat kering sebelum berlatih dengan air.'
-                      : 'Kita beribadah hanya kepada Allah dan mengikuti contoh Rasulullah ﷺ. Simpan perangkat sebelum shalat.'}
-                  </p>
+                  <button className="setup-level plain" onClick={() => nav('/pendamping')}>
+                    <LockKeyhole />
+                    {settings.level} · Ganti jenjang
+                  </button>
+                  {settings.level !== 'PAUD' && (
+                    <fieldset>
+                      <legend>Cara belajar</legend>
+                      <div className="choices mode">
+                        {modes.map(([m, Icon, desc]) => (
+                          <button key={m} aria-pressed={m === mode} onClick={() => setSessionMode(m)}>
+                            <Icon />
+                            {m}
+                            <small>{desc}</small>
+                          </button>
+                        ))}
+                      </div>
+                    </fieldset>
+                  )}
                   <button
                     className="primary start"
                     data-cue="buka"

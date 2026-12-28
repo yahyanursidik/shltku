@@ -3,6 +3,7 @@ import sharp from 'sharp'
 import { mkdir, copyFile } from 'node:fs/promises'
 import { prayerFrames, leftFrames, rightFrames } from '../src/isyarat.ts'
 import { pose } from '../src/gerak.ts'
+import { finger } from '../src/telunjuk.ts'
 import {
   atEars,
   cupsKnee,
@@ -13,9 +14,11 @@ import {
 } from '../src/variasi.ts'
 import { rinseFrames, fingerContact, toeContacts, washBridges } from '../src/sela.ts'
 import { steps } from '../src/materi.ts'
-import { sequences } from '../produksi/urutan.mjs'
+import { prayerTransfer, sequences } from '../produksi/urutan.mjs'
 import { wipeViews } from '../src/usap.ts'
 const washOnly = process.argv.includes('--wudhu')
+const riseOnly = process.argv.includes('--bangkit')
+const transferOnly = riseOnly || process.argv.includes('--perpindahan-shalat')
 const handOnly = process.argv.includes('--tangan')
 const indexOnly = process.argv.includes('--telunjuk')
 const leftOnly = process.argv.includes('--tangan-kiri')
@@ -109,6 +112,7 @@ try {
         prev: key === 'usap' ? 'siku' : 'tegak',
         frames: rinseFrames(key),
       }
+      if (transferOnly && !prayerTransfer(m, 0, variant, riseOnly)) continue
       if (leftOnly && !leftHand) continue
       if (rightOnly && !rightHand) continue
       if (
@@ -139,17 +143,22 @@ try {
         frames?.views.length ??
         (m === 'usap' ? 4 : close || ['tangan', 'mulut', 'wajah', 'siku', 'kaki'].includes(m) ? 2 : 1)
       for (const [i, t] of times.entries()) {
+        if (transferOnly && !prayerTransfer(m, t, variant, riseOnly)) continue
         // During a hold, different recitation choices can give the very same
         // pose at this instant. Reuse only exact matches with the same cameras.
-        if (indexOnly && !gazeOnly && !leftHand && !rightHand) {
+        if ((indexOnly || transferOnly) && !gazeOnly && !leftHand && !rightHand) {
+          const seated = m === 'tasyahud' || m === 'akhir'
+          const body = pose(m, t, prev, 1.5, variant)
           const signature = JSON.stringify([
             m,
             prev,
             t,
+            frames.views,
             atEars(variant),
             cupsKnee(variant),
             restsOnRightKnee(variant),
-            pose(m, t, prev, 1.5, variant),
+            // The name of the later gesture is immaterial on the way down.
+            seated && t < finger.seated ? { ...body, variant: undefined } : body,
           ])
           const match = rendered.get(signature)
           const files = frames.views.map(
@@ -244,6 +253,7 @@ try {
   await mkdir('tes/hasil', { recursive: true })
   if (
     !washOnly &&
+    !transferOnly &&
     !gazeOnly &&
     !handOnly &&
     !indexOnly &&

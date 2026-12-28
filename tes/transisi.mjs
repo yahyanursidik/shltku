@@ -4,6 +4,10 @@ import { steps } from '../src/materi.ts'
 import { parts, prayerFrames } from '../src/isyarat.ts'
 import { readings } from '../src/bacaan.ts'
 import { readFile } from 'node:fs/promises'
+import akhwatFrames from '../src/poseAkhwat.json' with { type: 'json' }
+const akhwat = process.argv.includes('--akhwat')
+const example = akhwat ? 'Akhwat' : 'Ikhwan'
+const widths = process.argv.slice(2).filter((arg) => /^\d+$/.test(arg))
 const browser = await openBrowser()
 const errors = []
 try {
@@ -13,7 +17,7 @@ try {
     [1280, 800, 'SD 4–6', true, false, false],
     [844, 390, 'SD 4–6', false, true, true],
   ]) {
-    if (process.argv.length > 2 && !process.argv.includes('' + width)) continue
+    if (widths.length && !widths.includes('' + width)) continue
     const page = await browser.newPage({ viewport: { width, height }, offline: local })
     page.setDefaultTimeout(16500)
     page.on('pageerror', (e) => errors.push(e.message))
@@ -25,10 +29,10 @@ try {
         if (/^http/.test(r.url())) errors.push(r.url())
       })
     await page.addInitScript(
-      ({ webgl, level, reduced }) => {
+      ({ webgl, level, reduced, example }) => {
         localStorage.setItem(
           'langkah-1-pref',
-          JSON.stringify({ level, mode: 'Ikuti', sound: false, reduced }),
+          JSON.stringify({ level, mode: 'Ikuti', sound: false, reduced, example }),
         )
         if (!webgl) {
           const get = HTMLCanvasElement.prototype.getContext
@@ -37,7 +41,7 @@ try {
           }
         }
       },
-      { webgl, level, reduced },
+      { webgl, level, reduced, example },
     )
     const btn = (name) => page.getByRole('button', { name, exact: typeof name === 'string' })
     const click = (name) => btn(name).click()
@@ -48,7 +52,7 @@ try {
     const capture = async (name) => {
       await wait()
       await page.screenshot({
-        path: 'tes/hasil/transisi-' + name + '-' + width + '.png',
+        path: 'tes/hasil/transisi-' + (akhwat ? 'akhwat-' : '') + name + '-' + width + '.png',
         fullPage: true,
         animations: 'disabled',
       })
@@ -60,7 +64,8 @@ try {
       await click('Belajar Shalat')
       await click(/^Isya/)
       await click('Mulai latihan')
-      await page.locator('.stage .pemain.' + (webgl ? 'ready' : 'failed')).waitFor()
+      const state = webgl ? 'ready' : 'failed'
+      await page.locator(`.stage .pemain.${state}[aria-label^="${example}."]`).waitFor()
       const list = steps('Isya')
       const paud = level === 'PAUD'
       const next = 'Tahap berikutnya',
@@ -89,10 +94,12 @@ try {
             const view = frames.views.findIndex(
               (v) => !!v.angle === angle && !v.close && !v.gaze && !v.feet,
             )
-            const file =
-              frames.key + '-' + (frames.times.indexOf(part.at) + view * frames.times.length) + '.webp'
+            const index = frames.times.indexOf(part.at) + view * frames.times.length
+            const file = akhwat
+              ? 'akhwat/' + akhwatFrames[frames.key][index] + '.webp'
+              : 'pose/' + frames.key + '-' + index + '.webp'
             const expected = local
-              ? (await readFile(new URL('../public/pose/' + file, import.meta.url)))
+              ? (await readFile(new URL('../public/' + file, import.meta.url)))
                   .toString('base64')
                   .slice(-160)
               : file
@@ -157,7 +164,14 @@ try {
       await page.locator('.stage[data-motion=sedekap]').waitFor()
       assert.equal(await page.locator('.parts').count(), 0)
       assert.deepEqual(errors, [])
-      console.log(width, level, webgl ? '3D' : 'gambar', local ? 'file' : 'web', '6 jalur Isya OK')
+      console.log(
+        example,
+        width,
+        level,
+        webgl ? '3D' : 'gambar',
+        local ? 'file' : 'web',
+        '6 jalur Isya OK',
+      )
     } catch (e) {
       console.error(
         width,

@@ -4,6 +4,8 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { ablution } from '../src/materi.ts'
+import { lessonPause, stillnessAt, stillnessCue } from '../src/isyarat.ts'
+import { caption as promptAt } from './petunjuk.mjs'
 
 const fps = 24
 // Motion, preceding pose, seconds, interval, view, title, prompt, still for the guide.
@@ -746,7 +748,90 @@ const upperWash = [
   ],
   ['tutup', 'kaki', 4, 0, 1, {}, 'Tutup keran', 'Putar kembali gagang keran.', 0.478],
 ]
+// Compare the same instant in both rigs, including the alternative ways
+// of lowering and rising. Each row of the contact sheet has two pairs.
+const comparison = [
+  ['ruku', 'sedekap', 5, 0, 1, {}, 'Menuju rukuk', 'Pegang kedua lutut. Tenang sejenak.', 0.74],
+  [
+    'itidal',
+    'ruku',
+    5,
+    0,
+    1,
+    { variant: 'fold' },
+    'I’tidal',
+    'Berdiri tegak dan tenang. Contoh bersedekap.',
+    0.56,
+  ],
+  [
+    'sujud',
+    'itidal',
+    5.8,
+    0,
+    1,
+    { variant: 'fold-knees' },
+    'Lutut dahulu',
+    'Lepaskan sedekap, lalu turunkan kedua lutut.',
+    0.49,
+  ],
+  [
+    'duduk',
+    'sujud',
+    4.6,
+    0,
+    1,
+    {},
+    'Di antara dua sujud',
+    'Angkat kepala dan dada, lalu duduk tenang.',
+    0.84,
+  ],
+  [
+    'sujud',
+    'itidal',
+    5.8,
+    0,
+    1,
+    { angle: true },
+    'Tangan dahulu',
+    'Letakkan telapak tangan, lalu kedua lutut.',
+    0.58,
+  ],
+  [
+    'bangkit',
+    'sujud',
+    7.8,
+    0,
+    1,
+    {},
+    'Duduk istirahat',
+    'Duduk sejenak, lalu bertumpu untuk berdiri.',
+    0.355,
+  ],
+  [
+    'bangkit',
+    'sujud',
+    5.8,
+    0,
+    1,
+    { variant: 'direct', angle: true },
+    'Bangkit langsung',
+    'Berdiri dari sujud tanpa duduk istirahat.',
+    0.71,
+  ],
+  [
+    'bangkit',
+    'tasyahud',
+    5.7,
+    0,
+    1,
+    {},
+    'Rakaat ketiga',
+    'Bangkit dari tasyahud awal. Angkat kedua tangan.',
+    0.72,
+  ],
+]
 const clips = {
+  '--banding-shalat': ['Peralihan-Shalat', 'Cuplikan perpindahan shalat', comparison],
   '--ikhwan-tangan': ['Wudhu-Tangan-dan-Kepala-Ikhwan', 'Gerakan tangan saat wudhu', upperWash],
   '--ikhwan-wudhu': ['Perpindahan-Wudhu-Ikhwan', 'Membasuh lengan dan kaki', boyWash],
   '--alih-wudhu': ['Perpindahan-Wudhu', 'Perpindahan gerakan wudhu', washTransfers],
@@ -769,7 +854,8 @@ const [clip, label, sequence, pairedStills] = clips[option] ?? [
 ]
 const name = 'tes/hasil/' + clip
 const example = sequence === boyWash || sequence === upperWash ? 'Ikhwan' : 'Akhwat'
-const heading = example + '  ·  ' + label
+const together = sequence === comparison
+const heading = (together ? 'Ikhwan dan akhwat' : example) + '  ·  ' + label
 const pair = Boolean(pairedStills)
 const hem = sequence === hemShots
 const slow = sequence === intervals
@@ -810,7 +896,7 @@ try {
   await page.routeWebSocket('**/*', () => {})
   await page.goto(new URL('/tes/pose.html', url).href)
   await page.evaluate(
-    async ({ heading, pair, seated, hem, slow, example }) => {
+    async ({ heading, pair, seated, hem, slow, example, together }) => {
       const { mount } = await import('/src/dunia.ts')
       const addFont = async (family, path, weight) => {
         const f = new FontFace(family, 'url(' + path + ')', { weight })
@@ -832,7 +918,7 @@ try {
       await logo.decode()
       const sheet = document.createElement('canvas')
       sheet.width = 2088
-      sheet.height = seated ? 1585 : 1110
+      sheet.height = together ? 2060 : seated ? 1585 : 1110
       const paper = sheet.getContext('2d')
       window.startSheet = (title) => {
         paper.fillStyle = '#fff9ef'
@@ -845,13 +931,14 @@ try {
       }
       window.startSheet(heading)
       const card = document.createElement('canvas')
-      card.width = pair ? 1600 : 1000
-      card.height = pair ? 736 : 902
+      card.width = pair || together ? 1600 : 1000
+      card.height = pair || together ? 736 : 902
       const ctx = card.getContext('2d')
-      let world, player, mode
+      let world, player, mode, boy, other
       window.renderShot = async (m, previous, progress, time, flags, title, cue, section, index) => {
         if (mode !== section) {
           world?.dispose()
+          boy?.dispose()
           mode = section
           player = document.createElement('canvas')
           player.style.cssText =
@@ -860,8 +947,49 @@ try {
               : 'width:1000px;height:786px;display:block'
           document.body.replaceChildren(player)
           world = await mount(player, m, 'Subuh', example)
+          if (together) {
+            other = player.cloneNode()
+            document.body.append(other)
+            boy = await mount(other, m, 'Subuh', 'Ikhwan')
+          }
         }
-        world.render({ motion: m, previous, progress, time, ...flags })
+        const frame = { motion: m, previous, progress, time, ...flags }
+        world.render(frame)
+        if (together) {
+          boy.render(frame)
+          if (index !== null) {
+            const x = 48 + (index % 2) * 1008
+            const y = 143 + Math.floor(index / 2) * 475
+            paper.save()
+            paper.beginPath()
+            paper.roundRect(x, y, 984, 444, 28)
+            paper.clip()
+            paper.fillStyle = '#fff'
+            paper.fillRect(x, y, 984, 444)
+            paper.drawImage(other, x, y, 490, 385)
+            paper.drawImage(player, x + 494, y, 490, 385)
+            paper.textAlign = 'center'
+            paper.fillStyle = '#075653'
+            paper.font = '800 34px Baloo'
+            paper.fillText(title, x + 492, y + 425)
+            paper.restore()
+            return
+          }
+          ctx.drawImage(other, 0, 0, 800, 628)
+          ctx.drawImage(player, 800, 0, 800, 628)
+          ctx.fillStyle = '#fff9ef'
+          ctx.fillRect(798, 0, 4, 628)
+          ctx.fillRect(0, 628, 1600, 108)
+          ctx.drawImage(logo, 37, 663, 242, 41)
+          ctx.textAlign = 'left'
+          ctx.fillStyle = '#075653'
+          ctx.font = '800 38px Baloo'
+          ctx.fillText(title, 333, 695, 375)
+          ctx.fillStyle = '#17394e'
+          ctx.font = '750 30px Nunito'
+          ctx.fillText(cue, 763, 693, 798)
+          return card.toDataURL('image/jpeg', 0.955)
+        }
         const detail = (context, x, y, width, height) => {
           const close = slow && m !== 'bangkit'
           world.render({ motion: m, previous, progress, time, ...flags, angle: !close, close })
@@ -925,7 +1053,7 @@ try {
       }
       window.sheet = () => sheet.toDataURL()
     },
-    { heading, pair, seated, hem, slow, example },
+    { heading, pair, seated, hem, slow, example, together },
   )
   let index = 0
   let section = [
@@ -944,10 +1072,16 @@ try {
     if (m === 'takbir') section = 'Shalat'
     const speed = slow ? 0.25 : pair ? 0.5 : 1
     const n = Math.round((fps * dur) / speed) + (slow ? 1 : 0)
-    const render = (p, t, id = null, caption = title) =>
+    const render = (
+      p,
+      t,
+      id = null,
+      caption = title,
+      text = together ? promptAt(m, prev, p, flags.variant, true) : cue,
+    ) =>
       page.evaluate(
         (args) => window.renderShot(...args),
-        [m, prev, p, t, flags, caption, cue, section, id],
+        [m, prev, p, t, flags, caption, text, section, id],
       )
     if (pair) {
       for (const [at, label] of pairedStills[step]) await render(at, 1.5, index++, label)
@@ -957,7 +1091,16 @@ try {
       const buf = Buffer.from(data.split(',')[1], 'base64')
       if (!encoder.stdin.write(buf)) await once(encoder.stdin, 'drain')
     }
-    console.log(m, n)
+    const hold =
+      together && stillnessAt(m, prev, flags.variant) !== undefined
+        ? Math.round((fps * lessonPause(m, true)) / 1000)
+        : 0
+    if (hold) {
+      const data = await render(b, dur, null, 'Tumakninah', stillnessCue(m, true))
+      const buf = Buffer.from(data.split(',')[1], 'base64')
+      for (let i = 0; i < hold; i++) if (!encoder.stdin.write(buf)) await once(encoder.stdin, 'drain')
+    }
+    console.log(m, n + hold)
   }
   await writeFile(
     name + '.png',

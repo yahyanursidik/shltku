@@ -1,5 +1,17 @@
 # Hasil pemeriksaan teknis
 
+## Uji tampilan ramah anak
+
+Jalankan `node --test tes/tempo.test.mjs` untuk memeriksa batas waktu baca PAUD, SD kelas 1–3 dan SD kelas 4–6 terhadap gerakan beserta mode gambar. Dengan aplikasi aktif di port 5184, jalankan `node tes/ramah-anak.mjs`, `node tes/tampilan-anak.mjs` dan `node tes/sinkron.mjs`. Untuk hasil build di port 4184, gunakan `URL=http://localhost:4184 node tes/ramah-anak.mjs`. Uji memakai profil peramban terpisah dan PIN sementara.
+
+- Uji tampilan mengukur 18 tampilan pada delapan ukuran layar untuk tiga jenjang. Dari 432 kombinasi itu, 216 memeriksa letak peragaan, petunjuk dan tombol utama. Uji juga memeriksa ukuran tombol dan jarak antartombol PAUD.
+- Pastikan pada layar 320 × 568, kedua tombol utama tidak menutupi petunjuk maupun tokoh. Periksa juga pengulangan setelah menggulir ke bawah pada layar lebih pendek.
+- Buka **Lainnya → Lihat per tahap**. Tahan posisi duduk, ulangi satu tahap, lalu ulangi seluruh gerakan. Nomor langkah dan rakaat harus tetap sama.
+- Uji PIN yang salah, penggantian PIN, pemuatan ulang, tab tersembunyi, catatan rekaan dan mode bersama. Jam simulasi menguji batas lima percobaan, waktu tunggu 30 detik dan kunci otomatis setelah lima menit tanpa aktivitas. Periksa bahwa tautan luar hanya muncul setelah masuk ke Pendamping.
+- Putuskan akses ke gambar pada mode tanpa WebGL. Pastikan pemutaran berhenti dan **Coba lagi** memulihkan posisi. Uji ulang dengan penyimpanan lokal baru tanpa menggunakan data anak.
+- Untuk pemeriksaan manual, minta pendamping membacakan satu arahan. Catat apakah anak bisa mengulang dan menirukan sendiri, lalu uji petunjuk menjaga perangkat tetap kering. Penilaian langsung dengan anak dan guru tetap diperlukan.
+
+
 Uji lokal dijalankan dengan Node.js, Blender 5.3 dan Chromium melalui Playwright. Layar kecil disimulasikan dengan ukuran area tampilan. Uji ini belum mencakup anak PAUD atau SD, penilaian pengajar, uji ponsel fisik, atau pengukuran kinerja perangkat.
 
 ## Pilihan karakter akhwat
@@ -31,7 +43,7 @@ Uji lokal dijalankan dengan Node.js, Blender 5.3 dan Chromium melalui Playwright
 - **Tepi bawah setelah ekspor.** Di Blender, 492 sampel dari 11 lintasan diperiksa terhadap perpotongan antarlipatan, lengan, rok, panggul dan celana. Tidak ditemukan perpotongan pada sampel tersebut. Seluruh titik permukaan luar tetap di atas bidang sajadah. Pemeriksaan mencakup rukuk dan i’tidal, dua cara turun sujud, duduk, sujud kedua, tiga lintasan bangkit, serta kedua tasyahud.
 - **Jahitan setelah ekspor.** Pada 492 sampel Blender yang sama, uji juga memeriksa lipatan baju dalam, ban pinggang, celana dan rajutan pergelangan. Tidak ditemukan perpotongan pada lapisan itu. Pemeriksaan mencocokkan 72 titik tepi ban pinggang dengan baju dan celana di tiap sampel. Selisih terbesar 0,000000434 satuan model terjadi saat menuju tasyahud akhir.
 - **Di antara bingkai.** Uji tambahan membandingkan gerak permukaan sepanjang 6.804 selang pada 24 lintasan. Setiap bingkai 24 fps dibagi dua. Untuk setiap pasangan segitiga yang berdekatan, uji mencari arah yang memisahkan keduanya sepanjang selang. Jika arahnya berubah, selang dibagi lagi. Tidak ditemukan perpotongan pada pasangan yang diperiksa. Posisi kain pada akhir dan awal langkah berikutnya juga cocok pada 296 sambungan antarlangkah.
-- **Gerak lambat di Blender.** Saat tangan lepas dari sedekap, sebelumnya kelingking kiri memotong lipatan depan pada delapan sampel di antara bingkai ke-7 dan ke-8. Setelah perbaikan, pemeriksaan setiap 1/16 bingkai dari bingkai ke-5 sampai ke-10 lolos untuk kedua cara turun sujud. Uji terpisah memeriksa 774 posisi pada seperempat, setengah dan tiga perempat bingkai di 14 rentang gerak. Tidak terdeteksi perpotongan lipatan luar, rok, tangan, lengan, lapisan dalam atau kaus kaki terhadap permukaan mukena yang diuji. [Putar gerakan pada 0,25×](tes/hasil/Lipatan-Mukena.mp4).
+- **Gerak lambat di Blender.** Saat tangan lepas dari sedekap, sebelumnya kelingking kiri memotong lipatan depan pada delapan sampel di antara bingkai ke-7 dan ke-8. Setelah perbaikan, pemeriksaan setiap 1/16 bingkai dari bingkai ke-5 sampai ke-10 lolos untuk kedua cara turun sujud. Uji terpisah memeriksa 1.506 posisi pada seperempat, setengah dan tiga perempat bingkai di 25 rentang gerak. Enam rentang tambahan mencakup saat tangan atau lutut mendarat, perpindahan antara sujud dan duduk, serta kembalinya tumpuan ke kaki saat bangkit. Tidak terdeteksi perpotongan lipatan luar, rok, tangan, lengan, lapisan dalam atau kaus kaki terhadap permukaan mukena yang diuji. [Putar gerakan pada 0,25×](tes/hasil/Lipatan-Mukena.mp4).
 - **Batas uji.** Pemeriksaan sepanjang selang berlaku untuk gerak lurus setiap titik di antara dua pose yang diperiksa. Gerakan melengkung diperiksa dengan membagi selang dan mengambil sampel tambahan. Hasilnya belum menjamin setiap saat di semua kombinasi gerakan atau perangkat. Titik yang bertemu pada jahitan yang sama dihitung sebagai sambungan kain. Guru masih perlu menilai peragaan dan petunjuk bersama anak.
 
 ## Perpindahan wudhu ikhwan
@@ -54,11 +66,66 @@ node produksi/blender/klip.mjs --wudhu
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --disable-autoexec "produksi/blender/Langkah Ibadahku.blend" --python-exit-code 1 --python tes/wudhu_ikhwan_blender.py
 ```
 
+## Perpindahan shalat ikhwan dan akhwat
+
+- Uji gerakan mengambil 120 sampel per detik. Uji mengukur tekukan siku, putaran pergelangan saat lepas tumpuan dan kecepatan tangan saat lepas dari paha atau lutut setelah tasyahud awal. Tempo anak mengikuti arahan guru.
+- Pada model ikhwan, uji menelusuri permukaan tangan, jari, lengan dan celana di antara sampel 96 Hz. Saat duduk istirahat, kedua tangan perlu tetap dekat dengan paha tanpa masuk ke dalam kain. Saat kembali bersedekap, telapak kanan melewati lengan kiri sebelum bersandar di pergelangan.
+- Pada model akhwat, uji memeriksa 85 posisi tambahan di sekitar lipatan ketiak saat lepas sedekap sebelum turun dengan tangan atau lutut dahulu, saat meninggalkan duduk istirahat dan ketika bangkit dari tasyahud awal. Pemeriksaan mencakup kedua lengan, telapak, rok dan lapisan dalam. Pemeriksaan sampel belum menjamin semua posisi bebas persinggungan.
+- Untuk mengulang pemeriksaan di pemutar, gunakan `node tes/transisi.mjs` dan `node tes/transisi.mjs --akhwat`. Keduanya memeriksa enam jalur Isya, termasuk kembali ke tahap sebelumnya, mengganti sudut, dan memutar ulang. Untuk membandingkan kedua karakter, jalankan `node tes/akhwat-video.mjs --banding-shalat` dengan server pengembangan pada port 5184.
+- Untuk memperbarui gambar cadangan setelah mengubah lintasan turun dari i’tidal atau bangkit, jalankan `node tes/pose.mjs --perpindahan-shalat` lalu `node tes/akhwat-pose.mjs --perpindahan-shalat`. Ekspor klip shalat dengan `node produksi/blender/klip.mjs --shalat` dan `node produksi/blender/klip.mjs --shalat --akhwat`.
+
+### Sinkronisasi petunjuk dan tumakninah
+
+Pemutar memakai sampel gerak yang sama untuk petunjuk dan tampilan. Di mode gambar, acuan waktunya adalah gambar yang terpilih. Nomor tahap manual tetap menunjuk ke contoh pose. Awal petunjuk selama pemutaran mengikuti gerak tangan, lutut atau badan, termasuk saat anak memilih isyarat telunjuk.
+
+- Saat rukuk, petunjuk memegang lutut muncul setelah tangan turun dan punggung sejajar dengan kepala. Saat i’tidal, teks membedakan tangan terangkat, tangan turun dan pilihan posisi akhir. Pada kedua sujud, petunjuk tenang menunggu kepala turun. Pada duduk, kaki dan panggul sudah mantap sebelum peragaan telunjuk.
+- Jalankan `node tes/sinkron.mjs` dengan server pengembangan di port 5184. Chromium membandingkan 81 gambar ikhwan SD dan 102 gambar akhwat PAUD dengan petunjuk masing-masing. Uji menggunakan jam simulasi untuk memeriksa kartu bacaan, tab tersembunyi, mode Ikuti dan pemutaran ulang.
+- Pada pemutaran 3D dengan kecepatan normal, pemeriksaan membandingkan urutan petunjuk yang tampil pada tujuh langkah Isya untuk kedua karakter. Contoh ikhwan memakai takbir sejajar bahu, i’tidal dengan tangan di samping dan turun dengan tangan dahulu. Contoh akhwat memakai takbir sejajar telinga, i’tidal bersedekap dan turun dengan lutut dahulu. Pilihan itu dipakai untuk menguji variasi. Keduanya tersedia pada setiap karakter.
+- Untuk membantu anak mengikuti gerak, mode Lihat memberi jeda setelah rukuk, i’tidal, kedua sujud dan duduk di antaranya. Durasi 3,5 detik untuk PAUD dan 3 detik untuk SD merupakan pilihan pengajaran. [Al-Bukhari 757](https://sunnah.com/bukhari/10/151) menjadi acuan agar posisi tenang sebelum melanjutkan.
+
+Perbandingan berikut memakai kecepatan normal dengan 120 sampel per detik. Waktu dihitung sejak awal langkah. Batas lepas diukur ketika titik terendah permukaan kedua telapak melewati 0,011 satuan model di atas sajadah. Hasil kedua karakter sama.
+
+| Akhir petunjuk menumpu | Sebelum | Sesudah | Telapak melewati batas |
+| --- | ---: | ---: | ---: |
+| Menuju duduk di antara dua sujud, tangan terbuka | 1,610 dtk | 1,307 dtk | 1,358 dtk |
+| Bangkit melalui duduk istirahat | 5,507 dtk | 5,204 dtk | 5,233 dtk |
+| Bangkit dari tasyahud awal | 2,665 dtk | 2,360 dtk | 2,383 dtk |
+
+### Keseimbangan dan perpindahan beban
+
+Saat bangkit dari duduk istirahat dan tasyahud awal, panggul sempat turun dua kali ketika kaki kiri kembali menumpu dan telapak mulai lepas. Animasi kini mengatur tinggi panggul selama perpindahan itu, lalu menghitung jarak mendatar dari lutut agar panjang paha tetap. Uji pada 240 sampel per detik memeriksa kenaikan panggul setelah posisi rendah. Bangkit langsung tetap melewati satu tekukan sebelum berdiri.
+
+Uji gerak lain memeriksa pergeseran bahu terhadap badan, keselarasan leher dan punggung, putaran pergelangan kaki dan tumpuan pangkal jari. Sambungan awal dan akhir tiap langkah diperiksa pada lima shalat dengan 16 kombinasi pengaturan. Untuk [tujuh tumpuan sujud](https://sunnah.com/bukhari/10/207), uji membaca permukaan dahi, hidung, telapak tangan dan jari kaki. Di kedua lutut yang tertutup pakaian, uji memeriksa tinggi sendi dan permukaan kain di bawah masing-masing lutut. Ini pemeriksaan geometri, tanpa pengukuran tekanan tubuh.
+
+Pada 102 sampel tambahan, uji mukena memeriksa persinggungan lipatan di sekitar panggul ketika kaki kiri kembali menapak, kedua lutut terangkat dan telapak tangan lepas. Di tiga jalur bangkit, uji pada 24 bingkai per detik juga memeriksa seluruh titik permukaan baju dan celana ikhwan, penutup kepala dan rok akhwat serta kedua lengan masing-masing karakter. Posisi titik pada akhir langkah dan awal langkah berikutnya harus sama dalam toleransi 0,000001 satuan model.
+
+Untuk mengulang bagian ini, jalankan `node --test --test-name-pattern='Kain kedua karakter|Panggul melewati|Panggul naik|Bahu mengikuti|Tumakninah|Sambungan setiap|Tujuh tumpuan|Petunjuk menumpu|Petunjuk membedakan' tes/*.test.mjs`. Setelah memperbaiki jalur bangkit dari duduk, gunakan `node tes/pose.mjs --bangkit` dan `node tes/akhwat-pose.mjs --bangkit` untuk memperbarui gambar kedua karakter. Pilihan ini melewati jalur bangkit langsung.
+
+Jalankan `node --test --test-name-pattern='Panggul mengimbangi|Tumpuan bergeser|Beban kembali|Tumit dan ujung kaki kedua' tes/gerak.test.mjs tes/akhwat.test.mjs`. Setelah kedua kelompok gambar diperbarui, jalankan `node tes/laporan-tumpuan.mjs` untuk membuat [lembar tumpuan luring](tes/hasil/Keseimbangan-Shalat.html). Lembar ini menyandingkan gambar pada waktu yang sama dan memperlihatkan petunjuk SD untuk tiap gambar. Jarak waktu antara dua gambar bisa berbeda. Centang **Tampilkan tinggi panggul** untuk beralih dari proyeksi pusat massa ke jarak vertikal antara panggul dan sajadah tanpa mengganti gambar.
+
+`tes/keseimbangan.mjs` memperkirakan pusat massa dari posisi kepala, badan dan enam bagian gerak di tiap sisi. Bobot relatif dipilih untuk proporsi karakter dan berjumlah satu. Kedua karakter memakai kerangka yang sama. Massa pakaian diabaikan. Ini alat pembanding antarrevisi animasi. [Proporsi anak bervariasi](https://pmc.ncbi.nlm.nih.gov/articles/PMC11072689/) dan [keseimbangan dinamis juga dipengaruhi kecepatan](https://doi.org/10.1016/j.jbiomech.2004.03.025). Uji tidak mengukur gaya, tekanan, atau kemampuan fisik anak.
+
+Dalam satuan model, sumbu Z bertambah ke depan. Saat berdiri, titik nol sejajar pergelangan kaki. Uji memeriksa titik permukaan kaki dan kaus kaki dalam jarak 0,008 dari sajadah. Selama rukuk, puncak proyeksi ke depan berkurang dari 0,396 ke 0,225. Batas depan bersama kedua model berada di sekitar 0,366. Tumit dan ujung kaki tetap menapak.
+
+Untuk melihat pengaruh asumsi bobot kepala, uji mengulangi perhitungan dengan porsi kepala 9,3%, 12,4% dan 15,5%. Selisihnya dipindahkan ke badan agar jumlah bobot tetap sama. Pada rukuk, puncak proyeksi masing-masing 0,193, 0,225 dan 0,257. Ketiganya masih di belakang ujung kaki. Persentase ini dipilih untuk menguji model dan tidak menggambarkan ukuran baku anak.
+
+Tabel membandingkan lama proyeksi melewati batas depan kaki saat tangan dan lutut belum atau sudah tidak dekat sajadah. Gerak dinamis dapat melewati batas ini untuk sementara. Ambang tinggi pusat lutut 0,166 dan pergelangan tangan 0,084 mengikuti ukuran sendi dan tebal permukaan pada model. Semua pengukuran menggunakan kecepatan pemutar normal dan 120 sampel per detik dengan parameter waktu napas tetap 1,5 detik. Kolom awal diambil sebelum penyesuaian keseimbangan pada animasi yang sama.
+
+| Perpindahan | Sebelum audit | Sesudah audit |
+| --- | ---: | ---: |
+| Turun dengan tangan dahulu | 1,15 dtk | 0,69 dtk |
+| Turun dengan lutut dahulu | 0,92 dtk | 0,53 dtk |
+| Bangkit langsung | 0,93 dtk | 0,53 dtk |
+| Bangkit setelah duduk istirahat | 0,62 dtk | 0,40 dtk |
+| Bangkit dari tasyahud awal | 0,62 dtk | 0,40 dtk |
+
+Saat duduk, uji memeriksa posisi panggul selama kaki kiri berputar, pergeseran ke samping serta jarak proyeksi terhadap tepi depan lutut saat tangan terangkat. Contoh tawaruk membolehkan panggul bergeser lebih jauh ke kiri setelah kaki kiri lewat. Durasi dan jarak tadi hanya berlaku pada animasi ini.
+
 ## Jalur yang berhasil diuji
 
 | Bagian | Tindakan dan hasil |
 | --- | --- |
-| Beranda | Belajar Wudhu membuka pilihan jenjang dan mode. Belajar Shalat membuka daftar shalat. Bacaan Ibadah membuka pustaka. Pendamping membuka pengaturan. |
+| Beranda | Belajar Wudhu membuka pilihan karakter dan pengingat tempat kering. Belajar Shalat membuka daftar shalat. Bacaan Ibadah membuka pustaka. Pendamping meminta pembuatan atau pemeriksaan PIN sebelum menampilkan pengaturan. |
 | Suara | Setelah interaksi, suara serambi berjalan. Air terdengar saat contoh membasuh. Jeda dan Matikan suara menghentikan air. Putar dan Nyalakan suara mengaktifkannya kembali. Semua lima berkas audio dapat diproses peramban. Kartu bacaan hening. |
 | Ikuti | Mulai latihan menampilkan Bersiap. Lanjut menampilkan Kedua tangan. Daftar langkah membuka basuhan siku. Jeda, Ulangi, kembali satu langkah, dan panah kanan dapat digunakan. |
 | Detail | Lihat dekat memperbesar area basuhan. Lihat utuh mengembalikan kamera. Saat WebGL diblokir, detail siku menggunakan berkas gambar jarak dekat. |
@@ -96,7 +163,7 @@ Ukuran yang diperiksa dengan WebGL dimatikan adalah 320 × 568, 360 × 740, 390 
 
 `node tes/kaki.mjs` memeriksa kedua gambar pilihan Subuh, penyimpanan preferensi di web dan HTML luring serta letak tombol pada 13 lebar layar dari 320 hingga 1280 piksel. Untuk 16.998 nama tampilan ikhwan, paket luring menyimpan 7.055 gambar setelah menggabungkan salinan yang sama. Akhwat memakai 7.646 berkas gambar, termasuk sudut tambahan dan peralihan. Dua sudut untuk setiap detail tersedia pada 121 rangkaian kepala, 116 rangkaian kaki, 14 rangkaian tangan kiri dan 34 rangkaian tangan kanan.
 
-`node tes/transisi.mjs` memeriksa enam perpindahan di Isya pada empat ukuran layar. Uji meliputi SD 1–3 dalam mode gambar 320 × 568, PAUD pada HTML luring 3D 390 × 844, SD 4–6 dalam tampilan web 3D 1280 × 800 serta HTML luring 844 × 390 dengan gerakan dikurangi dan WebGL dimatikan. Pada mode gambar, nama atau data WebP dibandingkan dengan pose yang sesuai. Pemeriksaan juga meliputi pilihan sudut, kembali dari detail kaki, tampilan petunjuk, tombol tahap dan pengulangan.
+Pengujian pemutar mencakup enam perpindahan shalat Isya untuk ikhwan dan akhwat pada empat ukuran layar. Uji meliputi SD 1–3 dalam mode gambar 320 × 568, PAUD pada HTML luring 3D 390 × 844, SD 4–6 dalam tampilan web 3D 1280 × 800 serta HTML luring 844 × 390 dengan gerakan dikurangi dan WebGL dimatikan. Pada mode gambar, nama atau data WebP dibandingkan dengan pose yang sesuai. Pemeriksaan juga meliputi pilihan sudut, kembali dari detail kaki, tampilan petunjuk, tombol tahap dan pengulangan.
 
 `node tes/pilihan.mjs` menguji pilihan gerakan pada lebar 320, 390, 768, 844 dan 1280 piksel untuk PAUD, SD 1–3 dan SD 4–6. Uji meliputi pilihan awal, penyimpanan lokal, pemuatan ulang, serta kesesuaian antara menu Pendamping dan menu sebelum latihan. Uji memeriksa takbir, i’tidal, kedua sujud, letak tangan serta isyarat telunjuk selama duduk di antaranya dan perpindahan ke rakaat berikutnya dalam shalat Isya. Pada wudhu, uji memeriksa cuplikan sela jari tangan, kaki kanan dan kaki kiri beserta jeda dan pilihan sudut pandang. Uji memakai web dan HTML luring, dengan dan tanpa WebGL. Dalam mode gambar, uji juga mencocokkan berkas yang tampil.
 
@@ -112,7 +179,7 @@ node --test --test-name-pattern="Sapuan|Jari kiri melewati|Tujuh perpindahan|Gan
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --disable-autoexec produksi/blender/Akhwat.blend --python-exit-code 1 --python tes/jilbab_blender.py
 ```
 
-`npm test` memuat 122 uji. Sebanyak 42 uji khusus akhwat memeriksa model, alat peraga kepala dan kaki, cakupan pakaian, kesamaan tumpuan dan gambar. Sebanyak 25 uji mencakup urutan rakaat, jumlah gerakan dan basuhan, pemisahan dzikir, keterhubungan data, pilihan syahadat, bacaan shalat, pilihan duduk Subuh, kombinasi gerakan pada kelima shalat serta urutan gambar cadangan. Sebanyak 55 uji memeriksa model dan gerakannya.
+`npm test` memuat 138 uji. Sebanyak 48 uji akhwat dan perbandingan kedua karakter memeriksa model, alat peraga kepala dan kaki, cakupan pakaian, kesamaan tumpuan dan gambar. Sebanyak 26 uji mencakup petunjuk, urutan rakaat, jumlah gerakan dan basuhan, pemisahan dzikir, keterhubungan data, pilihan syahadat, bacaan shalat, pilihan duduk Subuh, kombinasi gerakan pada kelima shalat serta urutan gambar cadangan. Sebanyak 64 uji memeriksa model dan gerakannya.
 
 - Uji materi memadukan dua letak tangan kanan, dua posisi tangan kiri, dua bentuk jari kanan, delapan kombinasi pengaturan telunjuk saat tasyahud dan 2.304 kombinasi tinggi takbir, posisi i’tidal, urutan sujud, letak tangan, pilihan isyarat, bentuk tangan kanan dan gerak telunjuk di antara dua sujud serta cara bangkit. Urutan rakaat, bacaan dan jenis duduk tetap sama pada 147.456 kombinasi pengaturan itu, termasuk ketika pilihan bentuk dan gerak tersimpan namun telunjuk tidak diangkat. Uji memeriksa rujukan sesuai pilihan dan ketersediaan seluruh sudut gambar luring untuk 112 rangkaian tasyahud, bangkit dan salam, delapan cuplikan tangan kiri dan 16 cuplikan tangan kanan.
 - Di antara dua sujud, uji mencocokkan enam cuplikan tangan kiri, 18 cuplikan tangan kanan dan 48 rangkaian duduk serta sujud kedua. Untuk kedua pilihan kanan maupun kiri, uji membandingkan jarak telapak dan kelima jari ke kain, posisi ujung jari terhadap lutut, tekukan jari tengah, panjang lengan dan arah pergelangan. Sampel 60 kali per detik memastikan pergelangan, siku dan bahu kiri tetap pada jalur yang sama ketika hanya posisi kanan yang berubah. Uji juga memeriksa pergelangan kanan saat tangan kiri berubah.
@@ -154,26 +221,37 @@ Berkas Blender dibuka kembali setelah ekspor pada 24 bingkai per detik. Adegan S
 
 Masing-masing dari 60 adegan Isya memiliki 32 langkah dan 29 objek animasi. Empat adegan dengan isyarat yang ditahan berdurasi 4.811 bingkai. Delapan adegan dengan isyarat yang digerakkan saat berdoa berdurasi 5.003 bingkai. Adegan lain berdurasi 4.515 bingkai dengan duduk istirahat, atau 4.419 bingkai tanpa duduk istirahat. Skrip membandingkan posisi dan orientasi kepala, tangan, panggul serta kaki di 31 sambungan per adegan. Posisi ujung ibu jari, jari tengah dan telunjuk kedua tangan diperiksa pada 1.860 sambungan. Seluruh sambungan lulus. Uji juga membandingkan letak kedua pergelangan dan ujung jari antara adegan **Latihan-Isya** dan **Isya-Tangan-di-Lutut** melalui klip masing-masing. Pada klip **Isya-Telunjuk-Antara-Paha** dan **Isya-Telunjuk-Antara-Lutut**, periksa posisi ujung telunjuk sesudah terangkat, saat dilepas dan saat kembali terbuka. Pada varian bergerak, periksa ujung telunjuk saat melentur dan kembali terangkat. Sebanyak 89 gambar Blender memperlihatkan sapaan, pembersihan sela jari, usapan kepala dan telinga, serta pose shalat tampak utuh dan dekat. Hasil teknis ini perlu dilengkapi dengan [telaah gerak dan bacaan oleh guru](TELAAH.md).
 
-Setelah paket PWA diunduh, koneksi peramban diputus sebelum membuka ulang latihan. Uji luring mencakup model 3D, cuplikan sela jari tangan, **Info simulasi** pada langkah siku, usapan kepala dan basuhan kaki akhwat, bacaan tasyahud dan tumpuan saat berdiri. Teks Info tersedia saat luring. Membuka halaman rujukan eksternal memerlukan internet. Uji Subuh memakai tangan kanan di paha dengan jari membentuk lingkaran. Uji Isya memakai takbir sejajar telinga, sedekap saat i’tidal, lutut dahulu, tangan kiri memegang lutut dan tangan kanan di lutut dengan ibu jari dan jari tengah membentuk lingkaran serta telunjuk kanan digerakkan saat berdoa di antara dua sujud, langsung berdiri, tangan kiri memegang lutut kiri dan tangan kanan menggenggam di atas lutut kanan. Saat duduk di antara dua sujud, uji berpindah dari tampilan kiri ke kanan dan membuka **Mohon ampun**. Pada tasyahud akhir, uji membuka **Lihat tangan kanan**, **Lihat tangan kiri**, **Bentuk**, **Gerakkan** dan **Turunkan** serta memeriksa penanda “illallāh” dan petunjuk setelah salam kedua. Uji juga membandingkan gambar yang disimpan sekali untuk beberapa alamat pada 176 rangkaian gerak. Seluruh 13.546 berkas di daftar unduhan tersedia ketika diuji luring.
+Setelah paket PWA diunduh, koneksi peramban diputus sebelum membuka ulang latihan. Uji luring mencakup model 3D, cuplikan sela jari tangan, **Info simulasi** pada langkah siku, usapan kepala dan basuhan kaki akhwat, bacaan tasyahud dan tumpuan saat berdiri. Teks Info tersedia saat luring. Membuka halaman rujukan eksternal memerlukan internet. Uji Subuh memakai tangan kanan di paha dengan jari membentuk lingkaran. Uji Isya memakai takbir sejajar telinga, sedekap saat i’tidal, lutut dahulu, tangan kiri memegang lutut dan tangan kanan di lutut dengan ibu jari dan jari tengah membentuk lingkaran serta telunjuk kanan digerakkan saat berdoa di antara dua sujud, langsung berdiri, tangan kiri memegang lutut kiri dan tangan kanan menggenggam di atas lutut kanan. Saat duduk di antara dua sujud, uji berpindah dari tampilan kiri ke kanan dan membuka **Mohon ampun**. Pada tasyahud akhir, uji membuka **Lihat tangan kanan**, **Lihat tangan kiri**, **Bentuk**, **Gerakkan** dan **Turunkan** serta memeriksa penanda “illallāh” dan petunjuk setelah salam kedua. Uji juga membandingkan gambar yang disimpan sekali untuk beberapa alamat pada 176 rangkaian gerak. Seluruh 14.729 berkas di daftar unduhan tersedia ketika diuji luring. Pemeriksaan terpisah membandingkan isi 24.677 berkas dalam arsip ZIP dengan hasil kompilasi, termasuk gambar yang bisa disimpan satu kali untuk beberapa alamat.
 
 Pemeriksaan identitas visual mencakup logo terang dan gelap pada 16 ukuran area tampilan, dengan tombol lanjut latihan terlihat. Uji dijalankan untuk paket web dan berkas HTML luring. Ikon tab dibandingkan dengan berkas ICO dan ukuran ikon pemasangan diperiksa terhadap manifest. Logo tegak diperiksa di halaman selesai.
 
 ## Menjalankan ulang
 
+Untuk antarmuka anak, siapkan hasil `npm run build` dan `npm run portable`. Jalankan `npm run preview -- --port 4184` di terminal terpisah.
+
 ```sh
 npm test
-node tes/akhwat.mjs
-node tes/logo.mjs
-node tes/portabel.mjs
+URL=http://localhost:4184 node tes/ramah-anak.mjs
+URL=http://localhost:4184 node tes/tampilan-anak.mjs
+URL=http://localhost:4184 node tes/sinkron.mjs
+URL=http://localhost:4184 node tes/suara.mjs
+node tes/responsif.mjs
 node tes/aplikasi.mjs
+node tes/portabel.mjs
+node tes/logo.mjs
+```
+
+Skrip lama berikut mendokumentasikan pengujian terperinci versi sebelumnya. Pemilih tombol langsung dan panel persiapan di dalamnya perlu disesuaikan untuk menu **Lainnya** dan akses **Pendamping** dengan PIN.
+
+```sh
+node tes/akhwat.mjs
 node tes/wudhu.mjs
 node tes/shalat.mjs
 node tes/transisi.mjs
+node tes/transisi.mjs --akhwat
 node tes/pilihan.mjs
 node tes/telunjuk.mjs
 node tes/kaki.mjs
-node tes/suara.mjs
-node tes/responsif.mjs
 node tes/luring.mjs
 ```
 

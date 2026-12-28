@@ -285,7 +285,7 @@ export function steps(
         'ruku',
         5,
         ['takbir', 'ruku'],
-        [heightRef, 'Al-Bukhari 789', 'Al-Bukhari 828', 'Abu Dawud 734', 'Muslim 498'],
+        [heightRef, 'Al-Bukhari 789', 'Al-Bukhari 828', 'Al-Bukhari 757', 'Abu Dawud 734', 'Muslim 498'],
         'Pegang lutut kanan dan kiri. Renggangkan jari dengan nyaman.',
         raised,
       ),
@@ -318,6 +318,7 @@ export function steps(
         [
           'Al-Bukhari 812',
           'Al-Bukhari 828',
+          'Al-Bukhari 757',
           'Al-Bukhari 789',
           ...(second ? [] : [kneesFirst ? 'Atsar Umar' : 'Abu Dawud 840']),
         ],

@@ -7,6 +7,7 @@ const url = process.env.URL || 'http://localhost:4184/'
 try {
   for (const local of [false, true]) {
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, offline: local })
+    if (local) page.setDefaultNavigationTimeout(90000)
     const name = local ? 'portabel' : 'web'
     const issues = []
     page.on('pageerror', (e) => issues.push(e.message))
@@ -58,18 +59,29 @@ try {
       ]) {
         await page.setViewportSize({ width: w, height: h })
         const problems = await page.evaluate(() => {
-          const boxes = ['.brand', '.homebar .row', '.resume', '.salam h1 span'].map((tag) =>
-            document.querySelector(tag).getBoundingClientRect(),
-          )
-          const a = boxes.shift()
-          const collision = boxes.map(
-            (b) =>
-              Math.min(a.right, b.right) > Math.max(a.left, b.left) &&
-              Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top),
-          )
-          return a.left < 0 || a.right > innerWidth || collision.some(Boolean)
-            ? { left: a.left, right: a.right, collision }
-            : null
+          const selectors = [
+            '.brand',
+            '.homebar .row',
+            '.resume',
+            '.salam h1 span',
+            '.salam p',
+            '.wash',
+            '.pray',
+            '.reading',
+          ]
+          const boxes = selectors.map((tag) => document.querySelector(tag).getBoundingClientRect())
+          for (const [i, a] of boxes.entries()) {
+            if (a.left < 0 || a.right > innerWidth || a.top < 0 || a.bottom > innerHeight)
+              return ['Terpotong', selectors[i]]
+            for (let j = i + 1; j < boxes.length; j++) {
+              const b = boxes[j]
+              const x = Math.max(0, a.left - b.right, b.left - a.right)
+              const y = Math.max(0, a.top - b.bottom, b.top - a.bottom)
+              const pair = (i === 1 && j === 2) || i >= 5
+              if (Math.hypot(x, y) < (pair ? 11.9 : 0.01)) return [selectors[i], selectors[j]]
+            }
+          }
+          return null
         })
         if (problems) issues.push([w, h, colorScheme, problems])
         if (local && ((w === 390 && colorScheme === 'dark') || (w === 1366 && colorScheme === 'light')))

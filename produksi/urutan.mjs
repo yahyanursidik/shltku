@@ -1,4 +1,14 @@
 import { steps } from '../src/materi.ts'
+import { bodyProgress, finger } from '../src/telunjuk.ts'
+
+// The same movement can have different lengths when a finger gesture
+// follows sitting down. Include the settling time of the outer cloth.
+export function prayerTransfer(m, p, variant, riseOnly = false) {
+  if (riseOnly) return m === 'bangkit' && variant !== 'direct'
+  if (m === 'tasyahud' || m === 'akhir') return p <= finger.seated + 0.02
+  if (m === 'duduk') return bodyProgress(m, p, variant) <= 0.85
+  return ['ruku', 'itidal', 'sujud', 'bangkit'].includes(m)
+}
 
 // Subuh ends in iftirasy by default. Maghrib contains both kinds of sitting.
 // Sample each distinct animation once, including both entries into salam.

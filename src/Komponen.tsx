@@ -112,6 +112,8 @@ export function Tools({
         className="round raised"
       >
         {settings.sound ? <Volume2 /> : <VolumeX />}
+        <span className="short-label">Suara</span>
+        <span className="tool-label">{settings.sound ? 'Matikan suara' : 'Nyalakan suara'}</span>
       </button>
       <button
         className="round raised full"
@@ -120,6 +122,8 @@ export function Tools({
         onClick={toggleFull}
       >
         {full ? <Minimize /> : <Maximize />}
+        <span className="short-label">{full ? 'Keluar' : 'Layar'}</span>
+        <span className="tool-label">{full ? 'Keluar layar penuh' : 'Layar penuh'}</span>
       </button>
     </>
   )
@@ -137,6 +141,7 @@ export function Head({
     <header className="bar">
       <button className="round raised" aria-label="Kembali" onClick={back}>
         <ArrowLeft />
+        <span className="back-label">Kembali</span>
       </button>
       <h1>{title}</h1>
       {children}

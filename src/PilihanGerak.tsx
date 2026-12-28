@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check } from 'lucide-react'
 import type { Edit, Settings } from './state'
 import { stillFile } from './Pemain'
 import { poseImage } from './contoh'
@@ -7,7 +7,7 @@ import { handDetail, parts } from './isyarat'
 import { finger, liftPhrase, repeatedDua, duaGripCue, betweenLeftCue, betweenRightCue } from './telunjuk'
 import { betweenLeftPose, betweenSelection, betweenSurface, betweenLeftKey, withGrip } from './variasi'
 
-type Props = { settings: Settings; edit: Edit; compact?: boolean }
+type Props = { settings: Settings; edit: Edit }
 const options = [
   {
     id: 'earsHigh',
@@ -188,7 +188,7 @@ function BetweenHandChoices({ settings, edit }: Props) {
 const pairedHands = (betweenKnees: boolean) =>
   ({ betweenKnees, betweenLeft: 'follow', betweenRight: 'follow' }) as const
 
-export default function PilihanGerak({ settings, edit, compact }: Props) {
+export default function PilihanGerak({ settings, edit }: Props) {
   const current = betweenSelection(settings)
   const split = !!betweenLeftKey(current)
   const left = betweenLeftPose(current)
@@ -344,53 +344,5 @@ export default function PilihanGerak({ settings, edit, compact }: Props) {
       </p>
     </div>
   )
-  if (!compact) return choices
-  return (
-    <details
-      className="move-setup"
-      onToggle={(e) => {
-        if (e.currentTarget.open)
-          e.currentTarget.querySelector('summary')?.scrollIntoView({ block: 'start' })
-      }}
-    >
-      <summary>
-        <span>
-          Pilihan gerakan
-          <small>
-            {settings.earsHigh ? 'Sejajar telinga' : 'Sejajar bahu'} ·{' '}
-            {settings.foldItidal ? 'Bersedekap' : 'Tangan di samping'}
-          </small>
-          <small>
-            {settings.kneesFirst ? 'Lutut dahulu' : 'Tangan dahulu'} ·{' '}
-            {settings.skipRest ? 'Langsung berdiri' : 'Duduk istirahat'}
-          </small>
-          <small>
-            Di antara dua sujud · {split ? 'Kanan' : 'Tangan'} di {surface}
-            {split &&
-              (left === 'cup'
-                ? ' · Pegang lutut kiri'
-                : left === 'open'
-                  ? ' · Kiri di lutut'
-                  : ' · Kiri di paha')}{' '}
-            · Telunjuk{' '}
-            {settings.betweenIndex
-              ? settings.moveBetweenIndex
-                ? 'diangkat dan digerakkan'
-                : 'diangkat dan ditahan'
-              : 'tidak diangkat'}
-            {settings.betweenIndex && (settings.betweenRing ? ' · Lingkaran' : ' · Genggaman')}
-          </small>
-          <small>
-            Tasyahud · {settings.leftKnee ? 'Pegang lutut kiri' : 'Di paha kiri'} ·{' '}
-            {settings.rightKnee ? 'Di lutut kanan' : 'Di paha kanan'} ·{' '}
-            {settings.clenchHand ? 'Genggaman' : 'Lingkaran'} · Telunjuk{' '}
-            {settings.moveIndex ? 'bergerak' : 'diam'} · {liftPhrase(settings.indexAtIllallah)} ·{' '}
-            {settings.indexAfterSalam ? 'Setelah salam kedua' : 'Sebelum salam pertama'}
-          </small>
-        </span>
-        <ChevronDown aria-hidden="true" />
-      </summary>
-      {choices}
-    </details>
-  )
+  return choices
 }

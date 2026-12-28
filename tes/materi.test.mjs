@@ -18,6 +18,54 @@ import {
   betweenLeftPose,
 } from '../src/variasi.ts'
 import { fingerClips, liftPhrase, lowerWhen, duaClips, duaTiming, repeatedDua } from '../src/telunjuk.ts'
+
+test('Petunjuk membedakan mengangkat, menurunkan dan menahan tangan sampai posisi mantap', async () => {
+  const { handPhase, handCue, lessonPause, stillnessAt, stillnessCue, partAt, parts, prayerFrames } =
+    await import('../src/isyarat.ts')
+  for (const paud of [false, true])
+    for (const alt of [false, true]) {
+      const seq = steps('Isya', undefined, undefined, {
+        earsHigh: alt,
+        foldItidal: alt,
+        betweenIndex: alt,
+        moveBetweenIndex: alt,
+        kneesFirst: alt,
+      })
+      for (const [i, raised, moving, settled] of [
+        [1, 0.428, 0.666, 0.884],
+        [3, 0.252, 0.566, 0.91],
+        [4, 0.542, 0.754, 0.96],
+      ]) {
+        const { motion: m, variant } = seq[i]
+        const cue = (p) => handCue(m, handPhase(m, p), paud, variant)
+        assert.match(cue(raised), alt ? /telinga/ : /bahu/)
+        assert.match(cue(moving), i === 3 ? /Bungkukkan/ : /Turunkan/)
+        assert.doesNotMatch(cue(moving), /tenang|Pegang/i)
+        assert.match(
+          cue(settled),
+          i === 1 ? /pergelangan/ : i === 3 ? /Pegang/ : alt ? /bersedekap|pergelangan/ : /samping/,
+        )
+      }
+      for (const [i, s] of seq.entries()) {
+        const prev = seq[i - 1]?.motion
+        const steady = stillnessAt(s.motion, prev, s.variant)
+        const pause = ['ruku', 'itidal', 'sujud', 'duduk'].includes(s.motion)
+        assert.equal(steady !== undefined, pause)
+        assert.equal(lessonPause(s.motion, paud), pause ? (paud ? 3500 : 3000) : 2300)
+        assert.equal(!!stillnessCue(s.motion, paud), pause)
+        if (!pause) continue
+        assert.ok(s.refs.includes('Al-Bukhari 757'))
+        const phases = parts(s.motion, prev, s.variant)
+        const ready = (p) =>
+          phases.length
+            ? partAt(phases, p) >= 2 && (s.motion === 'duduk' || partAt(phases, p) === phases.length - 1)
+            : handPhase(s.motion, p) === 2
+        for (const t of [steady - 1e-6, steady, ...prayerFrames(s.motion, prev, s.variant).times]) {
+          assert.equal(ready(t), t >= steady, s.id + ' ' + t)
+        }
+      }
+    }
+})
 test('Pilihan kedua tangan di antara dua sujud terpisah dari tasyahud pada 147.456 kombinasi', async () => {
   const { access } = await import('node:fs/promises')
   const { prayerFrames, leftFrames, rightFrames } = await import('../src/isyarat.ts')
@@ -455,6 +503,13 @@ for (const [salat, count] of Object.entries(prayers)) {
     assert.equal(num('S08'), count - 1)
     assert.equal(list.filter((s) => s.texts.includes('istiftah')).length, 1)
     assert.equal(list.filter((s) => s.motion === 'sujud').length, count * 2)
+    for (const s of list) {
+      if (!['ruku', 'itidal', 'sujud', 'duduk'].includes(s.motion)) continue
+      assert.ok(
+        s.refs.some((ref) => sourceUrl(ref) === 'https://sunnah.com/bukhari:757'),
+        s.id,
+      )
+    }
     assert.equal(list.filter((s) => s.texts.includes('pembuka')).length, 2)
     assert.equal(list.at(-2).label, 'Tasyahud akhir')
     assert.equal(list.at(-1).label, 'Salam')

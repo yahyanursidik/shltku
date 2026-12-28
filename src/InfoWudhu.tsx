@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Droplets, Footprints, Hand, Info } from 'lucide-react'
 import { Modal } from './Komponen'
-import { sourceUrl } from './materi'
 import type { Motion } from './gerak'
 
 const guides = [
@@ -93,13 +92,8 @@ export function InfoWudhu({ motion, close }: { motion?: Motion; close: () => voi
           jilbab di layar adalah contoh. Gerakan wudhu mengikuti Surah Al-Ma’idah ayat 6 dan peragaan
           dalam hadis Al-Bukhari 185.
         </p>
-        <div className="references">
-          {washReferences.map((ref) => (
-            <a key={ref} href={sourceUrl(ref)} target="_blank" rel="noreferrer">
-              {ref}
-            </a>
-          ))}
-        </div>
+        <p>{washReferences.join(' · ')}</p>
+        <p>Tautan bacaan lengkap tersedia di halaman Pendamping.</p>
       </details>
       <button className="primary wash-return" onClick={close}>
         {motion ? 'Kembali ke latihan' : 'Kembali ke pilihan'}

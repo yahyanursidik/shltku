@@ -1,4 +1,4 @@
-import { salamTiming } from './isyarat.ts'
+import { prayerTiming, salamTiming } from './isyarat.ts'
 import { finger, liftStart, dua, duaTiming, repeatedDua, bodyProgress } from './telunjuk.ts'
 import { toeContacts } from './sela.ts'
 import { wipe } from './usap.ts'
@@ -350,9 +350,10 @@ const inward = (s: number) =>
     0.12,
     0.19,
   )
-function bowHand(s: number) {
+function bowHand(s: number, b: Plan) {
+  const knee = b.leg[s < 0 ? 0 : 1].knee
   const a = arm(
-    v(s * 0.225, 1.007, 0.216),
+    knee.clone().add(v(0.013 * s, 0.168, 0.1915)),
     v(-s * 0.031, -1, 0.073),
     v(-s, 0.02, 0.071),
     v(s * 0.92, -0.123, -0.407),
@@ -379,10 +380,10 @@ function restHand(s: number, b: Plan, final: boolean) {
   // Palm plane follows the slope of each thigh in iftirasy and tawarruk.
   const a = arm(
     knee.clone().add(v(0.009 * s, final ? (s < 0 ? 0.296 : 0.271) : s < 0 ? 0.368 : 0.377, -0.22)),
-    v(-s * 0.038, final ? (s < 0 ? -0.315 : -0.253) : -0.656, 1),
+    v(-s * 0.038, final ? (s < 0 ? -0.315 : -0.253) : s < 0 ? -0.503 : -0.537, 1),
     v(-s, 0.017, 0),
     v(0.62 * s, -0.25, -1),
-    final ? 0.231 : 0.184,
+    final ? 0.231 : 0.152,
     0.126,
   )
   a.lap = 1
@@ -496,7 +497,9 @@ function base(pitch: number, shin: number, thigh: number, bend: number) {
   const ankleY = ankleHeight(pitch)
   const ankleZ = telapak + 0.083 * sin(pitch) - telapak * cos(pitch)
   const ky = Math.max(0.158, ankleY + shinLength * cos(shin))
-  const kz = ankleZ + sqrt(shinLength ** 2 - (ky - ankleY) ** 2)
+  // During a hip hinge the shin can pass behind vertical. Taking just
+  // the square root loses that sign and pushes the whole body forwards.
+  const kz = ankleZ + (shin < 0 ? -1 : 1) * sqrt(shinLength ** 2 - (ky - ankleY) ** 2)
   const hip = v(0, ky + thighLength * cos(thigh), kz - thighLength * sin(thigh))
   return body(
     hip,
@@ -511,7 +514,10 @@ function base(pitch: number, shin: number, thigh: number, bend: number) {
   )
 }
 function standing(bow = 0) {
-  const b = base(0, 0.048 - 0.013 * bow, 0.046 + 0.131 * bow, 1.548 * bow)
+  // Counterbalance the horizontal trunk and head over the planted feet.
+  // The knees remain slightly flexed as the pelvis travels backwards.
+  const hinge = sin(1.548 * bow)
+  const b = base(0, 0.048 - 0.192 * hinge, 0.046 + 0.228 * hinge, 1.548 * bow)
   b.look = standingNod
   b.arm = sides.map((s) => relaxed(s, b))
   return b
@@ -533,11 +539,41 @@ function reachDown(s: number, x: number, y: number, z: number, dip: number) {
     0.21,
   )
 }
-function descend(t: number) {
+// As the knees flex the shoulder descends too. Let the wrist follow it
+// for the first part of the reach instead of straightening the elbow
+// against an unreachable world-space target. Fade out before hand support.
+function lowerArms(b: Plan, t: number) {
+  const carry = between(t, 0.024, 0.111) * (1 - between(t, 0.194, 0.316))
+  if (!carry) return b
+  for (const [i, a] of b.arm.entries()) {
+    const goal = b.hip
+      .clone()
+      .add(v(sides[i] * 0.525, 1.003 * cos(b.bend) - 1.021, 1.003 * sin(b.bend) + 0.135))
+    a.wrist.lerp(goal, carry)
+  }
+  return b
+}
+// Let the child compress over the feet before committing weight to the
+// next support. Carry motion through that short interval without freezing
+// over the toes. The same curve runs backwards on the direct rise.
+function handoff(p: number, start: number, peak: number, end: number) {
+  return between(p, start, peak) * (1 - between(p, peak, end))
+}
+function descend(p: number) {
+  const t = p - 0.082 * handoff(p, 0.213, 0.426, 0.565)
   // Shift the seat back as the knees bend, then roll the heels up.
   // The hands take the forward motion before the knees settle.
   const b = base(
-    curve(t, [0.146, 0], [0.279, 0.115], [0.398, 0.418], [0.49, 0.78], [0.565, 1.064], [0.691, 1.285]),
+    curve(
+      t,
+      [0.237, 0],
+      [0.279, 0.042],
+      [0.36, 0.297],
+      [0.398, 0.418],
+      [0.49, 0.78],
+      [0.565, 1.064],
+      [0.691, 1.285],
+    ),
     curve(
       t,
       [0.028, 0.048],
@@ -552,20 +588,21 @@ function descend(t: number) {
       [0.028, 0.046],
       [0.214, 0.749],
       [0.368, 1.254],
-      [0.443, 1.185],
-      [0.565, 0.801],
-      [0.689, 0.447],
+      [0.443, 1.213],
+      [0.565, 0.928],
+      [0.689, 0.491],
       [0.865, 0.229],
     ),
     curve(
       t,
       [0.028, 0],
-      [0.2, 0.425],
+      [0.2, 0.455],
+      [0.269, 0.673],
       [0.348, 0.819],
       [0.452, 1.145],
       [0.565, 1.538],
       [0.69, 1.653],
-      [0.887, 1.9174],
+      [prayerTiming.handsFirst, 1.9174],
     ),
   )
   b.look = curve(
@@ -588,15 +625,17 @@ function descend(t: number) {
       [0.565, anchor],
     )
   })
-  return b
+  return lowerArms(b, t)
 }
 // Knees first. Both feet pivot on the toe pads until the knees take the
 // load. Only then does the trunk reach over them to put down the hands.
 // This supported path also works in reverse for a direct rise. Neither
 // ankle unfolds into the seated posture on that route.
-function kneel(t: number) {
+function kneel(p: number) {
+  const t = p - 0.074 * handoff(p, 0.2, 0.396, 0.524)
+  const upright = handoff(t, 0.304, 0.488, 0.662)
   const b = base(
-    curve(t, [0.122, 0], [0.221, 0.109], [0.324, 0.379], [0.403, 0.782], [0.487, 1.184], [0.524, 1.285]),
+    curve(t, [0.238, 0], [0.274, 0.058], [0.324, 0.29], [0.403, 0.782], [0.487, 1.184], [0.524, 1.285]),
     curve(
       t,
       [0.025, 0.048],
@@ -617,18 +656,21 @@ function kneel(t: number) {
       [0.655, 0.817],
       [0.755, 0.519],
       [0.899, 0.229],
-    ),
+    ) -
+      0.087 * handoff(t, 0.154, 0.26, 0.361),
     curve(
       t,
       [0.025, 0],
       [0.179, 0.381],
-      [0.31, 0.573],
-      [0.407, 0.64],
-      [0.524, 0.813],
+      [0.261, 0.573],
+      [0.31, 0.595],
+      [0.407, 0.603],
+      [0.489, 0.616],
+      [0.524, 0.667],
       [0.634, 1.121],
       [0.705, 1.46],
       [0.798, 1.723],
-      [0.906, 1.9174],
+      [prayerTiming.kneesFirst, 1.9174],
     ),
   )
   b.look = curve(
@@ -653,9 +695,17 @@ function kneel(t: number) {
       [0.705, plantedHand(s, between(t, 0.715, 0.883))],
     ),
   )
-  return b
+  for (const a of b.arm) a.wrist.z -= 0.121 * upright
+  return lowerArms(b, t)
 }
-function seated(t: number, final = false, point = 0, risingThigh?: number, hands?: Placement) {
+function seated(
+  t: number,
+  final = false,
+  point = 0,
+  risingThigh?: number,
+  hands?: Placement,
+  settleBack = 0,
+) {
   const b = base(1.285, shinDown, 0.229, 0.956)
   const f = smooth(t)
   // Keep the right forefoot anchored. Fold the left ankle before transferring
@@ -668,7 +718,7 @@ function seated(t: number, final = false, point = 0, risingThigh?: number, hands
   b.hip.x = final ? 0.272 * between(t, 0.14, 0.94) : 0.098 * f
   const pivot = socket(b, -1).sub(b.hip)
   const radius = sqrt(paha ** 2 - (right.knee.x - b.hip.x - pivot.x) ** 2)
-  const angle = risingThigh ?? mix(0.229, final ? 1.235 : 1.153, f)
+  const angle = risingThigh ?? mix(0.229, final ? 1.235 : 1.153, f) + settleBack
   b.hip.y = floor + radius * cos(angle) - pivot.y
   b.hip.z = right.knee.z - radius * sin(angle)
   b.bend = mix(0.956, 0.057, f) - 0.088 * sin(PI * f)
@@ -725,6 +775,7 @@ function floorToSeat(
     point,
     undefined,
     hands && 'leftKnee' in hands ? hands : undefined,
+    0.113 * handoff(t, 0.132, 0.369, 0.646),
   )
   if (hands && 'between' in hands) {
     const knee = betweenSurface(hands.between) === 'lutut'
@@ -744,7 +795,8 @@ function floorToSeat(
     t,
     [0, 1.9174],
     [0.176, 1.663],
-    [0.314, 1.419],
+    [0.314, 1.453],
+    [0.385, 1.326],
     [0.516, 0.882],
     [0.784, 0.247],
     [0.989, 0.057],
@@ -754,8 +806,8 @@ function floorToSeat(
     const s = sides[i]
     return path(
       t,
-      [0.342, plantedHand(s, 1 - between(t, 0.044, 0.286))],
-      [0.433, reachDown(s, 0.51, 0.241, 1.952, 0.374)],
+      [prayerTiming.release, plantedHand(s, 1 - between(t, 0.044, 0.286))],
+      [0.441, reachDown(s, 0.51, 0.241, 1.952, 0.374)],
       [0.552, reachDown(s, 0.474, 0.46, 1.592, 0.613)],
       [0.705, reachDown(s, 0.371, 0.614, 1.062, 0.546)],
       [0.931, rest],
@@ -771,12 +823,28 @@ function pushHand(s: number) {
 }
 // Rise with a separate support closer to the knees. First lean forward,
 // then unload the left instep. Keep both palms in place as the knee lifts.
-function standFromSeat(t: number, point: number, hands?: Placement) {
+const risesFromSeat = (prev: Motion) => prev === 'tasyahud' || prev === 'duduk'
+function riseStage(p: number, prev: Motion) {
+  const third = risesFromSeat(prev)
+  const { start, end } = third ? prayerTiming.third : prayerTiming.rest
+  return (p - start) / (end - start)
+}
+const riseTravel = (stage: number) => stage + 0.053 * handoff(stage, 0.546, 0.677, 0.914)
+// Average speed over the interval used for the fabric's delayed sample.
+export function riseSpeed(p: number, prev: Motion, lag: number) {
+  const now = riseStage(p, prev)
+  const before = riseStage(p - lag, prev)
+  return now > before ? (riseTravel(now) - riseTravel(before)) / (now - before) : 1
+}
+function standFromSeat(stage: number, point: number, hands?: Placement) {
+  // Move the hips back as the palms unload, then lower the heels before
+  // straightening the knees. Keep the palms anchored during the push.
+  const t = riseTravel(stage)
   const thigh = curve(
     t,
     [0.181, 1.153],
     [0.296, 0.877],
-    [0.401, 0.688],
+    [0.401, 0.713],
     [0.438, 0.697],
     [0.593, 1.232],
     [0.685, 1.309],
@@ -787,11 +855,27 @@ function standFromSeat(t: number, point: number, hands?: Placement) {
     t < 0.438
       ? seated(1 - clamp((t - 0.181) / 0.257), false, point, thigh, hands)
       : base(
-          curve(t, [0.438, 1.285], [0.577, 0.815], [0.74, 0.226], [0.896, 0]),
+          curve(t, [0.438, 1.285], [0.577, 0.815], [0.74, 0.209], [0.824, 0]),
           curve(t, [0.438, shinDown], [0.562, 1.396], [0.67, 0.996], [0.809, 0.524], [1, 0.048]),
           thigh,
           0,
         )
+  // As the knees leave the rug, the shins and thighs rotate in opposite
+  // directions. Guide the height through the palm release so the pelvis
+  // keeps rising. Solve its depth from the knee, preserving both femurs.
+  if (t >= 0.438 && t < 0.65) {
+    const knee = b.leg[0].knee
+    const height = curve(
+      t,
+      [0.438, 0.158 + thighLength * cos(0.697)],
+      [0.51, 0.731],
+      [0.566, 0.736],
+      [0.61, 0.759],
+      [0.67, 0.82],
+    )
+    b.hip.y = mix(height, b.hip.y, between(t, 0.58, 0.65))
+    b.hip.z = knee.z - sqrt(thighLength ** 2 - (b.hip.y - knee.y) ** 2)
+  }
   b.bend = curve(
     t,
     [0.008, 0.057],
@@ -807,34 +891,37 @@ function standFromSeat(t: number, point: number, hands?: Placement) {
     curve(t, [0, sittingNod], [0.205, 0.075], [0.471, 0.037], [0.712, 0.118], [1, standingNod]) +
     0.246 * point
   b.arm = sides.map((s, i) => {
-    const hand = t < 0.438 ? b.arm[i] : pushHand(s)
     const anchor = pushHand(s)
+    const hand = t < 0.438 ? b.arm[i] : anchor
+    const hang = reachDown(s, 0.499, 1.061, 0.478, 1.248)
     const moving = path(
       t,
-      [0.025, hand],
+      [0.006, hand],
       [0.109, reachDown(s, 0.496, 0.453, 1.013, 0.572)],
       [0.176, reachDown(s, 0.552, 0.197, 1.254, 0.347)],
       [0.226, anchor],
-      [0.546, anchor],
+      [0.558, anchor],
       [0.593, reachDown(s, 0.552, 0.155, 1.257, 0.294)],
       [0.637, reachDown(s, 0.541, 0.293, 1.159, 0.621)],
       [0.717, reachDown(s, 0.512, 0.59, 0.843, 0.902)],
-      [0.85, reachDown(s, 0.499, 1.061, 0.478, 1.248)],
+      [0.85, hang],
       [1, relaxed(s, b)],
     )
-    if (hands && t < 0.109) moving.wrist.y += 0.032 * sin(PI * between(t, 0.025, 0.109))
+    if (hands && t < 0.109) moving.wrist.y += 0.037 * sin(PI * between(t, 0.006, 0.109))
+    // Unroll the wrist once when unloading the palm. Position keys track
+    // the retreat of the hand but should not stop its rotation mid-lift.
+    if (t > 0.558 && t < 0.85) moving.q.slerpQuaternions(anchor.q, hang.q, between(stage, 0.558, 0.823))
     return moving
   })
   return b
 }
 function rise(p: number, prev: Motion, variant?: Variant) {
-  const third = prev === 'tasyahud' || prev === 'duduk'
+  const third = risesFromSeat(prev)
   const direct = prev === 'sujud' && variant === 'direct'
   if (!direct && !third && p < 0.316) return floorToSeat(p / 0.316)
-  const start = third ? 0.042 : 0.392
-  const t = clamp((p - start) / ((third ? 0.71 : 0.886) - start))
+  const t = clamp(riseStage(p, prev))
   const b = direct
-    ? kneel(clamp(0.906 - p))
+    ? kneel(clamp(prayerTiming.kneesFirst - p))
     : standFromSeat(
         t,
         prev === 'tasyahud' ? 1 - between(p, 0, finger.beforeRise) : 0,
@@ -842,7 +929,7 @@ function rise(p: number, prev: Motion, variant?: Variant) {
       )
   b.arm = b.arm.map((a, i) => {
     const s = sides[i]
-    return third
+    const moving = third
       ? path(
           p,
           [0.509, a],
@@ -861,6 +948,14 @@ function rise(p: number, prev: Motion, variant?: Variant) {
           ],
           [0.98, fold(s)],
         )
+    // Let the left hand pass inside first, with the right palm clearing
+    // the other cuff until the wrists have crossed.
+    if (s < 0) {
+      const cross = sin(PI * moving.cover) ** 2
+      moving.wrist.z += (third ? 0.026 : 0.063) * cross
+      moving.wrist.y += 0.032 * cross
+    }
+    return moving
   })
   return b
 }
@@ -868,7 +963,7 @@ function pray(m: Motion, p: number, prev: Motion, time: number, variant?: Varian
   if (m === 'duduk' || (m === 'sujud' && prev === 'duduk')) {
     const sitting = m === 'duduk'
     const progress = bodyProgress(m, p, variant)
-    const t = sitting ? clamp(progress / 0.805) : 1 - clamp(progress / 0.812)
+    const t = sitting ? clamp(progress / prayerTiming.sit) : 1 - clamp(progress / prayerTiming.second)
     const knee = betweenSurface(variant) === 'lutut'
     const b = floorToSeat(t, false, 0, { between: variant })
     if (!pointsBetween(variant)) return b
@@ -907,7 +1002,10 @@ function pray(m: Motion, p: number, prev: Motion, time: number, variant?: Varian
           0.18,
           0.17,
         )
-        return path(p, [s < 0 ? 0.002 : 0.023, fold(s)], [0.099, out], [0.222, goal])
+        const hand = path(p, [s < 0 ? 0.002 : 0.023, fold(s)], [0.099, out], [0.222, goal])
+        // The elbows lead outward as the hands clear the folded cuffs.
+        if (onKnees(variant)) hand.wrist.x += s * 0.046 * sin(PI * between(p, 0.093, 0.222))
+        return hand
       })
     }
     return b
@@ -954,18 +1052,19 @@ function pray(m: Motion, p: number, prev: Motion, time: number, variant?: Varian
   if (m === 'bangkit') return rise(p, prev, variant)
   if (m === 'ruku' || m === 'itidal') {
     const r = m === 'ruku'
-    const t = r ? clamp((p - 0.293) / 0.543) : 1 - clamp(p / 0.486)
+    const { lower, end } = prayerTiming[m]
+    const t = r ? clamp((p - lower) / (end - lower)) : 1 - clamp(p / 0.486)
     const f = smooth(t)
     const b = standing(f)
     b.look = standingNod * (1 - between(f, 0, 0.93))
     b.arm = sides.map((s) => {
-      if (r && p < 0.293) return path(p, [0, fold(s)], [0.096, inward(s)], [0.213, lift(s, variant)])
+      if (r && p < lower) return path(p, [0, fold(s)], [0.096, inward(s)], [0.213, lift(s, variant)])
       if (!r && p > 0.486)
         return afterFold(variant)
-          ? path(p, [0.609, lift(s, variant)], [0.746, inward(s)], [0.932, fold(s)])
-          : path(p, [0.609, lift(s, variant)], [0.75, halfway(s)], [0.932, relaxed(s, b)])
+          ? path(p, [lower, lift(s, variant)], [0.746, inward(s)], [end, fold(s)])
+          : path(p, [lower, lift(s, variant)], [0.75, halfway(s)], [end, relaxed(s, b)])
       const mid = arm(
-        v(s * 0.44, 1.695, 0.684),
+        v(s * 0.44, 1.675, 0.562),
         v(-0.14 * s, -0.94, 0.23),
         v(-s, 0.09, 0.11),
         v(s * 0.78, -0.54, -0.39),
@@ -973,14 +1072,14 @@ function pray(m: Motion, p: number, prev: Motion, time: number, variant?: Varian
         0.51,
       )
       const ready = arm(
-        v(s * 0.308, 1.134, 0.334),
+        v(s * 0.308, 1.125, 0.211),
         v(-0.08 * s, -1, 0.027),
         v(-s, 0, 0.13),
         v(s * 0.78, -0.12, -0.37),
         0.23,
         0.78,
       )
-      return path(t, [0, lift(s, variant)], [0.49, mid], [0.759, ready], [1, bowHand(s)])
+      return path(t, [0, lift(s, variant)], [0.49, mid], [0.759, ready], [1, bowHand(s, b)])
     })
     return b
   }
@@ -1017,9 +1116,9 @@ function pray(m: Motion, p: number, prev: Motion, time: number, variant?: Varian
         [0.014, a],
         [0.17, halfway(s)],
         [0.354, lift(s, variant)],
-        [0.502, lift(s, variant)],
+        [prayerTiming.takbir.lower, lift(s, variant)],
         [0.666, inward(s)],
-        [0.86, fold(s)],
+        [prayerTiming.takbir.end, fold(s)],
       )
     })
   if (m === 'sedekap') b.arm = sides.map(fold)

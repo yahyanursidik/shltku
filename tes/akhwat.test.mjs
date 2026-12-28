@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import { Box3, Raycaster, Scene, Triangle } from 'three'
 import { prayerSocks } from '../src/mukena.ts'
+import { massCenter, toeEdge } from './keseimbangan.mjs'
 import { clothFrames } from '../produksi/blender/selang.mjs'
 import { surface, crosses, sweep, sweptContact } from './perpotongan.mjs'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -21,7 +22,7 @@ import { character } from '../src/karakter.ts'
 import { steps, sourceUrl } from '../src/materi.ts'
 import { withGrip } from '../src/variasi.ts'
 import { finger } from '../src/telunjuk.ts'
-import { salamTiming } from '../src/isyarat.ts'
+import { partAt, parts, prayerFrames, prayerTiming, salamTiming, stillnessAt } from '../src/isyarat.ts'
 
 async function model(wet = false, home = false, example = 'Akhwat') {
   const src = await readFile('public/model/ikhwan.glb')
@@ -55,6 +56,111 @@ const low = (mesh) => {
   }
   return min
 }
+test('Tujuh tumpuan sujud kedua karakter telah mantap ketika petunjuk tenang muncul', async () => {
+  for (const example of ['Ikhwan', 'Akhwat']) {
+    const { draw, find } = await model(false, false, example)
+    const paths = new Set()
+    for (const opt of [
+      {},
+      { kneesFirst: true },
+      { foldItidal: true },
+      { foldItidal: true, kneesFirst: true, betweenIndex: true, betweenRing: true },
+    ]) {
+      const seq = steps('Isya', undefined, undefined, opt)
+      for (const i of [5, 7]) {
+        const prev = seq[i - 1].motion,
+          variant = seq[i].variant
+        const key = [prev, variant].join(' ')
+        if (paths.has(key)) continue
+        paths.add(key)
+        for (const t of [stillnessAt('sujud', prev, variant), 0.952, 1]) {
+          const { visible } = draw('sujud', t, prev, variant)
+          const b = pose('sujud', t, prev, 1.5, variant)
+          const where = [example, key, t].join(' ')
+          // Test the actual deformed surface at the forehead and the nose.
+          const face = find('Wajah_1')
+          const pos = face.geometry.attributes.position
+          for (const [lo, hi] of [
+            [0.35, 0.495],
+            [0.55, 0.644],
+          ]) {
+            let min = Infinity
+            for (let k = 0; k < pos.count; k++)
+              if (pos.getY(k) >= lo && pos.getY(k) <= hi)
+                min = Math.min(min, face.getVertexPosition(k, v()).applyMatrix4(face.matrixWorld).y)
+            assert.ok(min >= -0.0001 && min < 0.006, where)
+          }
+          for (const [j, side] of ['kanan', 'kiri'].entries()) {
+            const palm = find('Telapak_' + side).getObjectByName('Tangan')
+            const toes = find('Kaki_' + side).getObjectByName('Jari_kaki')
+            for (const mesh of [palm, toes]) {
+              const y = low(mesh)
+              assert.ok(
+                visible.includes(mesh) && y >= -0.0001 && y < 0.006,
+                where + ' ' + mesh.name + ' ' + y,
+              )
+            }
+            // The knee is covered. Check its support height and the outer
+            // fabric under each joint, not the lowest point of the whole skirt.
+            const knee = b.leg[j].knee
+            assert.ok(Math.abs(knee.y - 0.158) < 1e-7, where)
+            const cloth = find(example === 'Akhwat' ? 'Rok_mukena' : 'Celana_' + side)
+            const p = v()
+            let floor = Infinity
+            for (let k = 0; k < cloth.geometry.attributes.position.count; k++) {
+              cloth.getVertexPosition(k, p).applyMatrix4(cloth.matrixWorld)
+              if (Math.hypot(p.x - knee.x, p.z - knee.z) < 0.18) floor = Math.min(floor, p.y)
+            }
+            assert.ok(
+              floor >= -0.0001 && floor < (example === 'Akhwat' ? 0.024 : 0.006),
+              where + ' ' + side + ' ' + floor,
+            )
+          }
+        }
+      }
+    }
+  }
+})
+
+test('Petunjuk menumpu berhenti sebelum kedua telapak lepas, termasuk pada bingkai mode gambar', async () => {
+  for (const example of ['Ikhwan', 'Akhwat']) {
+    const { draw, find } = await model(false, false, example)
+    for (const [i, idx, options] of [
+      [6, 0, {}],
+      [6, 0, { betweenIndex: true }],
+      [6, 0, { betweenIndex: true, moveBetweenIndex: true }],
+      [8, 3, {}],
+      [16, 2, {}],
+      [16, 2, { rightKnee: true, leftKnee: true, clenchHand: true }],
+    ]) {
+      const seq = steps('Isya', undefined, undefined, options)
+      const { motion, variant } = seq[i],
+        prev = seq[i - 1].motion
+      const stages = parts(motion, prev, variant)
+      const change = stages[idx + 1].from
+      const contact = (t) => {
+        draw(motion, t, prev, variant)
+        return ['kanan', 'kiri'].map((side) => low(find('Telapak_' + side).getObjectByName('Tangan')))
+      }
+      const frames = prayerFrames(motion, prev, variant)
+      const where = [example, motion, prev, variant].join(' ')
+      assert.match(stages[idx].cue, /menumpu|Bertumpulah/)
+      for (const t of [...frames.times, change - 0.0001]) {
+        if (partAt(stages, t) === idx)
+          assert.ok(
+            contact(t).every((y) => y < 0.011),
+            where + ' ' + t,
+          )
+      }
+      assert.equal(partAt(stages, change), idx + 1)
+      assert.ok(
+        contact(change + 0.024).every((y) => y > 0.011),
+        where,
+      )
+    }
+  }
+})
+
 test('Akhwat tanpa mata atau rambut terbuka di serambi, wudhu dan shalat', async () => {
   for (const [wet, home] of [
     [false, true],
@@ -609,6 +715,81 @@ test('Baju dalam, pinggang, celana dan rajutan kaus kaki mengikuti tekukan tanpa
   }
 })
 
+test('Lipatan ketiak memberi ruang saat melepas sedekap dan saat tangan meninggalkan paha atau lutut', () => {
+  // The armpit seam used to fold through itself between 15.4% and 16.8% of the descent.
+  const around = (p) => Array.from({ length: 17 }, (_, i) => p + (i - 8) / 500)
+  return checkSleeves(
+    [
+      ['sujud', 'itidal', 'fold', around(0.16)],
+      ['sujud', 'itidal', 'fold-knees', around(0.16)],
+      ['bangkit', 'sujud', undefined, around(0.455)],
+      ['bangkit', 'tasyahud', undefined, around(0.13)],
+      ['bangkit', 'tasyahud', 'cup-right-knee', around(0.13)],
+    ],
+    true,
+  )
+})
+
+test('Kain kedua karakter menyambung dari sujud atau tasyahud hingga kembali bersedekap', async () => {
+  for (const example of ['Ikhwan', 'Akhwat']) {
+    const { draw, find } = await model(false, false, example)
+    const panels =
+      example === 'Ikhwan'
+        ? ['Baju_2', 'Celana_kanan', 'Celana_kiri']
+        : ['Khimar_sulam', 'Kerudung', 'Rok_mukena']
+    const meshes = [...panels, 'Lengan_kanan', 'Lengan_kiri'].map(find)
+    const last = meshes.map((m) =>
+      Array.from({ length: m.geometry.attributes.position.count }, () => v()),
+    )
+    const p = v()
+    for (const [i, options] of [
+      [8, {}],
+      [8, { skipRest: true }],
+      [16, { leftKnee: true, rightKnee: true }],
+    ]) {
+      const seq = steps('Isya', undefined, undefined, options)
+      const n = Math.round(seq[i].seconds * 24)
+      // Compare all vertices at both joins, including the shirt and
+      // trousers underneath the Ikhwan's moving hands.
+      for (let f = -1; f <= n + 1; f++) {
+        const step = f < 0 ? i - 1 : f > n ? i + 1 : i
+        const { motion, variant } = seq[step]
+        draw(motion, f < 0 ? 1 : f > n ? 0 : f / n, seq[step - 1].motion, variant)
+        const join = f === 0 || f === n + 1
+        for (const [j, mesh] of meshes.entries()) {
+          let jump = 0,
+            floor = Infinity
+          for (let k = 0; k < last[j].length; k++) {
+            mesh.getVertexPosition(k, p).applyMatrix4(mesh.matrixWorld)
+            if (f >= 0) jump = Math.max(jump, p.distanceTo(last[j][k]))
+            floor = Math.min(floor, p.y)
+            last[j][k].copy(p)
+          }
+          const where = [example, seq[i].id, mesh.name, f].join(' ')
+          assert.ok(floor >= -0.0001, where + ' tinggi ' + floor)
+          assert.ok(jump < (join ? 1e-6 : 0.14), where + ' jarak ' + jump)
+        }
+      }
+    }
+  }
+})
+
+test('Panggul melewati lipatan rok saat lutut terangkat dan telapak berhenti menumpu', () => {
+  // Include the intervals on both sides of the two former dips, as well
+  // as the instant when each palm starts leaving the mat.
+  const interval = ({ start, end }) =>
+    [...Array.from({ length: 49 }, (_, i) => 0.18 + i / 100), 0.438, 0.557]
+      .sort((a, b) => a - b)
+      .map((t) => start + t * (end - start))
+  return checkSleeves(
+    [
+      ['bangkit', 'sujud', undefined, interval(prayerTiming.rest)],
+      ['bangkit', 'tasyahud', 'cup-right-knee', interval(prayerTiming.third)],
+    ],
+    true,
+  )
+})
+
 test('Rok, lapisan dalam, tangan dan lengan terpisah saat turun sujud, bertumpu, duduk dan bangkit', () =>
   checkSleeves(
     [
@@ -925,6 +1106,36 @@ test('Rok, kerudung dan penutup kaki akhwat tetap di atas sajadah sepanjang perp
     }
   }
 })
+test('Tumit dan ujung kaki kedua karakter tetap menapak saat rukuk dan i’tidal', async () => {
+  for (const example of ['Ikhwan', 'Akhwat']) {
+    const { draw, find } = await model(false, false, example)
+    for (const [motion, prev] of [
+      ['ruku', 'sedekap'],
+      ['itidal', 'ruku'],
+    ]) {
+      for (const p of [0, 0.16, 0.34, 0.52, 0.73, 0.87, 1]) {
+        draw(motion, p, prev)
+        const center = massCenter(pose(motion, p, prev, 1.5))
+        for (const side of sides) {
+          const contact = new Box3()
+          const point = v()
+          find('Kaki_' + side).traverseVisible((part) => {
+            if (!part.isMesh) return
+            for (let i = 0; i < part.geometry.attributes.position.count; i++) {
+              part.getVertexPosition(i, point).applyMatrix4(part.matrixWorld)
+              if (Math.abs(point.y) <= 0.008) contact.expandByPoint(point)
+            }
+          })
+          const at = [example, motion, p, side].join(' ')
+          assert.ok(contact.min.z < -0.03 && Math.abs(contact.max.z - toeEdge) < 0.01, at)
+          assert.ok(center.z > contact.min.z && center.z < contact.max.z, at)
+          assert.ok(side === 'kanan' ? contact.max.x < center.x : contact.min.x > center.x, at)
+        }
+      }
+    }
+  }
+})
+
 test('Pergantian karakter mempertahankan tumpuan, arah kepala dan peragaan telinga', async () => {
   for (const wet of [false, true]) {
     const a = await model(wet),

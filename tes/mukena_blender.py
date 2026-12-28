@@ -57,7 +57,15 @@ def joined(first, second, i, j):
 windows = [
     ('sujud_sedekap', 3, 26), ('sujud_lutut_sedekap', 3, 26),
     ('sujud', 13, 25), ('sujud_lutut', 13, 23),
+    # The trunk travels furthest over the toes here. Cover both landing
+    # orders and the return from the floor, not just the settled poses.
+    ('sujud', 56, 85), ('sujud_lutut', 56, 79),
+    ('bangkit_langsung', 43, 74), ('bangkit', 108, 124),
+    ('duduk', 23, 40), ('sujud_kedua', 65, 83),
     ('bangkit', 68, 97), ('bangkit_langsung', 0, 28), ('bangkit_ketiga', 8, 33),
+    # The palms roll off the mat, then the right hand passes the left cuff.
+    ('bangkit', 124, 138), ('bangkit', 159, 184), ('bangkit_langsung', 97, 136),
+    ('bangkit_ketiga', 56, 69), ('bangkit_ketiga', 117, 136),
     ('ruku', 80, 104), ('itidal', 0, 17), ('duduk', 75, 88), ('sujud_kedua', 12, 24),
     ('tasyahud', 81, 93), ('akhir', 8, 21), ('akhir', 81, 98),
 ]
@@ -82,4 +90,5 @@ for clip, start, end in windows:
             for i, j in outer[0].overlap(other[0]):
                 assert obj in sleeves and joined(outer, other, i, j), (context, obj.name, i, j)
         count += 1
+    print(clip, start, end, 'lulus', (end - start) * 3, 'sampel', flush=True)
 print('Sampel sela bingkai pada lipatan mukena', count, flush=True)

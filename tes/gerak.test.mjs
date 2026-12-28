@@ -5,11 +5,13 @@ import { readFile } from 'node:fs/promises'
 import { Scene, Raycaster, Triangle, Box3, OrthographicCamera } from 'three'
 import { room } from '../src/panggung.ts'
 import { sweep, sweptContact } from './perpotongan.mjs'
+import { massCenter, toeEdge } from './keseimbangan.mjs'
 import { character, rolledWash } from '../src/karakter.ts'
-import { steps } from '../src/materi.ts'
+import { prayers, steps } from '../src/materi.ts'
+import { stillnessAt, prayerTiming } from '../src/isyarat.ts'
 import { cycle, pose, ukuran, v, socket } from '../src/gerak.ts'
 import { finger, liftStart, dua, repeatedDua } from '../src/telunjuk.ts'
-import { movingIndex, withGrip, restsOnRightKnee, betweenVariant } from '../src/variasi.ts'
+import { movingIndex, withGrip, restsOnRightKnee, betweenVariant, onKnees } from '../src/variasi.ts'
 
 const near = (a, b, epsilon = 1e-7) => assert.ok(Math.abs(a - b) < epsilon, a + ' ≈ ' + b)
 const routes = new Map()
@@ -29,6 +31,215 @@ for (const list of lessons)
     routes.set(prev + '-' + motion + '-' + variant, { prev, motion, seconds, variant })
   })
 routes.set('sapa', { motion: 'sapa', seconds: 4.5 })
+
+// Sample the transitions independently of the playback frame rate. These
+// distances and timings are regression limits for the rig at normal speed.
+function* balanceSamples(route) {
+  const { motion, prev, seconds, variant } = route
+  const count = Math.round(seconds * 120)
+  for (let i = 0; i <= count; i++) {
+    const b = pose(motion, i / count, prev, i / 120, variant)
+    yield { b, center: massCenter(b), at: [prev, motion, variant, i].join(' ') }
+  }
+}
+
+test('Panggul naik tanpa turun kembali saat telapak lepas dan kedua lutut terangkat', () => {
+  for (const route of routes.values()) {
+    if (route.motion !== 'bangkit') continue
+    const { prev, variant, seconds } = route
+    // A direct rise passes from high prostration through one low crouch.
+    // A rested rise starts after the child has settled on the left foot.
+    const start = prev === 'tasyahud' || variant === 'direct' ? 0 : prayerTiming.rest.start
+    let last,
+      rising = false
+    const n = Math.ceil(seconds * 240)
+    for (let i = Math.ceil(start * n); i <= n; i++) {
+      const b = pose('bangkit', i / n, prev, i / 240, variant)
+      if (last) {
+        const dy = b.hip.y - last.hip.y
+        if (dy > 1e-9) rising = true
+        if (variant !== 'direct' || rising) assert.ok(dy >= -1e-9, [prev, variant, i, dy].join(' '))
+        assert.ok(b.hip.distanceTo(last.hip) * 240 < 1.4)
+      }
+      last = b
+    }
+    assert.ok(rising && last.hip.y > 1.55)
+  }
+})
+
+test('Bahu mengikuti punggung, telapak bertumpu pada pangkal jari saat tumit berputar', () => {
+  const x = v(1),
+    z = v(0, 0, 1)
+  for (const route of routes.values()) {
+    if (
+      !['takbir', 'ruku', 'itidal', 'sujud', 'duduk', 'tasyahud', 'akhir', 'bangkit'].includes(
+        route.motion,
+      )
+    )
+      continue
+    let prior
+    for (const { b, at } of balanceSamples(route)) {
+      // Measure the shoulder girdle relative to the moving torso.
+      const local = b.arm.map((a) =>
+        a.shoulder.clone().sub(b.hip).applyAxisAngle(z, -b.lean).applyAxisAngle(x, -b.bend),
+      )
+      if (prior) {
+        assert.ok(Math.abs(b.bend - prior.b.bend) * 120 < 1.8, at)
+        assert.ok(Math.abs(b.bend + b.look - prior.b.bend - prior.b.look) * 120 < 1.5, at)
+      }
+      for (const [j, leg] of b.leg.entries()) {
+        assert.ok(local[j].distanceTo(v((j ? 1 : -1) * 0.327, 1.003 + b.breath, 0)) < 0.18, at)
+        if (prior) {
+          assert.ok(local[j].distanceTo(prior.local[j]) * 120 < 0.5, at)
+          assert.ok(leg.ankle.distanceTo(prior.b.leg[j].ankle) * 120 < 1.2, at)
+          assert.ok(Math.abs(leg.toes - prior.b.leg[j].toes) * 120 < 3.1, at)
+        }
+        // The left foot is free to fold underneath the sitting child.
+        if (j && (leg.pitch > 1.285 || leg.yaw || leg.roll || b.hip.x)) continue
+        const pad = v(0, -0.083, ukuran.telapak).applyAxisAngle(x, leg.pitch).add(leg.ankle)
+        near(pad.y, 0.052)
+        // Tawarruk starts with a small lateral roll of the pelvis.
+        near(pad.z, ukuran.telapak, 1e-6)
+        near(leg.pitch + leg.toes, 0)
+      }
+      prior = { b, local }
+    }
+  }
+})
+
+test('Tumakninah dimulai setelah panggul, punggung, lutut dan pergelangan kaki mantap', () => {
+  for (const options of [
+    {},
+    { kneesFirst: true, foldItidal: true },
+    { betweenIndex: true },
+    { betweenIndex: true, moveBetweenIndex: true },
+  ]) {
+    const seq = steps('Isya', undefined, undefined, options)
+    for (const [i, s] of seq.entries()) {
+      if (s.rakaat !== 1) continue
+      const prev = seq[i - 1]?.motion
+      const from = stillnessAt(s.motion, prev, s.variant)
+      if (from === undefined) continue
+      const sample = (p) => pose(s.motion, p, prev, s.seconds * p, s.variant)
+      const end = sample(1)
+      for (let j = 0; j <= 60; j++) {
+        const b = sample(from + ((1 - from) * j) / 60)
+        near(b.hip.distanceTo(end.hip), 0)
+        near(b.bend, end.bend)
+        for (const [side, leg] of b.leg.entries()) {
+          near(leg.ankle.distanceTo(end.leg[side].ankle), 0)
+          near(leg.knee.distanceTo(end.leg[side].knee), 0)
+          // A hanging hand follows the tiny breathing motion of the shoulder.
+          if (s.motion !== 'duduk' || !options.betweenIndex || side === 1)
+            near(
+              b.arm[side].wrist.distanceTo(end.arm[side].wrist),
+              0,
+              s.motion === 'itidal' ? 0.0002 : 1e-7,
+            )
+        }
+      }
+    }
+  }
+})
+
+test('Sambungan setiap langkah dan batas rakaat pada lima shalat mengikuti pilihan yang sama', () => {
+  for (const name of Object.keys(prayers))
+    for (let mask = 0; mask < 16; mask++) {
+      const seq = steps(name, undefined, undefined, {
+        earsHigh: !!(mask & 1),
+        skipRest: !!(mask & 2),
+        kneesFirst: !!(mask & 4),
+        foldItidal: !!(mask & 8),
+        betweenIndex: !!(mask & 4),
+        moveBetweenIndex: !!(mask & 8),
+        leftKnee: !!(mask & 1),
+        rightKnee: !!(mask & 4),
+        clenchHand: !!(mask & 2),
+        indexAfterSalam: !!(mask & 4),
+      })
+      const sample = (i, p) =>
+        pose(seq[i].motion, p, seq[i - 1]?.motion, p * seq[i].seconds, seq[i].variant)
+      for (let i = 1; i < seq.length; i++) {
+        const a = sample(i - 1, 1),
+          b = sample(i, 0)
+        near(a.hip.distanceTo(b.hip), 0)
+        for (const k of ['bend', 'look', 'turn', 'pelvisRoll']) near(a[k] ?? 0, b[k] ?? 0)
+        for (const j of [0, 1]) {
+          for (const k of ['shoulder', 'elbow', 'wrist']) near(a.arm[j][k].distanceTo(b.arm[j][k]), 0)
+          near(a.arm[j].q.angleTo(b.arm[j].q), 0)
+          for (const k of ['knee', 'ankle']) near(a.leg[j][k].distanceTo(b.leg[j][k]), 0)
+          for (const k of ['pitch', 'roll', 'yaw', 'toes']) near(a.leg[j][k] ?? 0, b.leg[j][k] ?? 0)
+        }
+      }
+    }
+})
+
+test('Panggul mengimbangi badan saat rukuk dan i’tidal tanpa meluruskan lutut ke belakang', () => {
+  for (const route of routes.values()) {
+    if (!['ruku', 'itidal'].includes(route.motion)) continue
+    for (const { b, center, at } of balanceSamples(route)) {
+      assert.ok(Math.abs(center.x) < 0.02 && center.z > 0 && center.z < 0.3, at)
+      // Vary the assumed head mass by ±25%, taking the difference from
+      // the torso. The result should hold for both proportions.
+      for (const adjustment of [-0.031, 0.031]) {
+        const { z } = massCenter(b, adjustment)
+        assert.ok(z > 0 && z < toeEdge, at)
+      }
+      for (const [i, { knee, ankle, pitch }] of b.leg.entries()) {
+        const hip = socket(b, i ? 1 : -1)
+        const axis = ankle.clone().lerp(hip, (knee.y - ankle.y) / (hip.y - ankle.y))
+        assert.ok(knee.z > axis.z && pitch === 0, at)
+        if (b.bend > 1.5) assert.ok(hip.z < knee.z && knee.z < ankle.z, at)
+      }
+    }
+  }
+})
+
+test('Tumpuan bergeser ke depan sebelum tumit terangkat dan segera kembali saat bangkit', () => {
+  for (const route of routes.values()) {
+    const { motion, prev, variant } = route
+    const down = motion === 'sujud' && prev === 'itidal'
+    if (!down && motion !== 'bangkit') continue
+    const handsFirst = down && !onKnees(variant)
+    const fromSeat = !down && variant !== 'direct'
+    // Only count the interval without a hand or knee close enough to
+    // support the body. A moving center can briefly pass the front toes.
+    let frames = 0
+    let excursion = 0
+    let last
+    for (const { b, center, at } of balanceSamples(route)) {
+      if (last) assert.ok(last.distanceTo(center) * 120 < 1.5, at)
+      last = center
+      if (b.arm.some((a) => a.wrist.y <= 0.084) || b.leg.some((l) => l.knee.y <= 0.166)) continue
+      if (b.leg[0].pitch > 0.055) assert.ok(center.z > 0.19, at)
+      if (center.z > toeEdge) {
+        frames++
+        excursion += (center.z - toeEdge) / 120
+      }
+    }
+    const name = [prev, motion, variant].join(' ')
+    assert.ok(frames / 120 < (handsFirst ? 0.76 : fromSeat ? 0.46 : 0.6), name)
+    assert.ok(excursion < (handsFirst ? 0.22 : fromSeat ? 0.09 : 0.13), name)
+  }
+})
+
+test('Beban kembali ke lutut sebelum tangan lepas dan panggul memberi ruang bagi kaki kiri', () => {
+  for (const route of routes.values()) {
+    if (!['sujud', 'duduk', 'tasyahud', 'akhir', 'bangkit'].includes(route.motion)) continue
+    for (const { b, center, at } of balanceSamples(route)) {
+      const [right, left] = b.leg
+      if (right.knee.y > 0.166) continue
+      assert.ok(center.x > right.knee.x && center.x < left.knee.x, at)
+      if (b.arm.every((a) => a.wrist.y > 0.084)) {
+        // The knee pad extends beyond its joint center.
+        assert.ok(center.z <= right.knee.z + 0.13, at)
+      }
+      if (left.pitch > 1.31 && left.ankle.y > 0.23) {
+        assert.ok(b.hip.y > 0.6 && Math.abs(center.x) < 0.09, at)
+      }
+    }
+  }
+})
 
 test('Panjang kedua lengan, hasta, paha dan betis tetap saat bergerak', () => {
   for (const { motion, prev, seconds, variant } of routes.values()) {
@@ -1396,6 +1607,92 @@ test('Perpindahan kepala menyambung sepanjang shalat pada 24 bingkai per detik',
       }
       seen.add(key)
       prev = motion
+    }
+  }
+})
+
+test('Peralihan sujud dan bangkit menekuk siku bertahap tanpa mengunci lengan', () => {
+  // These bounds are regression limits for this rig at normal playback speed.
+  // They are independent of the timing of the child's own prayer.
+  const hz = 120
+  for (const { motion, prev, variant, seconds } of routes.values()) {
+    const down = motion === 'sujud' && prev === 'itidal'
+    if (!down && motion !== 'bangkit') continue
+    const third = prev === 'tasyahud'
+    const n = Math.round(hz * seconds)
+    let last
+    for (let i = 0; i <= n; i++) {
+      const p = i / n
+      const b = pose(motion, p, prev, i / hz, variant)
+      const label = [motion, prev, variant, i].join(' ')
+      const angles = b.arm.map(({ shoulder, elbow, wrist, q }, j) => {
+        const angle = elbow.clone().sub(shoulder).angleTo(wrist.clone().sub(elbow))
+        assert.ok(angle > 0.27, label + ' siku terlalu lurus')
+        if (last) {
+          const speed = Math.abs(angle - last.angles[j]) * hz
+          if (down || variant === 'direct') assert.ok(speed < 2.6, label + ' siku menyentak')
+          if (third && p <= 0.18)
+            assert.ok(wrist.distanceTo(last.b.arm[j].wrist) * hz < 2.12, label + ' lepas paha')
+          // In the middle of lifting off the mat, the wrist should turn
+          // continuously even as it passes intermediate position keys.
+          const release = third ? p > 0.432 && p < 0.49 : p > 0.685 && p < 0.725
+          if (!down && variant !== 'direct' && release) {
+            const turn = q.angleTo(last.b.arm[j].q) * hz
+            assert.ok(turn > 0.5 && turn < 2.2, label + ' putaran pergelangan saat lepas tumpuan')
+          }
+        }
+        return angle
+      })
+      last = { b, angles }
+    }
+  }
+})
+
+test('Duduk istirahat tidak memasukkan jari ke paha, kedua tangan bebas saat kembali bersedekap', async () => {
+  const { scene, animate } = await fitTest(false)
+  const capture = (name) => {
+    const parts = []
+    scene.getObjectByName(name).traverse((o) => {
+      if (o.isMesh) parts.push(sweep(o))
+    })
+    assert.ok(parts.length, name)
+    return () => parts.flatMap((take) => take())
+  }
+  const hz = 96
+  for (const [prev, variant, seconds, from, to, rest] of [
+    ['sujud', undefined, 7.8, 0.25, 0.446, true],
+    ['sujud', undefined, 7.8, 0.852, 1, false],
+    ['sujud', 'direct', 5.8, 0.852, 1, false],
+    ['tasyahud', undefined, 5.7, 0.852, 1, false],
+    ['tasyahud', 'ears', 5.7, 0.852, 1, false],
+  ]) {
+    const palms = sides.map((side) => capture('Telapak_' + side))
+    const fabric = sides.map((side) => capture((rest ? 'Celana_' : 'Lengan_') + side))
+    const n = Math.round(seconds * hz)
+    for (let i = Math.floor(from * n); i <= Math.ceil(to * n); i++) {
+      const p = i / n
+      const b = pose('bangkit', p, prev, i / hz, variant)
+      animate(b, 'bangkit', -1, p)
+      scene.updateMatrixWorld(true)
+      scene.traverse((o) => o.skeleton?.update())
+      const label = [prev, variant, i].join(' ')
+      const [right, left] = palms.map((f) => f())
+      const [a, bCloth] = fabric.map((f) => f())
+      if (rest) {
+        for (const [hand, thigh] of [
+          [right, a],
+          [left, bCloth],
+        ]) {
+          assert.ok(!sweptContact(hand, thigh, 0.0003), label + ' jari dan paha')
+          if (p >= 0.316 && p <= 0.392)
+            assert.ok(sweptContact(hand, thigh, 0.013), label + ' tangan melayang')
+        }
+      } else {
+        assert.ok(!sweptContact(right, left, 0.0003), label + ' tangan')
+        assert.ok(!sweptContact(left, a, 0.0003), label + ' telapak kiri')
+        // The right hand rests on the left cuff only at the end of this arc.
+        if (p < 0.96) assert.ok(!sweptContact(right, bCloth, 0.0003), label + ' telapak kanan')
+      }
     }
   }
 })

@@ -367,7 +367,7 @@ export async function mount(
     }
     if (close && m === 'ruku') {
       const bow = between(p, 0.294, 0.828)
-      center = v(0, raised ? 2.663 : 2.418, 0.312).lerp(v(0, 0.878, 0.159), bow)
+      center = v(0, raised ? 2.663 : 2.418, 0.312).lerp(v(0, 0.878, b.leg[0].knee.z + 0.135), bow)
       center.z += 0.412 * Math.sin(Math.PI * bow)
       if (socks) center.y -= 0.06 * bow
       eye = angle ? v(-1, 0.0856, 0.54) : v(-0.136, 0.11, 1)
@@ -382,7 +382,7 @@ export async function mount(
       if (!angle) eye.lerp(v(-0.264, 0.115, 1), up)
       else eye.lerp(v(-1, 0.184, 0.342), up)
       if (close) {
-        center = v(0, 0.88, 0.18)
+        center = v(0, 0.88, b.leg[0].knee.z + 0.155)
           .lerp(v(0, 2.712, 0.305), up)
           .lerp(v(0, 1.979, crossed ? 0.314 : 0.172), down)
         center.z += 0.45 * Math.sin(Math.PI * up)

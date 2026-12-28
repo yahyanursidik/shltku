@@ -100,6 +100,7 @@ const cases = [
 ]
 for (const [name, ss] of cases) {
   if (process.argv.includes('--wudhu') && name !== 'Wudhu') continue
+  if (process.argv.includes('--shalat') && name !== 'Shalat') continue
   // Append teaching diagrams after all eight dressed demonstrations.
   const detail =
     akhwat && name === 'Wudhu' ? ss.filter((s) => s.motion === 'usap' || s.motion === 'kaki') : []

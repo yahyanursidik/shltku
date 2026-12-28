@@ -4,7 +4,7 @@ import { writeFile, mkdir, readFile } from 'node:fs/promises'
 import { prayerFrames, leftFrames, rightFrames } from '../src/isyarat.ts'
 import { rinseFrames, washBridges } from '../src/sela.ts'
 import { steps } from '../src/materi.ts'
-import { sequences } from '../produksi/urutan.mjs'
+import { prayerTransfer, sequences } from '../produksi/urutan.mjs'
 import { wipeViews } from '../src/usap.ts'
 import { repeatedPoses } from '../produksi/gambar.mjs'
 import { pose } from '../src/gerak.ts'
@@ -38,7 +38,9 @@ function clothMotion(m, p, previous, variant) {
 const preview = process.argv.includes('--lihat')
 const seatedOnly = process.argv.includes('--tasyahud')
 const washOnly = process.argv.includes('--wudhu')
-const partial = seatedOnly || washOnly
+const riseOnly = process.argv.includes('--bangkit')
+const transferOnly = riseOnly || process.argv.includes('--perpindahan-shalat')
+const partial = seatedOnly || washOnly || transferOnly
 const where = preview ? 'tes/hasil/akhwat-pose' : 'public/akhwat'
 await mkdir(where, { recursive: true })
 const browser = await openBrowser()
@@ -270,9 +272,11 @@ try {
       if (JSON.stringify(current) !== JSON.stringify(map))
         throw new Error('Buat ulang semua pose akhwat terlebih dahulu.')
       for (const [i, group] of jobs.entries()) {
-        jobs[i] = group.filter(({ frame: { motion, progress, previous, variant } }) =>
-          washOnly ? i === 1 : i === 2 && seatedLoad(pose(motion, progress, previous, 1.5, variant)) > 0,
-        )
+        jobs[i] = group.filter(({ frame: { motion, progress, previous, variant } }) => {
+          if (transferOnly) return prayerTransfer(motion, progress, variant, riseOnly)
+          if (washOnly) return i === 1
+          return i === 2 && seatedLoad(pose(motion, progress, previous, 1.5, variant)) > 0
+        })
       }
     }
     // These alternate cameras are specific to the dressed character.
@@ -286,7 +290,7 @@ try {
         frame: { ...frame, angle: true },
       })),
     )
-    if (!seatedOnly)
+    if (!seatedOnly && !transferOnly)
       for (const { frames } of washBridges)
         for (const { file, motion, progress } of frames)
           for (const angle of [false, true])

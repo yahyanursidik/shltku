@@ -163,22 +163,59 @@ export function salamSide(p: number) {
   const centre = (release + left) / 2
   return p <= start || Math.abs(p - centre) < 0.013 ? 0 : p < centre ? 1 : 2
 }
-export function handPhase(m: Motion, p: number) {
-  switch (m) {
-    case 'takbir':
-      return p < 0.538 ? 0 : 1
-    case 'ruku':
-      return p < 0.307 ? 0 : 1
-    case 'itidal':
-      return p < 0.617 ? 0 : 1
-    default:
-      return 0
+// Fractions of the movement, shared with the rig. The pauses below are
+// playback choices for a lesson, not prescribed durations of worship.
+export const prayerTiming = {
+  takbir: { lower: 0.502, end: 0.86 },
+  ruku: { lower: 0.293, end: 0.836 },
+  itidal: { lower: 0.609, end: 0.932 },
+  handsFirst: 0.887,
+  kneesFirst: 0.906,
+  second: 0.812,
+  sit: 0.805,
+  release: 0.353,
+  rest: { start: 0.392, end: 0.886 },
+  third: { start: 0.042, end: 0.71 },
+}
+export function stillnessAt(m: Motion, previous?: Motion, variant?: Variant) {
+  if (m === 'ruku' || m === 'itidal') return prayerTiming[m].end
+  if (m === 'duduk') return pointsBetween(variant) ? duaTiming(variant).seated : prayerTiming.sit
+  if (m === 'sujud') {
+    if (previous !== 'duduk') return onKnees(variant) ? prayerTiming.kneesFirst : prayerTiming.handsFirst
+    const start = pointsBetween(variant) ? dua.open : 0
+    return start + (1 - start) * prayerTiming.second
   }
+}
+export function lessonPause(m: Motion, paud: boolean) {
+  if (stillnessAt(m) === undefined) return 2300
+  return paud ? 3500 : 3000
+}
+export function stillnessCue(m: Motion, paud: boolean) {
+  const calm = paud ? 'Tenang sejenak. ' : 'Tenang sejenak (tumakninah). '
+  switch (m) {
+    case 'ruku':
+      return calm + 'Baca doa rukuk.'
+    case 'itidal':
+      return calm + 'Baca tahmid sambil berdiri tegak.'
+    case 'sujud':
+      return calm + 'Baca doa sujud.'
+    case 'duduk':
+      return calm + 'Mohon ampun kepada Allah.'
+  }
+}
+export function handPhase(m: Motion, p: number) {
+  if (m !== 'takbir' && m !== 'ruku' && m !== 'itidal') return 0
+  const { lower, end } = prayerTiming[m]
+  return p <= lower ? 0 : p < end ? 1 : 2
 }
 export function handCue(m: Motion, phase: number, paud: boolean, variant?: Variant) {
   const height = atEars(variant) ? 'telinga' : 'bahu'
   if (m === 'itidal') {
     if (!phase) return 'Bangkit dari rukuk. Angkat kedua tangan sejajar ' + height + '.'
+    if (phase === 1)
+      return afterFold(variant)
+        ? 'Turunkan tangan perlahan untuk bersedekap.'
+        : 'Turunkan kedua tangan perlahan ke samping badan.'
     if (afterFold(variant))
       return paud
         ? 'Berdiri tenang dan bersedekap.'
@@ -187,28 +224,34 @@ export function handCue(m: Motion, phase: number, paud: boolean, variant?: Varia
       ? 'Berdiri tenang. Tangan di samping badan.'
       : 'Berdiri tegak dan tenang. Luruskan kedua tangan dengan rileks di samping badan.'
   }
-  if (m === 'takbir')
-    return phase
-      ? 'Letakkan tangan kanan di atas pergelangan tangan kiri.'
-      : paud
-        ? 'Angkat tangan sejajar ' + height + '. Ucapkan “Allāhu akbar”.'
-        : 'Angkat tangan sejajar ' + height + ' sambil bertakbir. Telapak menghadap kiblat.'
-  if (m === 'ruku')
+  if (m === 'takbir') {
+    if (phase === 1) return 'Turunkan kedua tangan perlahan untuk bersedekap.'
+    if (phase === 2) return 'Letakkan tangan kanan di atas pergelangan tangan kiri.'
+    return paud
+      ? 'Angkat tangan sejajar ' + height + '. Ucapkan “Allāhu akbar”.'
+      : 'Angkat tangan sejajar ' + height + ' sambil bertakbir. Telapak menghadap kiblat.'
+  }
+  if (m === 'ruku') {
+    if (phase === 1) return 'Bungkukkan badan perlahan. Arahkan kedua tangan ke lutut.'
     return phase
       ? paud
-        ? 'Pegang kedua lutut. Punggung lurus.'
-        : 'Pegang kedua lutut dengan jari terbuka. Luruskan punggung dan sejajarkan kepala.'
+        ? 'Pegang lutut. Luruskan punggung. Tenang sejenak.'
+        : 'Pegang lutut dengan jari terbuka. Sejajarkan kepala dan punggung. Tenang sejenak.'
       : 'Bertakbir. Angkat kedua tangan sejajar ' + height + '.'
+  }
 }
 
 // Each landmark is an actual pose in the continuous animation. Keep the
 // slower player, manual review and stills on the same positions.
-type Part = { at: number; short: string; cue: string }
-const forehead = {
+// "at" is the pose selected manually. "from" is the contact or release
+// that starts its instruction during playback, which may be much earlier.
+type Part = { at: number; from?: number; short: string; cue: string }
+const forehead = (prev: Motion, variant?: Variant) => ({
   at: 0.952,
-  short: 'Tempelkan dahi dan hidung.',
-  cue: 'Tempelkan dahi dan hidung di sajadah. Jaga kedua siku tetap terangkat.',
-}
+  from: stillnessAt('sujud', prev, variant),
+  short: 'Dahi dan hidung di sajadah. Tenang sejenak.',
+  cue: 'Dahi dan hidung menyentuh sajadah. Kedua siku terangkat. Tenang sejenak.',
+})
 const fold = {
   at: 1,
   short: 'Berdiri tegak lalu bersedekap.',
@@ -223,7 +266,7 @@ const kneesUp = {
   cue: 'Bertumpulah pada tangan dan jari kaki saat mengangkat kedua lutut.',
 }
 const extend = {
-  short: 'Luruskan kaki perlahan.',
+  short: 'Angkat tangan. Berdiri perlahan.',
   cue: 'Pindahkan tumpuan ke kedua kaki. Lepaskan tangan dan bangkit perlahan.',
 }
 const down = [
@@ -239,10 +282,10 @@ const down = [
   },
   {
     at: 0.708,
-    short: 'Turunkan kedua lutut.',
-    cue: 'Turunkan lutut perlahan. Ujung jari kaki tetap menumpu.',
+    short: 'Turunkan lutut, lalu dahi dan hidung.',
+    cue: 'Turunkan lutut, lalu dekatkan dahi dan hidung ke sajadah. Jari kaki tetap menumpu.',
   },
-  forehead,
+  forehead('itidal'),
 ]
 const downKnees = [
   {
@@ -257,10 +300,10 @@ const downKnees = [
   },
   {
     at: 0.724,
-    short: 'Sekarang, letakkan kedua tangan.',
-    cue: 'Letakkan kedua telapak tangan. Jari kaki tetap menumpu dan siku terangkat.',
+    short: 'Letakkan tangan, lalu turunkan kepala.',
+    cue: 'Letakkan kedua telapak tangan, lalu turunkan kepala. Jari kaki tetap menumpu dan siku terangkat.',
   },
-  forehead,
+  forehead('itidal', 'knees'),
 ]
 const direct = [
   {
@@ -270,20 +313,23 @@ const direct = [
   },
   {
     at: 0.314,
+    from: 0.201,
     short: 'Angkat tangan dari sajadah.',
     cue: 'Pindahkan tumpuan ke lutut dan ujung kaki. Angkat kedua tangan.',
   },
   {
     at: 0.481,
+    from: 0.382,
     short: 'Bangkit perlahan.',
     cue: 'Angkat lutut dan bangkit langsung dengan bertumpu pada kedua kaki.',
   },
   {
     at: 0.691,
+    from: 0.65,
     short: 'Luruskan kaki dan badan.',
     cue: 'Turunkan kedua tumit. Luruskan kaki dan badan dengan tenang.',
   },
-  fold,
+  { ...fold, from: 0.881 },
 ]
 const again = (v?: Variant) => [
   {
@@ -301,10 +347,10 @@ const again = (v?: Variant) => [
   },
   {
     at: 0.569,
-    short: 'Tumpukan tangan di sajadah.',
-    cue: 'Letakkan telapak tangan di sajadah. Kedua lutut tetap menumpu.',
+    short: 'Tumpukan tangan, lalu turunkan kepala.',
+    cue: 'Letakkan telapak tangan di sajadah, lalu turunkan kepala. Kedua lutut tetap menumpu.',
   },
-  forehead,
+  forehead('duduk', v),
 ]
 const sit = (v?: Variant) => [
   {
@@ -314,15 +360,28 @@ const sit = (v?: Variant) => [
   },
   {
     at: 0.504,
+    from: prayerTiming.sit * prayerTiming.release,
     short: 'Hamparkan kaki kiri.',
     cue: 'Tarik badan ke belakang. Hamparkan kaki kiri dan tegakkan kaki kanan.',
   },
   {
     at: 0.916,
+    from: prayerTiming.sit,
     short: 'Duduk tenang. ' + betweenCue(v),
     cue: 'Duduk tenang di atas kaki kiri. ' + betweenCue(v) + ' Rilekskan jari.',
   },
 ]
+// The knees start to lift at 0.438 of the rise. The palms unload at
+// 0.558 of the retimed path (just under 0.558 of the original interval).
+function riseParts(third: boolean) {
+  const { start, end } = third ? prayerTiming.third : prayerTiming.rest
+  const atStage = (t: number) => start + (end - start) * t
+  return [
+    { at: third ? 0.275 : 0.564, from: third ? atStage(0.12) : start, ...lean },
+    { at: third ? 0.385 : 0.643, from: atStage(0.438), ...kneesUp },
+    { at: third ? 0.55 : 0.769, from: atStage(0.557), ...extend },
+  ]
+}
 const restAndStand = [
   {
     at: 0.085,
@@ -331,13 +390,12 @@ const restAndStand = [
   },
   {
     at: 0.35,
+    from: 0.316,
     short: 'Duduk sebentar.',
     cue: 'Duduk istirahat sejenak di atas kaki kiri. Kaki kanan tetap tegak.',
   },
-  { at: 0.564, ...lean },
-  { at: 0.643, ...kneesUp },
-  { at: 0.769, ...extend },
-  fold,
+  ...riseParts(false),
+  { ...fold, from: prayerTiming.rest.end },
 ]
 const third = [
   {
@@ -345,15 +403,13 @@ const third = [
     short: 'Bertakbir. Turunkan telunjuk.',
     cue: 'Usai tasyahud awal, turunkan telunjuk dan bertakbir untuk bangkit.',
   },
-  { at: 0.275, ...lean },
-  { at: 0.385, ...kneesUp },
-  { at: 0.55, ...extend },
+  ...riseParts(true),
   {
     at: 0.761,
     short: 'Angkat tangan setinggi bahu.',
     cue: 'Saat berdiri untuk rakaat ketiga, angkat kedua tangan setinggi bahu.',
   },
-  fold,
+  { ...fold, from: 0.79 },
 ]
 const thirdHigh = third.map((s) => ({
   ...s,
@@ -375,9 +431,10 @@ function betweenPhases(v?: Variant) {
   return {
     sit: [
       { ...head, at: 0.137 * timing.scale },
-      { ...leg, at: 0.351 * timing.scale },
+      { ...leg, at: 0.351 * timing.scale, from: timing.seated * prayerTiming.release },
       {
         at: timing.seated,
+        from: timing.seated,
         short: betweenCue(v),
         cue: 'Duduk tenang. ' + betweenCue(v),
       },
@@ -416,7 +473,7 @@ function betweenPhases(v?: Variant) {
       },
       { ...lean, at: 0.379 },
       { ...support, at: 0.647 },
-      forehead,
+      forehead('duduk', v),
     ],
   }
 }
@@ -443,7 +500,7 @@ export function parts(m?: Motion, previous?: Motion, variant?: Variant): Part[] 
 }
 export function partAt(stages: Part[], p: number) {
   for (let i = 1; i < stages.length; i++) {
-    if (p < (stages[i - 1].at + stages[i].at) / 2) return i - 1
+    if (p < (stages[i].from ?? (stages[i - 1].at + stages[i].at) / 2)) return i - 1
   }
   return stages.length - 1
 }

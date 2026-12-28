@@ -2,7 +2,7 @@ import * as T from 'three'
 import { sewSleeves } from './lenganMukena.ts'
 import { seatedCape } from './kainDuduk.ts'
 import { foot } from './telapak.ts'
-import { between, clamp, mix, pose, v, type Pose } from './gerak.ts'
+import { between, clamp, mix, pose, riseSpeed, v, type Pose } from './gerak.ts'
 import { dua, duaTiming } from './telunjuk.ts'
 import { pointsBetween } from './variasi.ts'
 import { cloth, loft, tone } from './bentuk.ts'
@@ -69,6 +69,9 @@ export function trailingPose(b: Pose) {
       break
     case 'bangkit':
       lag = previous === 'sujud' && variant !== 'direct' ? 0.022 : 0.03
+      // As the hands leave the mat, limit the distance the cape trails
+      // the accelerating pelvis so the back cannot catch on the skirt.
+      if (variant !== 'direct') lag /= Math.max(1, riseSpeed(progress, previous, lag))
       break
     case 'duduk':
       lag = 0.038 * (pointsBetween(variant) ? duaTiming(variant).seated / 0.805 : 1)

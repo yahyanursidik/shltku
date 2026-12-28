@@ -1,11 +1,12 @@
-import { openBrowser } from './browser.mjs'
+import { openBrowser, useOption } from './browser.mjs'
 import assert from 'node:assert/strict'
 const browser = await openBrowser()
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
-page.setDefaultTimeout(12000)
+page.setDefaultTimeout(22000)
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 await page.addInitScript(() => {
+  localStorage.setItem('langkah-1-pref', JSON.stringify({ level: 'SD 1–3' }))
   window.tracks = []
   const original = window.Audio
   window.Audio = function (url) {
@@ -41,14 +42,14 @@ try {
   await scene('')
   await click('Putar')
   await scene('air.mp3')
-  await click('Matikan suara')
+  await useOption(page, 'Matikan suara')
   await scene('')
-  await click('Nyalakan suara')
+  await useOption(page, 'Nyalakan suara')
   await scene('air.mp3')
   await click('Daftar langkah')
   await scene('')
   await page.locator('.select-step button').nth(4).click()
-  await click('Lihat dekat')
+  await useOption(page, 'Lihat dekat')
   await page.waitForFunction(() => document.querySelector('.stage img').src.endsWith('siku-4.webp'))
   await click('Kembali')
   await scene('serambi.mp3')

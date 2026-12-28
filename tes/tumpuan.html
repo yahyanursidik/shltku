@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Tumpuan saat shalat | Langkah Ibadahku</title>
+    <style>
+      @font-face {
+        font-family: Baloo;
+        src: url(BALOO_SRC);
+        font-weight: 400 800;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: Nunito;
+        src: url(NUNITO_SRC);
+        font-weight: 200 1000;
+        font-display: swap;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        padding: 20px clamp(12px, 4vw, 44px);
+        max-width: 1010px;
+        color: #16324b;
+        background: #fff9ef;
+        font:
+          600 16px/1.45 Nunito,
+          sans-serif;
+      }
+      header,
+      .choose,
+      .navigate {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      header {
+        font-weight: 800;
+        color: #11675d;
+        padding-bottom: 16px;
+        border-bottom: 1px solid #afc7be;
+      }
+      header img {
+        width: min(48vw, 212px);
+        height: auto;
+      }
+      h1,
+      h2,
+      figcaption {
+        margin: 0;
+        font:
+          750 32px/1.15 Baloo,
+          sans-serif;
+      }
+      h2 {
+        font-size: 22px;
+        margin-bottom: 12px;
+      }
+      .choose {
+        margin: 18px 0 12px;
+      }
+      button,
+      select {
+        cursor: pointer;
+        color: inherit;
+        font:
+          800 16px Nunito,
+          sans-serif;
+        min-height: 46px;
+        border: 1px solid #11675d;
+        border-radius: 10px;
+        padding: 6px 14px;
+        background: white;
+      }
+      select {
+        max-width: 100%;
+        width: 310px;
+      }
+      button:hover:not(:disabled),
+      select:hover {
+        background: #d6f5e9;
+      }
+      button:active:not(:disabled),
+      select:active {
+        background: #bcebd6;
+      }
+      button:disabled {
+        background: transparent;
+        border-color: #b8c6c2;
+        color: #576878;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 3px solid #11675d;
+        outline-offset: 3px;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 3px;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #e6f1e8;
+      }
+      figure {
+        margin: 0;
+        position: relative;
+      }
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 640/503;
+      }
+      figcaption {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        background: #fff9ef;
+        padding: 5px 14px 1px 10px;
+        border-radius: 0 12px 0 0;
+        font-size: 19px;
+      }
+      .navigate {
+        margin: 14px 0 8px;
+      }
+      output {
+        text-align: center;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      p {
+        margin: 8px 0 16px;
+      }
+      #note {
+        min-height: 2.9em;
+      }
+      #cue {
+        color: #075653;
+        font-weight: 800;
+        min-height: 2.9em;
+        margin-bottom: 0;
+      }
+      .measure {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 46px;
+        cursor: pointer;
+        font-weight: 800;
+        width: fit-content;
+      }
+      .measure input {
+        accent-color: #11675d;
+        width: 20px;
+        height: 20px;
+      }
+      .plot {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        column-gap: 15px;
+        align-items: center;
+        font-size: 14px;
+        font-weight: 800;
+      }
+      .scale {
+        height: 102px;
+        position: relative;
+        color: #375469;
+      }
+      .scale span {
+        position: absolute;
+        right: 0;
+        white-space: nowrap;
+      }
+      .scale span:first-child {
+        top: 0;
+      }
+      .scale span:last-child {
+        bottom: 0;
+      }
+      .scale span:nth-child(2) {
+        bottom: 28%;
+        transform: translateY(50%);
+      }
+      .graph {
+        position: relative;
+        grid-row: 1/5;
+        grid-column: 2;
+        display: grid;
+        grid-template-rows: 102px repeat(3, 25px);
+        align-items: center;
+        cursor: crosshair;
+        touch-action: pan-y;
+      }
+      .graph:hover #marker,
+      .graph:active #marker {
+        border-left-width: 3px;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: 102px;
+      }
+      .name {
+        text-align: right;
+        line-height: 25px;
+      }
+      .band {
+        height: 10px;
+        background: #d6e6e1;
+        position: relative;
+      }
+      .band i {
+        position: absolute;
+        height: 100%;
+        background: #11675d;
+      }
+      #marker {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border-left: 2px solid #16324b;
+      }
+      #center {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: #ffd36a;
+        border: 3px solid #16324b;
+      }
+      .times {
+        grid-column: 2;
+        display: flex;
+        justify-content: space-between;
+        padding-top: 6px;
+        font-weight: 700;
+      }
+      #status {
+        margin: 12px 0 6px;
+        font-weight: 800;
+        color: #11675d;
+      }
+      footer {
+        font-size: 14px;
+        margin-top: 16px;
+        color: #375469;
+        border-top: 1px solid #afc7be;
+        padding-top: 4px;
+      }
+      @media (max-width: 700px) {
+        body {
+          padding-top: 14px;
+        }
+        header {
+          font-size: 13px;
+          text-align: right;
+        }
+        h1 {
+          font-size: 27px;
+        }
+        .choose {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr);
+          gap: 7px;
+          margin: 14px 0 10px;
+        }
+        select {
+          width: 100%;
+        }
+        figcaption {
+          font-size: 15px;
+          padding: 3px 7px;
+        }
+        .navigate {
+          gap: 4px;
+        }
+        button {
+          font-size: 14px;
+          padding: 7px;
+        }
+        output {
+          font-size: 14px;
+        }
+        output span {
+          display: block;
+        }
+        .plot {
+          font-size: 13px;
+          column-gap: 10px;
+        }
+        #note {
+          min-height: 4.35em;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <img src="LOGO_SRC" width="760" height="128" alt="Langkah Ibadahku" />Lembar pendamping
+    </header>
+    <main>
+      <div class="choose">
+        <h1><label for="route">Tumpuan saat shalat</label></h1>
+        <select id="route"></select>
+      </div>
+      <div class="pair">
+        <figure>
+          <img id="boy" alt="Gerakan ikhwan" width="880" height="692" fetchpriority="high" />
+          <figcaption>Ikhwan</figcaption>
+        </figure>
+        <figure>
+          <img id="girl" alt="Gerakan akhwat" width="640" height="503" fetchpriority="high" />
+          <figcaption>Akhwat</figcaption>
+        </figure>
+      </div>
+      <div class="navigate">
+        <button id="prev">Sebelumnya</button>
+        <output id="place" aria-live="polite"></output>
+        <button id="next">Berikutnya</button>
+      </div>
+      <p id="cue" aria-live="polite"></p>
+      <p id="note"></p>
+      <h2 id="chartTitle">Bagaimana beban berpindah?</h2>
+      <label class="measure"><input id="height" type="checkbox" />Tampilkan tinggi panggul</label>
+      <div class="plot">
+        <div class="scale"><span>Ke depan</span><span>Ujung kaki</span><span>Ke belakang</span></div>
+        <div
+          class="graph"
+          id="graph"
+          role="slider"
+          tabindex="0"
+          aria-label="Gambar gerakan"
+          aria-valuemin="1"
+        >
+          <svg viewBox="0 0 800 100" preserveAspectRatio="none" aria-hidden="true">
+            <path
+              d="M0 72H800"
+              stroke="#526b7b"
+              stroke-dasharray="5 4"
+              vector-effect="non-scaling-stroke"
+            />
+            <polyline
+              id="curve"
+              fill="none"
+              stroke-width="3"
+              stroke="#11675d"
+              vector-effect="non-scaling-stroke"
+            />
+          </svg>
+          <div class="band"></div>
+          <div class="band"></div>
+          <div class="band"></div>
+          <div id="marker"><div id="center"></div></div>
+        </div>
+        <div class="name">Tumit</div>
+        <div class="name">Lutut</div>
+        <div class="name">Telapak tangan</div>
+        <div class="times"><span>0 detik</span><span id="end"></span></div>
+      </div>
+      <p id="status"></p>
+      <p id="explain">
+        Ketuk grafik atau gunakan tombol panah untuk memilih gambar terdekat. Titik kuning mengikuti
+        perkiraan pusat massa. Makin tinggi garis, makin ke depan letaknya. Garis putus-putus menandai
+        posisi ujung kaki saat berdiri.
+      </p>
+    </main>
+    <footer>
+      <p>
+        Batang hijau menunjukkan kapan kedua sisi mendekati sajadah. Ketiga baris hanya melacak tumit,
+        lutut dan telapak tangan. Jari kaki tetap dapat menumpu saat tumit terangkat.
+      </p>
+      <p>
+        Perkiraan ini memakai kerangka yang sama untuk kedua karakter dan 120 sampel per detik. Tekanan
+        pada sendi dan sajadah tidak diukur. Waktu mengikuti animasi. Anak boleh mengikuti arahan guru
+        sesuai kemampuannya.
+      </p>
+    </footer>
+    <noscript>Aktifkan JavaScript di peramban untuk menampilkan gambar dan grafik.</noscript>
+    <script>
+      const { data, toeEdge } = AUDIT_DATA
+      const el = (name) => document.getElementById(name)
+      const seconds = (x) => x.toFixed(2).replace('.', ',') + ' detik'
+      const byHeight = el('height')
+      const explanation = el('explain').textContent
+      const y = (value) => (byHeight.checked ? 96 - value * 56 : 72 - (value - toeEdge) * 65)
+      const series = () => (byHeight.checked ? route.hip : route.z)
+      let route, index
+      const graph = el('graph')
+      const names = ['tumit', 'lutut', 'telapak tangan']
+      function show(k) {
+        index = Math.max(0, Math.min(k, route.frames.length - 1))
+        const { time, boy, girl, cue } = route.frames[index]
+        el('cue').textContent = cue
+        const n = route.frames.length
+        const frame = 'Gambar ' + (index + 1) + ' dari ' + n
+        const elapsed = seconds(time * route.seconds)
+        for (const [id, src] of [
+          ['boy', boy],
+          ['girl', girl],
+        ]) {
+          el(id).alt = (id === 'boy' ? 'Ikhwan' : 'Akhwat') + ', ' + route.title + ', ' + elapsed
+          el(id).src = src
+        }
+        el('prev').disabled = index === 0
+        el('next').disabled = index === n - 1
+        el('place').innerHTML = frame + ' <span>(' + elapsed + ')</span>'
+        const active = names.filter(
+          (name, j) =>
+            route.bands[j].filter((t) => t <= time).length % 2 === 1 ||
+            (time === 1 && route.bands[j].at(-1) === 1),
+        )
+        const status = active.length
+          ? 'Dekat sajadah saat ini · ' + new Intl.ListFormat('id').format(active)
+          : 'Ketiga bagian ini terangkat dari sajadah.'
+        el('status').textContent = status
+        graph.setAttribute('aria-valuenow', index + 1)
+        graph.setAttribute('aria-valuetext', frame + ', ' + elapsed + '. ' + status)
+        el('marker').style.left = time * 100 + '%'
+        const samples = series()
+        el('center').style.top = y(samples[Math.round(time * (samples.length - 1))]) * 1.02 + 'px'
+      }
+      function plot() {
+        const samples = series()
+        el('curve').setAttribute(
+          'points',
+          samples.map((v, i) => [(800 * i) / (samples.length - 1), y(v)].join(',')).join(' '),
+        )
+      }
+      byHeight.onchange = () => {
+        const height = byHeight.checked
+        el('chartTitle').textContent = height
+          ? 'Bagaimana panggul bergerak?'
+          : 'Bagaimana beban berpindah?'
+        const scale = height ? ['Tinggi', '', 'Sajadah'] : ['Ke depan', 'Ujung kaki', 'Ke belakang']
+        document.querySelectorAll('.scale span').forEach((s, i) => (s.textContent = scale[i]))
+        graph.querySelector('path').style.display = height ? 'none' : ''
+        el('explain').textContent = height
+          ? 'Garis menunjukkan tinggi panggul dari sajadah. Pilih gambar dengan mengetuk grafik atau memakai tombol panah. Amati saat tangan lepas dan lutut terangkat.'
+          : explanation
+        plot()
+        show(index)
+      }
+      function select() {
+        route = data[el('route').selectedIndex]
+        el('note').textContent = route.note
+        el('end').textContent = seconds(route.seconds)
+        graph.setAttribute('aria-valuemax', route.frames.length)
+        plot()
+        document.querySelectorAll('.band').forEach((bar, j) => {
+          bar.replaceChildren()
+          const band = route.bands[j]
+          for (let i = 0; i < band.length; i += 2) {
+            const strip = document.createElement('i')
+            strip.style.left = band[i] * 100 + '%'
+            strip.style.width = (band[i + 1] - band[i]) * 100 + '%'
+            bar.append(strip)
+          }
+        })
+        show(route.start)
+      }
+      data.forEach((d) => el('route').add(new Option(d.title)))
+      el('route').onchange = select
+      el('prev').onclick = () => show(index - 1)
+      el('next').onclick = () => show(index + 1)
+      graph.onkeydown = (e) => {
+        const key = {
+          ArrowRight: index + 1,
+          ArrowUp: index + 1,
+          ArrowLeft: index - 1,
+          ArrowDown: index - 1,
+          Home: 0,
+          End: route.frames.length - 1,
+        }[e.key]
+        if (key !== undefined) {
+          e.preventDefault()
+          show(key)
+        }
+      }
+      function seek(e) {
+        const box = graph.getBoundingClientRect()
+        const t = (e.clientX - box.left) / box.width
+        const i = route.frames.findIndex((f, j, fs) => j > 0 && (fs[j - 1].time + f.time) / 2 > t)
+        const k = i < 0 ? route.frames.length - 1 : i - 1
+        if (k !== index) show(k)
+      }
+      graph.onpointerdown = (e) => {
+        graph.setPointerCapture(e.pointerId)
+        seek(e)
+      }
+      graph.onpointermove = (e) => {
+        if (graph.hasPointerCapture(e.pointerId)) seek(e)
+      }
+      select()
+    </script>
+  </body>
+</html>

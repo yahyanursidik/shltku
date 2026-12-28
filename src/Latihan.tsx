@@ -1,11 +1,15 @@
-import { useState, useEffect, useRef, useMemo, type ReactNode } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useMemo, type ReactNode } from 'react'
 import {
   ArrowRight,
   BookOpen,
   Check,
   ChevronLeft,
-  ChevronRight,
   Eye,
+  Menu,
+  Droplets,
+  MoveUp,
+  MoveDown,
+  Turtle,
   Footprints,
   Hand,
   House,
@@ -27,6 +31,9 @@ import {
   handDetail,
   handCue,
   handPhase,
+  lessonPause,
+  stillnessAt,
+  stillnessCue,
   prayerFrames,
   leftFrames,
   rightFrames,
@@ -34,6 +41,7 @@ import {
   partAt,
   nearestFrame,
 } from './isyarat'
+import { lessonGuide, readingTime } from './tempo'
 import { steps, prayers, paudCue } from './materi'
 import {
   finger,
@@ -126,7 +134,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
   // Selections last for this practice, including the next rak'ah.
   const [selected, choose] = useState<Record<string, string>>({})
   const [help, setHelp] = useState(false)
-  const [dialog, open] = useState<'baca' | 'pilih' | 'simulasi' | null>(null)
+  const [dialog, open] = useState<'baca' | 'pilih' | 'simulasi' | 'opsi' | null>(null)
   const [focus, zoom] = useState<'full' | 'detail' | 'feet' | 'gaze' | 'left' | 'right'>('full')
   const showLeft = focus === 'left'
   const showRight = focus === 'right'
@@ -140,14 +148,24 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
   const [count, tick] = useState(0)
   const [run, restart] = useState(0)
   const [slow, setSlow] = useState(false)
+  const [missing, setMissing] = useState(false)
+  const [retry, setRetry] = useState(0)
+  const [, refreshCue] = useState(0)
   const [ready, setReady] = useState(false)
+  // The clock waits for each still. Keep Pause and ambience available while
+  // the next frame loads so a tap is never lost between pictures.
+  const [started, setStarted] = useState<number>()
+  useEffect(() => {
+    if (ready) setStarted(at)
+  }, [ready, at])
+  const playable = !missing && (ready || started === at)
   const step = list[at]
   const previous = list[at - 1]?.motion
   const done = !step
   const paud = settings.level === 'PAUD',
     auto = settings.mode === 'Lihat'
   const hidden = settings.mode === 'Coba sendiri' && !help
-  const stageImage = useRef<HTMLDivElement>(null)
+  const lastExcerpt = useRef<[number, number, 'detail' | 'full'] | null>(null)
   const frame = useRef<Frame>({
     motion: step?.motion || 'tegak',
     previous,
@@ -184,8 +202,84 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
   const isReading = dialog === 'baca'
   const simulation = wet && settings.example === 'Akhwat'
   const fullFeet = motion === 'kaki' && !near
+  const fullExample = focus === 'full' && !(fullFeet && lastExcerpt.current)
+  const discreteFull = settings.reduced || (images && (!!rinseFrames(motion) || !wet))
+  const guide = useMemo(
+    () =>
+      step
+        ? lessonGuide(
+            step,
+            previous,
+            settings.level,
+            settings.example === 'Akhwat',
+            finalSeat,
+            settings.indexAfterSalam,
+            discreteFull,
+          )
+        : null,
+    [
+      step,
+      previous,
+      settings.level,
+      settings.example,
+      finalSeat,
+      settings.indexAfterSalam,
+      discreteFull,
+    ],
+  )
+  function returnToExample() {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+  useLayoutEffect(() => {
+    if (!dialog && !done && !hidden) returnToExample()
+  }, [at, run, dialog, focus, done, hidden])
+  function inspect(index: number, replayPart = false) {
+    if (!guide) return
+    lastExcerpt.current = null
+    const interval = guide.intervals[index]
+    if (!interval) return
+    const landmark = stages[index]?.at
+    const midpoint = (interval.start + interval.end) / 2
+    const hasPose =
+      landmark !== undefined &&
+      landmark >= interval.start &&
+      landmark < interval.end &&
+      stages.length === guide.intervals.length
+    const time = replayPart ? interval.start + 1e-8 : hasPose ? landmark : midpoint
+    const p = guide.pose(time)
+    elapsed.current = time * step.seconds * 1000
+    frame.current = {
+      motion,
+      variant: step.variant,
+      previous,
+      progress: p,
+      time: p * step.seconds,
+      angle,
+    }
+    excerptEnd.current = replayPart ? interval.end - 1e-8 : undefined
+    tick(
+      stages.length
+        ? partAt(stages, p)
+        : sitting
+          ? indexPhase(p, step.variant)
+          : motion === 'usap'
+            ? wipePhase(time)
+            : motion === 'salam'
+              ? salamSide(p)
+              : multiple > 1
+                ? Math.min(multiple - 1, Math.floor(p * multiple))
+                : handPhase(motion, p),
+    )
+    setSwitchingFeet(fullFeet ? footChangeCue(p, paud, false) : '')
+    setPhase(replayPart ? 'main' : 'jeda')
+    if (replayPart) restart((n) => n + 1)
+    open(null)
+    refreshCue((v) => v + 1)
+  }
   function go(n: number, repeat = false) {
     if (n < 0) return
+    returnToExample()
+    lastExcerpt.current = null
     const next = Math.min(n, list.length)
     if (!repeat) {
       zoom('full')
@@ -216,15 +310,8 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
       }
     if (done) setReady(false)
   }
-  function stopAt(index: number) {
-    const p = stages[index]?.at
-    if (p === undefined) return
-    elapsed.current = p * step.seconds * 1000
-    Object.assign(frame.current, { progress: p, time: elapsed.current / 1000 })
-    tick(index)
-    setPhase('jeda')
-  }
   function showDetail(target: 'detail' | 'feet' | 'gaze' | 'left' | 'right') {
+    lastExcerpt.current = null
     if (fullFeet) {
       excerptEnd.current = undefined
       setSwitchingFeet('')
@@ -262,6 +349,10 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
       }
     }
     if (focus === target || !detail) {
+      if (focus === target && (motion === 'tangan' || motion === 'usap' || motion === 'kaki')) {
+        setPhase('jeda')
+        setSwitchingFeet('')
+      }
       if (focus === target) excerptEnd.current = undefined
       zoom(focus === target ? 'full' : target)
       rotate(false)
@@ -270,6 +361,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     // Seek to the key pose even if the example has already finished.
     // Play continues from here. Repeat starts at the beginning.
     const p = detail.at
+    excerptEnd.current = undefined
     elapsed.current = step.seconds * 1000 * p
     Object.assign(frame.current, {
       progress: p,
@@ -336,9 +428,8 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     restart((r) => r + 1)
   }
   function excerpt(start: number, stop: number, view: 'detail' | 'full' = 'detail') {
-    // On a short screen the ear button can sit below the whole player.
-    if (motion === 'usap' || motion === 'kaki')
-      stageImage.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    returnToExample()
+    lastExcerpt.current = [start, stop, view]
     zoom(view)
     elapsed.current = start * step.seconds * 1000
     Object.assign(frame.current, {
@@ -356,6 +447,12 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
   function showGaps(left = false) {
     const range = motion === 'tangan' ? handRinse : toeRinse(left)
     excerpt(range.start, range.stop)
+  }
+  function replay() {
+    if (handSide) playPlacement(handSide)
+    else if (showIndex && near) playIndex(indexPart)
+    else if (lastExcerpt.current) excerpt(...lastExcerpt.current)
+    else go(at, true)
   }
   function toggle() {
     if (handSide && phase === 'jeda' && excerptEnd.current === undefined) {
@@ -377,11 +474,11 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     ambience(
       settings.sound,
       false,
-      playing && ready && wet && motion !== 'siap' && motion !== 'tutup',
+      playing && playable && wet && motion !== 'siap' && motion !== 'tutup',
       isReading,
     )
     return () => ambience(settings.sound, false, false, false)
-  }, [settings.sound, playing, ready, wet, motion, isReading])
+  }, [settings.sound, playing, playable, wet, motion, isReading])
   useEffect(() => {
     if (!step) return
     frame.current.close = near
@@ -392,11 +489,12 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     frame.current.angle = angle
   }, [near, showLeft, showRight, showFeet, showGaze, angle, step])
   useEffect(() => {
-    if (!playing || !ready || !step) return
+    if (!playing || !ready || !step || !guide) return
     const wash = rinseFrames(step.motion, !near)
     const replayFeet = fullFeet && excerptEnd.current === footChange.stop
-    const discrete =
-      settings.reduced || (images && (wash || sitting || motion === 'salam' || stages.length > 0))
+    // In image mode the visible pose may be well ahead of or behind the
+    // animation clock. Classify instructions from the same sample as Pemain.
+    const discrete = settings.reduced || (images && (wash || !wet))
     const frames = discrete
       ? handSide
         ? (handSide === 'right' ? rightFrames : leftFrames)(sample.motion, sample.variant)
@@ -409,20 +507,34 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
       id: number
     const render = (now: number) => {
       const dur = sample.seconds * 1000
-      if (!document.hidden) elapsed.current += Math.max(0, Math.min(120, now - last)) * speed
+      if (!document.hidden) {
+        const dt = Math.max(0, Math.min(120, now - last)) * speed
+        const old = elapsed.current
+        elapsed.current = fullExample ? guide.advance(old, dt) : old + dt
+        // The short instant when both feet rest on the floor needs time to read.
+        if (replayFeet && old >= dur * 0.491 && old <= dur * 0.509) {
+          elapsed.current =
+            old +
+            dt * Math.min(1, (0.018 * dur) / (readingTime(settings.level, 'Kedua kaki menapak.') * 0.5))
+        }
+        if (fullExample && guide.at(old / dur) !== guide.at(elapsed.current / dur))
+          refreshCue((v) => v + 1)
+      }
       last = now
       const p = Math.min(excerptEnd.current ?? 1, elapsed.current / dur)
       const samples = multiple * 3
       const join = discrete && !near && !wash && washBridge(motion, p)
-      frame.current.progress = join
-        ? join.progress
-        : discrete
-          ? motion === 'usap'
-            ? wipeViews[wipeView(p)]
-            : frames
-              ? frames.times[nearestFrame(frames.times, p)]
-              : Math.min(1, Math.floor(p * samples + 0.5) / samples)
-          : p
+      frame.current.progress = fullExample
+        ? guide.pose(p)
+        : join
+          ? join.progress
+          : discrete
+            ? motion === 'usap'
+              ? wipeViews[wipeView(p)]
+              : frames
+                ? frames.times[nearestFrame(frames.times, p)]
+                : Math.min(1, Math.floor(p * samples + 0.5) / samples)
+            : p
       frame.current.time = settings.reduced
         ? (frame.current.progress * dur) / 1000
         : elapsed.current / 1000
@@ -449,6 +561,8 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     return () => cancelAnimationFrame(id)
   }, [
     playing,
+    guide,
+    fullExample,
     ready,
     step,
     sample,
@@ -459,6 +573,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     slow,
     run,
     settings.reduced,
+    settings.level,
     images,
     fullFeet,
     near,
@@ -466,13 +581,34 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     motion,
     stages,
     paud,
+    wet,
   ])
   useEffect(() => {
-    if (phase === 'diam' && !dialog && auto && !done) {
-      const timer = setTimeout(() => go(at + 1), 2300)
-      return () => clearTimeout(timer)
+    if (phase !== 'diam' || dialog || !auto || !motion || !ready || hidden) return
+    // The child must actually see the hold. Do not advance behind another
+    // tab or a reading card. In Ikuti only the learner advances the lesson.
+    const calm = stillnessCue(motion, paud)
+    let remaining = Math.max(lessonPause(motion, paud), calm ? readingTime(settings.level, calm) : 0)
+    let started = 0
+    let timer: number | undefined
+    const resume = () => {
+      if (timer !== undefined) {
+        window.clearTimeout(timer)
+        remaining = Math.max(0, remaining - (performance.now() - started))
+        timer = undefined
+      }
+      if (!document.hidden) {
+        started = performance.now()
+        timer = window.setTimeout(() => go(at + 1), remaining)
+      }
     }
-  }, [phase, dialog, auto, done, at])
+    resume()
+    document.addEventListener('visibilitychange', resume)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', resume)
+    }
+  }, [phase, dialog, auto, motion, paud, at, ready, hidden, settings.level])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (done || dialog || e.altKey || e.ctrlKey || e.metaKey) return
@@ -481,6 +617,7 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
       if (
         e.code === 'Space' &&
         !hidden &&
+        playable &&
         !(e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible'))
       ) {
         e.preventDefault()
@@ -543,12 +680,15 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
         ? 'Pilih lafaz'
         : undefined
   // Show the recitation for the held pose, keeping the transition accessible.
+  const steadyFrom = stillnessAt(motion, previous, step.variant)
+  const settled = steadyFrom !== undefined && frame.current.progress >= steadyFrom && !release
   const atPose =
+    settled ||
     phase === 'diam' ||
     ((focus !== 'full' || (reviewing && count === stages.length - 1)) && phase === 'jeda')
   const followHands = near && (motion === 'duduk' || previous === 'duduk') && count < stages.length - 1
   const stageText =
-    (reviewing || followHands) && phase !== 'diam'
+    (reviewing || followHands) && !(duringDua && phase === 'diam')
       ? paud
         ? stages[count]?.short
         : stages[count]?.cue
@@ -572,17 +712,11 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
         )
     : ''
   const change = fullFeet && switchingFeet
+  const currentGuide = guide?.at(elapsed.current / (step.seconds * 1000)) ?? 0
+  const pacedCue = fullExample && guide?.intervals[currentGuide]?.text
   const cue =
-    (settings.example === 'Akhwat' &&
-      motion === 'siap' &&
-      (paud
-        ? 'Di tempat tertutup, niatkan wudhu. Baca Bismillāh.'
-        : 'Pilih tempat tertutup. Niatkan wudhu karena Allah, baca Bismillāh, lalu buka sedikit kerannya.')) ||
-    (settings.example === 'Akhwat' &&
-      step.id === 'S00' &&
-      (paud
-        ? 'Rapikan mukena. Hadap kiblat dan niatkan shalat dalam hati.'
-        : 'Pastikan sudah masuk waktu dan sudah bersuci. Rapikan mukena hingga kaki tertutup. Hadap kiblat dan niatkan shalat dalam hati.')) ||
+    (settled && phase === 'diam' && focus === 'full' && stillnessCue(motion, paud)) ||
+    pacedCue ||
     (duringDua && near && indexPart !== null && duaClipCue(indexPart, step.variant, paud)) ||
     (showLeft &&
       (motion === 'duduk' ? betweenLeftCue(step.variant, paud) : leftCue(settings.leftKnee, paud))) ||
@@ -593,29 +727,23 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
     stageText ||
     indexText ||
     change ||
-    (simulation &&
-      fullFeet &&
-      count % 3 === 0 &&
-      'Kaus kaki hanya untuk simulasi. Basuh kulit kaki ' +
-        (count < 3 ? 'kanan' : 'kiri') +
-        ' sampai mata kaki.') ||
     (phase !== 'diam' && rinseText) ||
-    (settings.example === 'Akhwat' &&
-      motion === 'usap' &&
-      !near &&
-      count === 0 &&
-      'Basahi kedua telapak tangan. Ini simulasi berjilbab.') ||
-    (settings.example === 'Akhwat' &&
-      motion === 'usap' &&
-      !near &&
-      count === 1 &&
-      'Usap kepala langsung dari depan ke belakang. Coba Lihat dekat.') ||
     (motion === 'usap'
       ? wipeCue(count, paud)
-      : ((near || phase !== 'diam') && handCue(step.motion, count, paud, step.variant)) ||
+      : handCue(step.motion, count, paud, step.variant) ||
         (near ? step.focus : paud ? paudCue(step) : step.cue))
   const detailLabel = near ? 'Lihat utuh' : (hands?.label ?? 'Lihat dekat')
   const feetLabel = showFeet ? 'Lihat utuh' : 'Lihat kaki'
+  const CueIcon =
+    motion === 'kaki' || showFeet
+      ? Footprints
+      : motion === 'bangkit' || motion === 'itidal'
+        ? MoveUp
+        : motion === 'sujud' || motion === 'ruku'
+          ? MoveDown
+          : wet
+            ? Droplets
+            : Hand
   const initialReading =
     (atPose ||
       (motion === 'duduk' && handSide) ||
@@ -637,32 +765,17 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
       <Head title={label} back={back}>
         <button onClick={() => open('pilih')} className="raised list-btn" aria-label="Daftar langkah">
           <ListOrdered />
-          <span>
-            {at + 1} / {list.length}
-          </span>
+          <span>Langkah</span>
         </button>
-        {tools}
       </Head>
       <div className="lesson-grid">
-        <div
-          className="stage"
-          data-motion={motion}
-          data-simulation={simulation ? '' : undefined}
-          data-hands={
-            hands ||
-            motion === 'tangan' ||
-            motion === 'kaki' ||
-            (simulation && (motion === 'mulut' || motion === 'wajah' || motion === 'siku'))
-              ? ''
-              : undefined
-          }
-          data-feet={feet ? '' : undefined}
-          data-gaze={showGaze ? '' : undefined}
-        >
-          <div ref={stageImage} className="stage-img" hidden={hidden}>
+        <div className="stage" data-motion={motion}>
+          <div className="stage-img" hidden={hidden}>
             <Pemain
               frame={frame}
-              key={settings.example}
+              key={settings.example + retry}
+              reduced={settings.reduced}
+              onMissing={setMissing}
               example={settings.example}
               label={
                 settings.example +
@@ -688,65 +801,52 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
             </div>
           ) : (
             <>
-              {counter && <div className="counter">{counter}</div>}
-              {simulation && (
-                <button className="simulation-info" onClick={() => open('simulasi')}>
-                  <Info aria-hidden="true" />
-                  Info simulasi
-                </button>
+              {missing && (
+                <div className="missing" role="alert">
+                  <p>Gambar belum siap.</p>
+                  <button
+                    onClick={() => {
+                      setStarted(undefined)
+                      setMissing(false)
+                      setReady(false)
+                      setRetry((n) => n + 1)
+                    }}
+                  >
+                    <RotateCcw />
+                    Coba lagi
+                  </button>
+                </div>
               )}
               <div className="stage-nav">
-                <button
-                  className="round raised"
-                  title={phase === 'main' ? 'Jeda' : 'Putar'}
-                  aria-label={phase === 'main' ? 'Jeda' : 'Putar'}
-                  onClick={toggle}
-                >
+                <button className="play" disabled={!playable} onClick={toggle}>
                   {phase === 'main' ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
+                  {phase === 'main' ? 'Jeda' : 'Putar'}
                 </button>
-                {!paud && (
-                  <button className="raised" aria-pressed={slow} onClick={() => setSlow(!slow)}>
-                    Pelan
+                {focus !== 'full' ? (
+                  <button onClick={() => showDetail(focus)}>
+                    <SearchX />
+                    Lihat utuh
                   </button>
-                )}
-                {step.close && (
+                ) : step.texts.length > 0 ? (
                   <button
-                    className="raised detail"
-                    aria-label={detailLabel}
-                    onClick={() => showDetail('detail')}
+                    className="read-now"
+                    onClick={() => open('baca')}
+                    aria-description={choiceHint}
+                    data-quiet
                   >
-                    {near ? <SearchX /> : <Search />}
-                    <span>{detailLabel}</span>
-                    {feet && (
-                      <span className="compact" aria-hidden="true">
-                        {near ? 'Utuh' : hands?.label === 'Lihat telunjuk' ? 'Telunjuk' : 'Tangan'}
-                      </span>
-                    )}
+                    <BookOpen />
+                    Bacaan
                   </button>
-                )}
-                {feet && (
-                  <button
-                    className="raised detail feet"
-                    aria-label={feetLabel}
-                    onClick={() => showDetail('feet')}
-                  >
-                    {showFeet ? <SearchX /> : <Footprints />}
-                    <span>{feetLabel}</span>
-                    <span className="compact" aria-hidden="true">
-                      {showFeet ? 'Utuh' : 'Kaki'}
-                    </span>
+                ) : simulation ? (
+                  <button onClick={() => open('simulasi')} aria-label="Info simulasi">
+                    <Info />
+                    Simulasi
                   </button>
-                )}
-                {!paud && (
-                  <button
-                    className="round raised angle"
-                    aria-label="Ganti sudut pandang"
-                    aria-pressed={angle}
-                    onClick={() => rotate(!angle)}
-                  >
-                    <SwitchCamera />
-                  </button>
-                )}
+                ) : null}
+                <button className="more" onClick={() => open('opsi')} aria-haspopup="dialog">
+                  <Menu />
+                  Lainnya
+                </button>
               </div>
             </>
           )}
@@ -755,49 +855,94 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
           <div>
             <div className="line">
               <b className="step-num">{unit}</b>
-              {!full && (
-                <button
-                  className="mode-switch plain"
-                  onClick={() => edit({ mode: settings.mode === 'Ikuti' ? 'Lihat' : 'Ikuti' })}
-                  aria-label={settings.mode === 'Ikuti' ? 'Ganti ke mode Lihat' : 'Ganti ke mode Ikuti'}
-                >
-                  {auto ? <Eye /> : <Hand />}
-                  {settings.mode}
-                </button>
+              {!hidden && (
+                <span className="count-text">
+                  {counter ||
+                    (auto
+                      ? 'Otomatis'
+                      : guide && guide.intervals.length > 1 && focus === 'full'
+                        ? 'Tahap ' + (currentGuide + 1) + '/' + guide.intervals.length
+                        : '')}
+                </span>
               )}
             </div>
             <progress value={at + 1} max={list.length} aria-label="Posisi latihan" />
             <h2>{hidden ? 'Giliranku' : step.label}</h2>
-            {reviewing && (
-              <div role="group" className="parts" aria-label="Periksa gerakan per tahap">
-                <button
-                  disabled={count === 0}
-                  onClick={() => stopAt(count - 1)}
-                  aria-label="Tahap sebelumnya"
-                >
-                  <ChevronLeft />
-                </button>
-                <button
-                  className="part-pause"
-                  aria-label={`Lihat tahap ${count + 1} dari ${stages.length}`}
-                  onClick={() => stopAt(count)}
-                >
-                  Tahap {count + 1} dari {stages.length}
-                </button>
-                <button
-                  disabled={count === stages.length - 1}
-                  onClick={() => stopAt(count + 1)}
-                  aria-label="Tahap berikutnya"
-                >
-                  <ChevronRight />
-                </button>
+            {simulation && !hidden && (
+              <div className="sim-label">
+                {near && (motion === 'kaki' || motion === 'usap')
+                  ? 'Alat peraga'
+                  : motion === 'kaki'
+                    ? 'Kaus kaki hanya untuk simulasi'
+                    : motion === 'usap'
+                      ? 'Jilbab hanya untuk simulasi'
+                      : 'Contoh berpakaian'}
               </div>
             )}
             <div aria-live="polite" aria-atomic="true">
               <span className="sr-only">{hidden ? 'Giliranku' : step.label}. </span>
               {!hidden && showFeet && feet && <strong className="foot-title">{feet.title}</strong>}
-              <p className="cue">{hidden ? 'Peragakan di depan Ayah, Ibu, atau Guru.' : cue}</p>
+              <p className="cue">
+                {!hidden && paud && <CueIcon aria-hidden="true" />}
+                {hidden ? 'Peragakan di depan Ayah, Ibu, atau Guru.' : cue}
+              </p>
             </div>
+            {!hidden && settings.level === 'SD 1–3' && phase === 'diam' && !auto && (
+              <p className="source">Sekarang giliranmu. Coba tirukan gerakannya.</p>
+            )}
+          </div>
+          <div className="controls">
+            {hidden ? (
+              <button onClick={() => edit({ mode: 'Ikuti' })}>
+                <Hand />
+                Ikuti lagi
+              </button>
+            ) : (
+              <button disabled={missing} onClick={replay}>
+                <RotateCcw />
+                Ulangi
+              </button>
+            )}
+            <button className="primary" data-cue="buka" onClick={() => go(at + 1)}>
+              {at === list.length - 1 ? 'Selesai' : hidden ? 'Sudah mencoba' : 'Lanjut'}
+              {at === list.length - 1 ? <Check /> : <ArrowRight />}
+            </button>
+          </div>
+        </section>
+      </div>
+      {dialog === 'opsi' && (
+        <Modal title="Pilihan latihan" close={() => open(null)}>
+          <div
+            className="practice-options"
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest('button:enabled'))
+                open((dialog) => (dialog === 'opsi' ? null : dialog))
+            }}
+          >
+            {simulation && (step.texts.length > 0 || focus !== 'full') && (
+              <button onClick={() => open('simulasi')}>
+                <Info />
+                Info simulasi
+              </button>
+            )}
+            {focus !== 'full' && step.texts.length > 0 && (
+              <button data-quiet onClick={() => open('baca')}>
+                <BookOpen />
+                Bacaan
+              </button>
+            )}
+            {step.close && !near && (
+              <button onClick={() => showDetail('detail')}>
+                <Search />
+                {detailLabel}
+              </button>
+            )}
+            {feet && !showFeet && (
+              <button onClick={() => showDetail('feet')}>
+                <Footprints />
+                {feetLabel}
+              </button>
+            )}
             {!hidden && showIndex && near && (
               <div className="index-actions" role="group" aria-label="Peragakan telunjuk kanan">
                 {clips.map(({ label }, i) => (
@@ -888,46 +1033,63 @@ export default function Latihan({ initial, settings, edit, back, tools, store, p
                     {showGaze ? 'Lihat utuh' : 'Lihat kepala'}
                   </button>
                 )}
-                <button
-                  className="bacaan-btn"
-                  onClick={() => open('baca')}
-                  data-quiet
-                  aria-description={choiceHint}
-                >
-                  <BookOpen />
-                  Bacaan
-                  {choiceHint && <small aria-hidden="true">{choiceHint}</small>}
-                </button>
               </div>
             )}
-            {!hidden && settings.level === 'SD 4–6' && <p className="source">{step.refs.join(' · ')}</p>}
-            {!hidden && settings.level === 'SD 1–3' && phase === 'diam' && !auto && (
-              <p className="source">Sekarang giliranmu. Coba tirukan gerakannya.</p>
+
+            {focus === 'full' && guide && guide.intervals.length > 1 && (
+              <details className="inspect">
+                <summary>Lihat per tahap</summary>
+                <p>Pilih satu petunjuk. Contoh akan berhenti sampai kamu menekan Putar.</p>
+                <button onClick={() => inspect(currentGuide, true)}>
+                  <RotateCcw />
+                  Ulangi tahap ini
+                </button>
+                {guide.intervals.map((part, i) => (
+                  <button
+                    key={part.start}
+                    aria-current={currentGuide === i ? 'step' : undefined}
+                    onClick={() => inspect(i)}
+                  >
+                    <b>{i + 1}</b> {part.text}
+                  </button>
+                ))}
+              </details>
             )}
-          </div>
-          <div className="controls">
-            {at > 0 && (
-              <button className="back" aria-label="Langkah sebelumnya" onClick={() => go(at - 1)}>
-                <ChevronLeft />
-              </button>
-            )}
-            {!hidden && (
-              <button
-                onClick={() =>
-                  handSide ? playPlacement(handSide) : showIndex && near ? playIndex(null) : go(at, true)
-                }
-              >
-                <RotateCcw />
-                Ulangi
-              </button>
-            )}
-            <button className="primary" data-cue="buka" onClick={() => go(at + 1)}>
-              {at === list.length - 1 ? 'Selesai' : hidden ? 'Sudah mencoba' : 'Lanjut'}
-              {at === list.length - 1 ? <Check /> : <ArrowRight />}
+            <button aria-pressed={slow} onClick={() => setSlow(!slow)}>
+              <Turtle />
+              Pelan
             </button>
+            {!paud &&
+              (!images ||
+                hands ||
+                ['usap', 'salam', 'bangkit', 'kaki', 'tangan', 'mulut', 'wajah', 'siku'].includes(
+                  motion,
+                )) && (
+                <button aria-pressed={angle} onClick={() => rotate(!angle)}>
+                  <SwitchCamera />
+                  Ganti sudut pandang
+                </button>
+              )}
+            {!full && (
+              <button
+                onClick={() => edit({ mode: settings.mode === 'Ikuti' ? 'Lihat' : 'Ikuti' })}
+                aria-label={settings.mode === 'Ikuti' ? 'Ganti ke mode Lihat' : 'Ganti ke mode Ikuti'}
+              >
+                {settings.mode === 'Ikuti' ? <Eye /> : <Hand />}
+                {settings.mode === 'Ikuti' ? 'Putar otomatis' : 'Ikuti satu per satu'}
+              </button>
+            )}
+            {at > 0 && (
+              <button onClick={() => go(at - 1)}>
+                <ChevronLeft />
+                Langkah sebelumnya
+              </button>
+            )}
+            {tools}
+            {settings.level === 'SD 4–6' && <p className="source">{step.refs.join(' · ')}</p>}
           </div>
-        </section>
-      </div>
+        </Modal>
+      )}
       {dialog === 'simulasi' && <InfoWudhu motion={motion} close={() => open(null)} />}
       {dialog === 'baca' && (
         <Modal title="Bacaan" close={() => open(null)} wide>

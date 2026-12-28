@@ -1,4 +1,4 @@
-import { openBrowser } from './browser.mjs'
+import { openBrowser, openSettings, useOption } from './browser.mjs'
 import assert from 'node:assert/strict'
 const browser = await openBrowser()
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
@@ -52,11 +52,11 @@ try {
   await page.waitForTimeout(1850)
   await click('Jeda')
   await ss('siku')
-  await click('Lihat dekat')
+  await useOption(page, 'Lihat dekat')
   await ss('dekat')
   await click('Lihat utuh')
   await click('Ulangi')
-  await click('Langkah sebelumnya')
+  await useOption(page, 'Langkah sebelumnya')
   await show('Wajah')
   await page.keyboard.press('ArrowRight')
   await show('Tangan hingga siku')
@@ -81,15 +81,18 @@ try {
   await click('Belajar Shalat')
   await ss('shalat')
   await click(/Subuh/)
+  await click(/Ganti jenjang/)
+  await openSettings(page)
   await click('SD 4–6')
+  await click('Kembali')
   await click(/^Ikuti/)
   await click('Mulai latihan')
   await ready()
   await move(4)
-  await click('Pelan')
-  await click('Ganti sudut pandang')
-  await click('Ganti sudut pandang')
-  await click('Pelan')
+  await useOption(page, 'Pelan')
+  await useOption(page, 'Ganti sudut pandang')
+  await useOption(page, 'Ganti sudut pandang')
+  await useOption(page, 'Pelan')
   await page.waitForTimeout(4300)
   await ss('ruku')
   await click('Lanjut')
@@ -97,7 +100,10 @@ try {
   await click('Lanjut')
   await show('Sujud pertama')
   await view(390, 844)
-  await page.waitForTimeout(4600)
+  await page
+    .locator('.cue')
+    .filter({ hasText: /Tenang sejenak/ })
+    .waitFor({ timeout: 30000 })
   await ss('sujud')
   await click('Bacaan')
   await click(/Dzikir sujud/)
@@ -126,6 +132,7 @@ try {
   await click('Kembali')
   await click('Kembali ke serambi')
   await click('Pendamping')
+  await openSettings(page)
   await page.getByRole('switch', { name: /Bacaan lain/ }).click()
   await page.locator('select').first().selectOption('Nas')
   await page.locator('textarea').fill('Ulangi contoh membasuh siku.')
@@ -142,8 +149,23 @@ try {
     await page.getByRole('link', { name: ref }).waitFor()
   await ss('pendamping')
   await click(/Unduh paket/)
-  await page.getByText(/Paket tersedia di perangkat/).waitFor()
+  const status = page.getByText(/Paket tersedia di perangkat|Paket belum tersimpan/)
+  const locked = page.getByLabel('PIN pendamping', { exact: true })
+  // On slow disks the lock may engage while the worker is still installing.
+  await status.or(locked).waitFor({ timeout: 330000 })
+  if (await locked.isVisible()) {
+    await page.waitForFunction(
+      async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated',
+      null,
+      { polling: 1000, timeout: 300000 },
+    )
+    await openSettings(page)
+  }
+  await status.waitFor()
+  assert.match(await status.innerText(), /Paket tersedia di perangkat/)
+  console.log('Paket luring terpasang')
   await page.reload()
+  await openSettings(page)
   assert.equal(await page.locator('textarea').inputValue(), 'Ulangi contoh membasuh siku.')
   await click('Hapus progres dan catatan')
   await click('Batal')
